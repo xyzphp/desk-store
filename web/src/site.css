@@ -1313,7 +1313,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .store-card-grid.ds-app-card-grid {
+  .store-card-grid.ds-app-card-grid:where(:not(.store-card-grid--list)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
