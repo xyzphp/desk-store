@@ -4,7 +4,7 @@ import { MarkdownVisualEditor, type MarkdownVisualEditorHandle } from '../../sha
 import { TextAIEditor } from '../../shared/ai/TextAIEditor';
 import { FilePickerDialog } from '../../shared/files/FilePickerDialog';
 import { AppImage, downloadBackendFile, useArticleMediaMap } from '../../shared/sdk/media';
-import { articleFileId, type ArticleFile } from './api';
+import { articleFileId, articlePublicationChanged, type ArticleFile } from './api';
 import { ArticleCascader } from './ArticleCascader';
 import { ArticleContentImageAI } from './ArticleContentImageAI';
 import { ArticleCoverPicker } from './ArticleCoverPicker';
@@ -511,7 +511,7 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
               {t.editor.moveToTrash}
             </button>
           )}
-          {state.record?.publishedAt && !trashed && (
+          {!!state.record?.publishedAt && !trashed && (
             <button
               type="button"
               data-ar-action="unpublish"
@@ -554,7 +554,7 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
                 type="button"
                 className="ar-primary"
                 data-ar-publish
-                disabled={state.busy || !isDirty}
+                disabled={state.busy || !articlePublicationChanged(draft, state.record)}
                 onClick={() => void state.save(true)}
               >
                 <Icon className="xyz-icon lucide" name="send" />

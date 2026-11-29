@@ -683,7 +683,6 @@ export function MarkdownVisualEditor({
         onKeyUp={commitSelection}
         onMouseUp={commitSelection}
         onFocus={commitSelection}
-        onBlur={commitSelection}
       />
       {imagePanel}
     </>

@@ -95,6 +95,8 @@ export const enUS: typeof zhCN = {
     closeDiscard: 'Closing article management will discard unsaved content.',
   },
   app: {
+    navigation: 'Article navigation',
+    articleList: 'Article list',
     sidebarResizeAria: 'Resize sidebar',
     sidebarResizeTitle: 'Drag to resize the sidebar; double-click to reset',
     libraryResizeAria: 'Resize article list',

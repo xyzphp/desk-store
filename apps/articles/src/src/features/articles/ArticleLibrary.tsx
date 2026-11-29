@@ -139,7 +139,7 @@ function ArticleCard({ item, state }: { item: ArticleItem; state: ArticleState }
   );
 }
 
-export function ArticleLibrary({ state }: { state: ArticleState }) {
+export function ArticleLibrary({ state, fluid = false }: { state: ArticleState; fluid?: boolean }) {
   const t = useMessages(articleMessages);
   const title = state.siteOpen
     ? t.library.titles.site
@@ -155,8 +155,8 @@ export function ArticleLibrary({ state }: { state: ArticleState }) {
   return (
     <section
       className="ar-library"
-      style={{ width: state.libraryWidth }}
-      hidden={state.libraryCollapsed || state.siteOpen}
+      style={{ width: fluid ? '100%' : state.libraryWidth }}
+      hidden={!fluid && (state.libraryCollapsed || state.siteOpen)}
     >
       <header>
         <strong data-ar-list-title>{title}</strong>

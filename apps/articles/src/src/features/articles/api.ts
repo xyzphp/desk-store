@@ -192,11 +192,21 @@ export function emptyArticleDraft(): ArticleDraft {
 
 export function articleDraftKey(draft: ArticleDraft) {
   return JSON.stringify({
-    ...draft,
+    title: draft.title,
+    summary: draft.summary,
+    content: draft.content,
+    visibility: draft.visibility,
+    categoryId: draft.categoryId,
     coverFileId: draft.coverFileId || 0,
+    coverWidth: draft.coverWidth || 0,
+    coverHeight: draft.coverHeight || 0,
     tagIds: [...draft.tagIds].sort((left, right) => left - right),
     fileIds: [...draft.fileIds].sort((left, right) => left - right),
   });
+}
+
+export function articlePublicationChanged(draft: ArticleDraft, record?: ArticleRecord | null) {
+  return !record?.publishedAt || !record.published || articleDraftKey(draft) !== articleDraftKey(record.published);
 }
 
 export function articleFileId(file: Pick<ArticleFile, 'id'>) {

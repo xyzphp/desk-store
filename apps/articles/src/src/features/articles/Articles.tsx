@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { useMessages } from '@xyzos/desk-ui';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Button, Drawer, Toolbar, ToolbarActions, useMessages } from '@xyzos/desk-ui';
 import { ArticleEditor } from './ArticleEditor';
 import { ArticleLibrary } from './ArticleLibrary';
 import { ArticleSidebar } from './ArticleSidebar';
@@ -20,6 +20,49 @@ export default function Articles() {
   const state = useArticles();
   const t = useMessages(articleMessages);
   const [activeResize, setActiveResize] = useState<ActiveResize | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [compactPanel, setCompactPanel] = useState<'navigation' | 'library' | null>(null);
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const update = (width: number) => {
+      if (width <= 0) return;
+      const next = width <= 1050;
+      setCompact(next);
+      if (!next) setCompactPanel(null);
+    };
+    update(element.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => update(entries[0]?.contentRect.width ?? element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const navigationState: typeof state = {
+    ...state,
+    libraryCollapsed: false,
+    setLibraryCollapsed: () => setCompactPanel(null),
+    setFilter: (filter) => {
+      state.setFilter(filter);
+      setCompactPanel('library');
+    },
+    selectArticle: async (id) => {
+      if (state.siteOpen && !(await state.closeSite())) return;
+      await state.selectArticle(id);
+      setCompactPanel(null);
+    },
+    createDraft: async () => {
+      if (state.siteOpen && !(await state.closeSite())) return;
+      await state.createDraft();
+      setCompactPanel(null);
+    },
+    openSite: async (tab) => {
+      await state.openSite(tab);
+      setCompactPanel(null);
+    },
+  };
 
   const startResize = (side: ActiveResize['side'], event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -76,32 +119,52 @@ export default function Articles() {
 
   return (
     <div
-      className={`ar-app${state.libraryCollapsed ? ' is-library-collapsed is-focus-mode' : ''}${state.siteOpen ? ' is-site' : ''}`}
+      ref={root}
+      className={`ar-app${compact ? ' is-compact' : ''}${state.libraryCollapsed ? ' is-library-collapsed is-focus-mode' : ''}${state.siteOpen ? ' is-site' : ''}`}
     >
-      <ArticleSidebar state={state} />
-      <div
-        className="ar-sidebar-resizer"
-        data-ar-sidebar-resizer
-        aria-label={t.app.sidebarResizeAria}
-        aria-valuemin={150}
-        aria-valuemax={420}
-        aria-valuenow={state.sidebarWidth}
-        title={t.app.sidebarResizeTitle}
-        {...resizeProps('sidebar')}
-      />
-      <ArticleLibrary state={state} />
-      <div
-        className="ar-library-resizer"
-        data-ar-library-resizer
-        aria-label={t.app.libraryResizeAria}
-        aria-valuemin={200}
-        aria-valuemax={520}
-        aria-valuenow={state.libraryWidth}
-        title={t.app.libraryResizeTitle}
-        hidden={state.libraryCollapsed || state.siteOpen}
-        {...resizeProps('library')}
-      />
+      {!compact && (
+        <>
+          <ArticleSidebar state={state} />
+          <div
+            className="ar-sidebar-resizer"
+            data-ar-sidebar-resizer
+            aria-label={t.app.sidebarResizeAria}
+            aria-valuemin={150}
+            aria-valuemax={420}
+            aria-valuenow={state.sidebarWidth}
+            title={t.app.sidebarResizeTitle}
+            {...resizeProps('sidebar')}
+          />
+          <ArticleLibrary state={state} />
+          <div
+            className="ar-library-resizer"
+            data-ar-library-resizer
+            aria-label={t.app.libraryResizeAria}
+            aria-valuemin={200}
+            aria-valuemax={520}
+            aria-valuenow={state.libraryWidth}
+            title={t.app.libraryResizeTitle}
+            hidden={state.libraryCollapsed || state.siteOpen}
+            {...resizeProps('library')}
+          />
+        </>
+      )}
       <main className="ar-main">
+        {compact && (
+          <Toolbar>
+            <ToolbarActions>
+              <Button icon="panel-left-open" onClick={() => setCompactPanel('navigation')}>
+                {t.app.navigation}
+              </Button>
+              <Button icon="list" onClick={() => setCompactPanel('library')}>
+                {t.app.articleList}
+              </Button>
+              <Button icon="plus" disabled={state.busy} onClick={() => void navigationState.createDraft()}>
+                {t.editor.newArticle}
+              </Button>
+            </ToolbarActions>
+          </Toolbar>
+        )}
         <div
           className={`ar-status${state.error ? ' is-error' : ''}`}
           data-ar-status
@@ -114,6 +177,20 @@ export default function Articles() {
           {state.siteOpen ? <ArticleSiteSettings state={state} /> : <ArticleEditor state={state} />}
         </div>
       </main>
+      <Drawer
+        key={compactPanel}
+        open={compact && compactPanel !== null}
+        title={compactPanel === 'navigation' ? t.app.navigation : t.app.articleList}
+        placement="left"
+        size="sm"
+        className="ar-navigation-drawer"
+        onCancel={() => setCompactPanel(null)}
+      >
+        <div className="ar-navigation-content">
+          {compactPanel === 'navigation' && <ArticleSidebar state={navigationState} fluid />}
+          {compactPanel === 'library' && <ArticleLibrary state={navigationState} fluid />}
+        </div>
+      </Drawer>
     </div>
   );
 }

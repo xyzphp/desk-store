@@ -321,7 +321,7 @@ function TaxonomyHeading({
   );
 }
 
-export function ArticleSidebar({ state }: { state: ArticleState }) {
+export function ArticleSidebar({ state, fluid = false }: { state: ArticleState; fluid?: boolean }) {
   const t = useMessages(articleMessages);
   const [addingCategory, setAddingCategory] = useState(false);
   const [addingTag, setAddingTag] = useState(false);
@@ -393,7 +393,7 @@ export function ArticleSidebar({ state }: { state: ArticleState }) {
       title={t.sidebar.title}
       className="ar-sidebar"
       aria-label={t.sidebar.aria}
-      style={{ width: state.sidebarWidth }}
+      style={{ width: fluid ? '100%' : state.sidebarWidth }}
       footer={
         <>
           {state.isAdmin ? (

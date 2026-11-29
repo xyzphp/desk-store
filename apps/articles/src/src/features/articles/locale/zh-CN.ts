@@ -90,6 +90,8 @@ export const zhCN = {
   },
   // Articles.tsx
   app: {
+    navigation: '文章导航',
+    articleList: '文章列表',
     sidebarResizeAria: '调整侧边栏宽度',
     sidebarResizeTitle: '拖拽调整侧边栏宽度，双击恢复默认',
     libraryResizeAria: '调整文章列表宽度',

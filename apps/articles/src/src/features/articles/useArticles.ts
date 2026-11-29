@@ -8,6 +8,7 @@ import { useSessionGuard } from '../../shared/hooks/useSessionGuard';
 import { useWorkspaceState } from '../../shared/hooks/useWorkspaceState';
 import {
   articleDraftKey,
+  articlePublicationChanged,
   emptyArticleDraft,
   type ArticleCatalog,
   type ArticleDetail,
@@ -331,7 +332,7 @@ export function useArticles() {
 
   const save = useCallback(
     async (publish = false) => {
-      if (!draft || !dirty || busy || record?.trashedAt) return;
+      if (!draft || busy || record?.trashedAt || (publish ? !articlePublicationChanged(draft, record) : !dirty)) return;
       if (publish) {
         if (!draft.title.trim() || !draft.content.trim()) {
           setError(articleText().hooks.publishNeedsContent);

@@ -18,6 +18,16 @@
 - 应用内权限 `site.settings`（站点设置）由管理员自动拥有，也可授权给其他账号或角色。
 - 公开入口默认关闭，由管理员在「应用管理 → 公开入口」开启并绑定路径别名（建议 `/articles`）。
 
+## 本地检查
+
+```sh
+pnpm --dir src typecheck
+pnpm --dir src test
+cd backend && go test ./...
+```
+
+前端回归测试直接加载草稿模型源码，核对保存响应与本地草稿的比较结果；不连接外部模型或生产服务。
+
 ## 许可与素材说明
 
 本应用源码与自带主题静态素材（`package/theme/`）均按 [MIT License](LICENSE) 开源发布。

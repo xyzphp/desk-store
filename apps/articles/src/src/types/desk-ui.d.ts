@@ -75,6 +75,18 @@ declare module '@xyzos/desk-ui' {
     },
   ): ReactNode;
 
+  export function Toolbar(props: Omit<ComponentProps<'div'>, 'title'> & { title?: ReactNode }): ReactNode;
+  export function ToolbarActions(props: ComponentProps<'div'>): ReactNode;
+  export function Drawer(props: {
+    open: boolean;
+    title: ReactNode;
+    placement?: 'left' | 'right' | 'top' | 'bottom';
+    size?: 'sm' | 'md' | 'lg';
+    className?: string;
+    onCancel?: () => void;
+    children?: ReactNode;
+  }): ReactNode;
+
   export function Select(props: ComponentProps<'select'>): ReactNode;
   export function Textarea(props: ComponentProps<'textarea'>): ReactNode;
   export function Checkbox(
