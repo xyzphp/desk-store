@@ -108,7 +108,7 @@
 
 | 字段 | 规则 |
 | --- | --- |
-| `sources` | 1 项起，目前只有 `articles.site`（目标系统内置文章站点的站点设置、站点图片与一言记录） |
+| `sources` | 1 项起，目前识别 `articles.site`（目标系统原内置文章站点的站点设置、站点图片与一言记录；目标系统下线对应内置功能后仍保留键名识别以兼容既有包清单，预览返回 `configured: false` 且无待导入记录） |
 | `route` | 必填，须在 `backend.routes` 中以非 `public` 的 `POST` 声明 |
 
 需要后端模块。管理员在目标系统的应用管理中点击“导入内置配置”后，目标系统以 `POST` 调用 `route`，请求上下文 `entry` 为 `import`、调用者为该管理员，请求体为：
@@ -121,7 +121,7 @@
     "missing_files": ["file:99"] } }
 ```
 
-`config` 保持目标系统内置站点设置的原始结构，其中的图片字段是文件编号数字（对应 `files` 中的 `file:<id>`）；`missing_files` 是配置引用、但已不在文件管理中的图片。目标系统会以文件所有者的名义为本应用登记这些图片的引用（需要 `platform.uses` 含 `files.reference`），应用随后可用 `files.reference.read` 或 `send_file: "file:<id>"` 读取；路由返回 `status >= 400` 时撤回本次新登记的引用。可重复导入，应用应按覆盖写入处理；请求体不超过 1 MB。
+`config` 保持目标系统内置站点设置的原始结构，其中的图片字段是文件编号数字（对应 `files` 中的 `file:<id>`）；`missing_files` 是配置引用、但已不在文件管理中的图片。目标系统会以文件所有者的名义为本应用登记这些图片的引用（需要 `platform.uses` 含 `files.reference`），应用随后可用 `files.reference.read` 或 `send_file: "file:<id>"` 读取；路由返回 `status >= 400` 时撤回本次新登记的引用。可重复导入，应用应按覆盖写入处理；请求体不超过 1 MB。当目标系统无可用内置源数据（例如未配置或已下线内置文章站点、`configured: false` 且 `quotes` 为空）时，触发 `POST` 导入会由宿主直接拒绝并返回 `409 Conflict`，不会清空应用已有配置。
 
 ## 4. 托管组件库与主题
 

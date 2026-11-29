@@ -63,7 +63,7 @@ const indexHtml = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="xyzos-desk-ui" content="1" />
-  <title>文章</title>
+  <title>文章管理</title>
   <link rel="stylesheet" href="css/workbench.css" />
 </head>
 <body>
