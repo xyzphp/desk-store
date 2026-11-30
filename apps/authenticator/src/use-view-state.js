@@ -5,6 +5,7 @@ import { safeSiteDraft } from './entry-details.jsx';
 export function useViewState(mode, initial) {
   const [view, setView] = useState(() => ({
     search: typeof initial?.search === 'string' ? initial.search.slice(0, 100) : '',
+    layout: initial?.layout === 'list' ? 'list' : 'grid',
     hidden: initial?.hidden === true,
     entryHidden: Object.fromEntries(
       Object.entries(initial?.entryHidden && typeof initial.entryHidden === 'object' ? initial.entryHidden : {})

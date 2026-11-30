@@ -1,4 +1,4 @@
-import { ExpiringValue, IconButton, Switch, Text } from '@xyzos/desk-ui';
+import { ExpiringValue, IconButton, Panel, Switch, Text } from '@xyzos/desk-ui';
 import { entryDetails } from './entry-details.jsx';
 
 async function copyCode(code) {
@@ -23,7 +23,18 @@ async function copyCode(code) {
   }
 }
 
-export function EntryRow({ entry, now, compact, hidden, onHiddenChange = undefined, onEdit, onDelete, onPin, busy }) {
+export function EntryRow({
+  entry,
+  now,
+  compact,
+  layout = 'list',
+  hidden,
+  onHiddenChange = undefined,
+  onEdit,
+  onDelete,
+  onPin,
+  busy,
+}) {
   const remainingMS = Math.max(0, entry.expiresAt - now);
   const period = entry.periodMs || 30_000;
   const details = entryDetails(entry);
@@ -37,9 +48,9 @@ export function EntryRow({ entry, now, compact, hidden, onHiddenChange = undefin
   };
   const midpoint = Math.ceil(entry.code.length / 2);
   const displayed = `${entry.code.slice(0, midpoint)} ${entry.code.slice(midpoint)}`;
-
-  return (
-    <li className={`otp-row${compact ? ' otp-row-compact' : ''}${hasIdentity ? '' : ' otp-row-code-only'}`}>
+  const cardLayout = !compact && layout === 'grid';
+  const rowContent = (
+    <>
       {hasIdentity && (
         <div className="otp-identity">
           {(details.name || site) && (
@@ -102,6 +113,24 @@ export function EntryRow({ entry, now, compact, hidden, onHiddenChange = undefin
             />
           </div>
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <li
+      className={
+        cardLayout
+          ? 'otp-grid-item'
+          : `otp-row${compact ? ' otp-row-compact' : ''}${hasIdentity ? '' : ' otp-row-code-only'}`
+      }
+    >
+      {cardLayout ? (
+        <Panel className="otp-card-panel" aria-label={codeLabel}>
+          {rowContent}
+        </Panel>
+      ) : (
+        rowContent
       )}
     </li>
   );

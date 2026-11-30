@@ -9,6 +9,7 @@ import {
   Modal,
   Notice,
   SearchField,
+  SegmentedControl,
   Switch,
   Text,
   Toolbar,
@@ -23,6 +24,11 @@ import { EntryDetailsFields, entryDetails } from './entry-details.jsx';
 import { useDesktopWidget } from './use-desktop-widget.js';
 import { EntryRow } from './entry-row.jsx';
 import './style.css';
+
+const layoutOptions = [
+  { value: 'grid', label: '卡片' },
+  { value: 'list', label: '列表' },
+];
 
 function App({ mode, workspaceState, appearance }) {
   const compact = mode === 'widget';
@@ -86,6 +92,13 @@ function App({ mode, workspaceState, appearance }) {
       );
   const editing = entries.find((entry) => entry.id === view.editingID);
   const privacyLabel = view.hidden ? '显示验证码' : '隐藏验证码';
+  const listLayout =
+    filtered.length === 1
+      ? 'otp-list-single'
+      : filtered.length > 1 && filtered.length <= 4
+        ? 'otp-list-balanced'
+        : '';
+  const entryLayoutClass = compact ? '' : view.layout === 'grid' ? 'otp-list-grid' : listLayout;
 
   return (
     <Workspace
@@ -127,13 +140,21 @@ function App({ mode, workspaceState, appearance }) {
                 maxLength={100}
                 onChange={(event) => update({ search: event.target.value })}
               />
-              <Switch
-                checked={desktopWidget.visible}
-                disabled={desktopWidget.loading || desktopWidget.busy}
-                onCheckedChange={(visible) => void desktopWidget.setVisible(visible)}
-              >
-                显示桌面卡片
-              </Switch>
+              <div className="authenticator-search-options">
+                <Switch
+                  checked={desktopWidget.visible}
+                  disabled={desktopWidget.loading || desktopWidget.busy}
+                  onCheckedChange={(visible) => void desktopWidget.setVisible(visible)}
+                >
+                  显示桌面卡片
+                </Switch>
+                <SegmentedControl
+                  aria-label="口令视图"
+                  options={layoutOptions}
+                  value={view.layout}
+                  onChange={(layout) => update({ layout })}
+                />
+              </div>
             </div>
           )}
           {error && <Notice tone="error">{error}</Notice>}
@@ -147,13 +168,14 @@ function App({ mode, workspaceState, appearance }) {
             </EmptyState>
           )}
           {filtered.length > 0 && (
-            <List className="otp-list" aria-label={compact ? '桌面口令' : '已保存口令'}>
+            <List className={`otp-list ${entryLayoutClass}`} aria-label={compact ? '桌面口令' : '已保存口令'}>
               {filtered.map((entry) => (
                 <EntryRow
                   key={entry.id}
                   entry={entry}
                   now={now}
                   compact={compact}
+                  layout={compact ? 'list' : view.layout}
                   hidden={compact ? undefined : (view.entryHidden[entry.id] ?? view.hidden)}
                   onHiddenChange={
                     compact

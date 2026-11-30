@@ -1,50 +1,102 @@
 html, body, #root { min-height: 100%; margin: 0; }
+html:not([data-compact="true"]),
+html:not([data-compact="true"]) body,
+html:not([data-compact="true"]) #root { height: 100%; }
 html[data-compact="true"], html[data-compact="true"] body { background: transparent; }
 .authenticator-window, .authenticator-card { box-sizing: border-box; min-height: 100%; font-size: 13px; }
 .authenticator-card { background: transparent; }
 .authenticator-content, .authenticator-card-content { display: grid; min-width: 0; }
+.authenticator-window > .authenticator-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .authenticator-card-content { gap: var(--ds-space-md); }
 .authenticator-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--ds-space-md); }
 .authenticator-title h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
 .authenticator-body {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   gap: var(--ds-space-lg);
   padding: var(--ds-space-lg) 20px;
   container: authenticator-body / inline-size;
 }
 .authenticator-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-lg); }
-.otp-list { gap: 0; padding: 0; }
+.authenticator-search-options { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-lg); }
+.authenticator-window .otp-list { flex: 1; min-height: 0; gap: 0; overflow-y: auto; padding: 0; }
+.authenticator-window .otp-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  align-content: start;
+  align-items: stretch;
+  gap: var(--ds-space-lg);
+  overflow-y: auto;
+  padding: 0 2px 2px;
+}
+.authenticator-window .otp-list-grid > .otp-grid-item { display: flex; min-width: 0; padding: 0; border: 0; }
+.authenticator-window .otp-card-panel { flex: 1; min-height: 200px; gap: var(--ds-space-md); padding: var(--ds-space-lg); }
+.authenticator-window .otp-card-panel .otp-identity { max-width: none; }
+.authenticator-window .otp-card-panel .otp-credential { grid-column: auto; width: 100%; }
+.authenticator-window .otp-card-panel .otp-actions {
+  grid-column: auto;
+  align-self: stretch;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-md);
+  margin-top: auto;
+}
+.authenticator-window .otp-list-single { justify-content: center; }
+.authenticator-window .otp-list-balanced > .otp-row { flex-grow: 1; align-content: center; }
 .otp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(232px, 248px);
+  grid-template-columns: max-content minmax(232px, 360px);
+  justify-content: center;
   align-items: start;
   gap: var(--ds-space-md) var(--ds-space-xl);
   padding-block: var(--ds-space-lg);
   border-bottom: 1px solid var(--border);
 }
 .otp-row:last-child { border-bottom: 0; }
-.otp-identity { display: grid; gap: var(--ds-space-xs); min-width: 0; }
+.otp-identity { display: grid; gap: var(--ds-space-xs); min-width: 0; max-width: 280px; }
 .otp-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--ds-space-xs) var(--ds-space-md); min-width: 0; }
 .otp-heading > * { max-width: 100%; }
 .otp-credential { grid-column: 2; grid-row: 1 / span 2; }
 .otp-management { display: flex; align-items: center; gap: var(--ds-space-xs); }
 .otp-actions { grid-column: 1; display: flex; align-items: center; gap: var(--ds-space-lg); }
-.otp-row-code-only { grid-template-columns: minmax(232px, 248px) minmax(0, 1fr); }
+.otp-row-code-only { grid-template-columns: minmax(232px, 360px) max-content; }
 .otp-row-code-only .otp-credential { grid-column: 1; grid-row: auto; }
-.otp-row-code-only .otp-actions { grid-column: 2; justify-content: end; align-self: center; }
+.otp-row-code-only .otp-actions { grid-column: 2; justify-content: flex-start; align-self: center; }
 .otp-row-compact { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); }
 .otp-row-compact:first-child { padding-top: 0; }
 .otp-row-compact:last-child { padding-bottom: 0; }
 .otp-row-compact .otp-credential { grid-column: 1; grid-row: auto; }
+.authenticator-window .otp-row {
+  grid-template-columns: minmax(0, 1fr) minmax(232px, 1fr) auto;
+  justify-content: stretch;
+  align-items: center;
+}
+.authenticator-window .otp-identity { grid-column: 1; max-width: none; }
+.authenticator-window .otp-credential { grid-column: 2; grid-row: auto; }
+.authenticator-window .otp-actions { grid-column: 3; align-self: center; justify-content: flex-end; flex-wrap: wrap; }
+.authenticator-window .otp-row-code-only { grid-template-columns: minmax(0, 1fr) auto; }
+.authenticator-window .otp-row-code-only .otp-credential { grid-column: 1; }
+.authenticator-window .otp-row-code-only .otp-actions { grid-column: 2; }
 .enrollment-form { display: grid; gap: var(--ds-space-lg); }
 .enrollment-hint { margin: 0; color: var(--text-2); font-size: 12px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-sm); padding-top: var(--ds-space-xs); }
 .clipboard-buffer { position: fixed; inset-inline-start: -10000px; }
-@container authenticator-body (max-width: 520px) {
+@container authenticator-body (max-width: 560px) {
   .authenticator-search { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
+  .authenticator-search-options { justify-content: space-between; gap: var(--ds-space-md); }
+  .authenticator-window .otp-list-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--ds-space-md); }
   .otp-row { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
   .otp-credential { grid-column: 1; grid-row: auto; }
   .otp-actions { justify-content: space-between; }
   .otp-row-code-only .otp-actions { grid-column: 1; justify-content: space-between; }
+  .authenticator-window .otp-row { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
+  .authenticator-window .otp-identity,
+  .authenticator-window .otp-credential,
+  .authenticator-window .otp-actions { grid-column: 1; }
+  .authenticator-window .otp-actions { justify-content: space-between; }
+  .authenticator-window .otp-row-code-only { grid-template-columns: minmax(0, 1fr); }
+  .authenticator-window .otp-row-code-only .otp-actions { grid-column: 1; }
 }
