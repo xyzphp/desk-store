@@ -100,11 +100,12 @@ type Schedule struct {
 	Route string `json:"route"`
 }
 
-// ConfigItem 是安装时由管理员填写的配置项。
+// ConfigItem 是人工维护或由宿主管理的安装配置项。
 type ConfigItem struct {
-	Key    string `json:"key"`
-	Title  string `json:"title"`
-	Secret bool   `json:"secret,omitempty"`
+	Key     string `json:"key"`
+	Title   string `json:"title"`
+	Secret  bool   `json:"secret,omitempty"`
+	Managed bool   `json:"managed,omitempty"`
 }
 
 var routeMethods = map[string]bool{
@@ -208,6 +209,9 @@ func (m *Manifest) validateBackend(files []File) error {
 	}
 	keys := map[string]bool{}
 	for _, item := range b.Config {
+		if item.Managed && !item.Secret {
+			return fmt.Errorf("backend.config 中 %q 的 managed 项必须设置 secret: true", item.Key)
+		}
 		if !configKeyPattern.MatchString(item.Key) || keys[item.Key] {
 			return fmt.Errorf("backend.config 中的 key %q 无效或重复", item.Key)
 		}

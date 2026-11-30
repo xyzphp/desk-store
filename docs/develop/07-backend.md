@@ -83,6 +83,8 @@ func main() {}
 
 ## 3. 路由、审计日志与个人令牌
 
+应用内部加密密钥可声明为 `{ "key": "vault_key", "title": "加密主密钥", "secret": true, "managed": true }`。宿主会在确认安装时自动派生并加密保存，安装与配置表单省略该项。更新保留旧值，生命周期迁移使用同一值，模块通过 `appkit.Config("vault_key")` 读取。该功能要求目标系统支持 `backend.config.managed`。派生与备份合同见[系统托管配置](../spec/02-backend.md#系统托管配置)。本地 `sdk/apphost` 测试通过 `WithConfig` 显式注入测试密钥。
+
 在 `backend.routes` 声明全部接口（≤ 64 条）：
 
 ```json

@@ -55,6 +55,7 @@
 | `ui` / `alert`、`confirm` | `{ title, message?, okText?, cancelText?, danger? }` | 系统对话框；`confirm` 返回布尔值 |
 | `ui` / `openApp` | `{ id, params? }` | 打开用户能使用的其他应用；`params.openWith` 会被去掉 |
 | `ui` / `openPublicSite` | `{ path? }` | 在新标签页打开本应用的公开页（需声明 `surfaces.public` 且管理员已开启公开入口）；`path` 是公开页内的相对路径，不能含协议、主机或 `..` |
+| `ui` / `getDesktopWidget`、`setDesktopWidget` | 设置时传 `{ visible: boolean }` | 返回 `{ visible }`；桌面存活窗口读写本应用的卡片个人显示偏好，与外观设置同步，开启时展开卡片栏。要求 `desktop_widget: true`，逐次检查会话及应用权限；缺少桌面窗口环境时拒绝。偏好变化时 `desktop-widget:changed` 下发本应用的 `{ visible }` |
 | `ui` / `resolveLink`、`openLink` | `{ uri }` | 解析或打开 `xyzos://app/{slug}/{path}` 跨应用深链（在桌面打开窗口，在独立页跳转对应独立地址） |
 | `workspace.state` / `get`、`save` | `save` 传可 JSON 序列化的状态 | 窗口刷新后恢复的状态，按账号与窗口保存，目标系统可限制大小 |
 | `settings` / `get` | — | 应用设置的当前值（见 3.1），只需声明扩展点 `settings` |

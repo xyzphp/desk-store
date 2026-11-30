@@ -77,6 +77,60 @@ window.addEventListener('message', (event) => {
 });
 ```
 
+### 只读后端数据
+
+格式 2 的包内卡片可在 `backend.routes` 声明 `{ "path": "/widget", "methods": ["GET"], "visibility": "app" }`，商店会生成 `widget.backend_read`。收到 `compact: true` 后可向宿主发送：
+
+```js
+window.parent.postMessage({
+  __xyzos: 1, id: 'widget-request', method: 'backend',
+  args: { path: '/widget', method: 'GET' },
+}, hostOrigin);
+```
+
+宿主按窗口后端桥的信封返回同一 `id` 的 `result` 或 `error`。校验回复的来源和窗口，响应状态、编码和正文按普通后端桥处理。卡片桥仅接受无查询参数、无正文的 `GET /widget`，逐次检查会话与应用授权。该路由应返回最少的展示数据，账号私有数据使用 `account` 存储。卡片允许用户操作触发的剪贴板写入。
+
+同一桌面的窗口通过后端桥完成成功写入后，该应用的已加载卡片收到 `{ __xyzos: 1, event: 'backend:changed' }`，可再次读取 `GET /widget`。事件只发送失效信号，接收后仍按原桥校验重新获取数据。
+
+### 独立临时值卡片
+
+支持集合视图的宿主可直接读取同一 `GET /widget` 路由的 `cards` 字段，并将每项渲染成独立的系统卡片。
+
+```json
+{
+  "cards": [
+    {
+      "id": "sample-entry",
+      "title": "示例服务",
+      "subtitle": "sample@example.com",
+      "detail": "https://example.com",
+      "value": "246810",
+      "validForMs": 23000,
+      "periodMs": 30000
+    }
+  ]
+}
+```
+
+- 最多 100 项。`id` 是 1–64 位字母、数字、下划线或连字符，不可重复。
+- 标题为 0–100 字，副标题最多 100 字，详情最多 2048 字，值为 1–128 字，所有文字禁止控制字符。标题、副标题和详情的空文字自动省略，空标题使用无标题栏的内容视图。
+- `periodMs` 为 1000–300000 的整数毫秒，`validForMs` 为 0–周期之间的有限数值。剩余时间包含网络消耗，过期后停止展示和复制。
+- `cards: []` 表示没有要显示的卡片；省略字段保留 iframe 视图。需要兼容旧宿主时，同时保留原 iframe 使用的响应字段。
+- 每项使用公共 DesktopCard、ExpiringValue 和 CountdownProgress，具名卡片可独立折叠，所有卡片可排序。无标题栏时通过卡片空白处拖动或聚焦卡片后使用宿主键盘定位。排序标识为 `custom:<app-slug>:<item-id>`，旧应用位置用于首次展开，之后按条目标识恢复。
+- 复制旁提供逐项显隐按钮，换值保留选择，遮蔽时仍可主动复制。选择按账号和条目标识保存在当前浏览器，仅存布尔偏好。
+- 每应用合并读取，最长 15 秒刷新一次，临近到期提前刷新。显式空集合也定期读取，隐藏页面暂停，重新显示立即刷新，同桌面成功写入触发刷新。失败时清空临时值并允许重试。
+- 授权、会话、锁屏和账号归属仍由宿主和后端逐次验证。集合内容仅保存在内存，工作区恢复只保存布局标识。
+
+### iframe 内容高度
+
+具有上述只读后端能力的包内卡片，可在内容尺寸变化后发送以下消息。宿主校验当前 iframe、`Origin: null`、文档已加载及当前授权，仅接受有限数值，向上取整后限制在 64–640px。应用需为超过上限的内容保留滚动。
+
+```js
+window.parent.postMessage({ type: 'xyzos:widget:resize', height: 280 }, hostOrigin);
+```
+
+可使用 `ResizeObserver` 监听内容容器并仅在高度变化时上报。普通 iframe 卡片继续使用默认高度。
+
 ## 4. 显示控制与容错
 
 - 是否在桌面显示卡片由每位用户在外观设置中自主控制；

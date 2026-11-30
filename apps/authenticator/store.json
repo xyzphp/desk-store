@@ -1,0 +1,8 @@
+{
+  "summary": "按站点和账号加密管理多个 TOTP 密钥，搜索、编辑和一键复制验证码，倒计时提示有效期，可显示在统一桌面卡片。",
+  "category": "tools",
+  "tags": ["2FA", "TOTP", "验证码", "桌面卡片"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}
