@@ -2,6 +2,8 @@ package appspec
 
 import (
 	"fmt"
+	"net/http"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -13,6 +15,7 @@ const (
 	CapabilityDesktopWidget   = "desktop_widget"
 	CapabilityWidget          = "widget"
 	CapabilityAccountSelector = "widget.account_selector"
+	CapabilityWidgetBackend   = "widget.backend_read"
 	CapabilityWindow          = "window"
 	CapabilityWindowMinSize   = "window.min_size"
 )
@@ -79,6 +82,14 @@ func (m Manifest) Capabilities() []string {
 	}
 	if m.DesktopWidget {
 		capabilities = append(capabilities, CapabilityDesktopWidget)
+		if m.Format == 2 && m.Entry != "" && m.Widget == nil && m.Backend != nil {
+			for _, route := range m.Backend.Routes {
+				if route.Path == "/widget" && route.Visibility == "app" && slices.Contains(route.Methods, http.MethodGet) {
+					capabilities = append(capabilities, CapabilityWidgetBackend)
+					break
+				}
+			}
+		}
 	}
 	if m.Widget != nil {
 		capabilities = append(capabilities, CapabilityWidget)

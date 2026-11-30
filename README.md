@@ -43,6 +43,8 @@ go run ./cmd/appcheck pack apps/my-app    # 打包后在自己的系统中手动
 
 然后提交 Pull Request，规则见[提交与评审](docs/site/03-submit.md)。
 
+[双重验证码](apps/authenticator/README.md)演示包内桌面卡片、按账号隔离存储和系统托管加密密钥的组合用法。
+
 ## 本地预览网站
 
 需要 Go 1.26+、Node 22+ 与 pnpm。网站的组件来自 git 子模块 `desk-ui/`（按 `workspace:*` 直接使用源码，不经 npm），克隆时带上子模块：

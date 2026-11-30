@@ -145,6 +145,12 @@ func (m Manifest) formatTwoCapabilities() []string {
 		if len(b.TokenScopes) > 0 {
 			marks = append(marks, "backend.token_scopes")
 		}
+		for _, item := range b.Config {
+			if item.Managed {
+				marks = append(marks, "backend.config.managed")
+				break
+			}
+		}
 	}
 	if a := m.Access; a != nil {
 		if len(a.Permissions) > 0 {
@@ -250,6 +256,9 @@ func (m Manifest) summarizeFormatTwo(summary *Summary) {
 			backend.Schedules = append(backend.Schedules, schedule.Name)
 		}
 		for _, item := range b.Config {
+			if item.Managed {
+				continue
+			}
 			backend.Config = append(backend.Config, ConfigSummary{Key: item.Key, Title: item.Title, Secret: item.Secret})
 		}
 		summary.Backend = backend

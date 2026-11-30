@@ -55,6 +55,12 @@
 | `openApp` | `{ id, params? }` | 打开当前用户有权使用的其他应用（`params.openWith` 会被剥离） |
 | `openPublicSite` | `{ path? }` | 在新标签页打开本应用已启用的公开入口（`path` 仅允许站内相对路径） |
 | `resolveLink` / `openLink` | `{ uri }` | 解析或打开 `xyzos://app/{slug}/{path}` 跨应用深链 |
+| `getDesktopWidget` | 无 | 桌面窗口读取本应用的卡片显示偏好，返回 `{ visible }` |
+| `setDesktopWidget` | `{ visible: boolean }` | 桌面窗口设置本应用的卡片显示偏好并返回 `{ visible }`，与外观设置共用当前账号的偏好；开启时展开桌面卡片栏 |
+
+卡片显示方法要求清单声明 `desktop_widget: true` 和 `platform.uses: ["ui"]`。宿主绑定当前存活窗口和应用，检查会话、锁屏和授权。SDK 对应 `XYZOSSDK.platform.ui.getDesktopWidget()` / `setDesktopWidget(visible)`。外观设置变化时窗口收到 `desktop-widget:changed` 事件及本应用的 `{ visible }`。独立页和紧凑卡片缺少桌面窗口环境时调用失败。
+
+桌面窗口初始上下文的 `theme.windowPlatform` 和后续 `theme` 事件提供当前标题栏风格（`windows` 或 `macos`）。应用使用托管组件库时，可将其传给 `Modal.titlebarPlatform`，对话框随宿主外观设置更新。
 
 ### `notify`：站内通知
 

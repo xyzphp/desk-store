@@ -1,9 +1,15 @@
 {
-  "id": "desk-store",
-  "name": "Desk Store",
+  "access": "public",
   "description": "面向浏览器桌面的开源应用商店：应用以源码提交，由 CI 校验、打包并签名。",
   "homepage": "https://xyzphp.github.io/desk-store/",
-  "repository": "https://github.com/xyzphp/desk-store",
-  "access": "public",
-  "keys": []
+  "id": "desk-store",
+  "keys": [
+    {
+      "id": "4316b0aca822a3db",
+      "algorithm": "ed25519",
+      "key": "V1N7UGoh6tSR12sUXf/x1H5HeI0KF97lNHCGjvRfDQQ="
+    }
+  ],
+  "name": "Desk Store",
+  "repository": "https://github.com/xyzphp/desk-store"
 }

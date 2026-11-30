@@ -201,6 +201,8 @@ apps/<slug>/
 | `format.2` | `format` 为 2 |
 | `platform.<n>` | `requires.platform` |
 | `backend.wasm.abi<n>` | `backend.runtime` 与 `backend.abi` |
+| `backend.config.managed` | 后端配置包含 `managed: true` 的系统托管密钥 |
+| `widget.backend_read` | 包内入口声明 `desktop_widget: true`、省略声明式 `widget`，且后端声明应用可见的 `GET /widget` |
 | `storage.shared` / `storage.public` / `storage.account` | 后端声明的存储范围 |
 | `access.permissions` / `access.default_grant` | 声明了应用内权限 / 默认授予 |
 | `surface.standalone` / `surface.public` / `surface.public.session` | 界面入口 |
