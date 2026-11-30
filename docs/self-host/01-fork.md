@@ -38,6 +38,8 @@ go run ./cmd/appcheck keygen
 2. **受保护签名作业（`store-publish`）**：读取签名私钥签署新版本记录与 `advisories.json`，并上传安装包至 GitHub Release（标签 `<slug>@<version>`）；
 3. **发布静态站**：构建 `web/` 并部署到 Pages。
 
+安装包上传会核对生成文件的 SHA-256，并检查各应用当前版本的 Release 资源。重新执行工作流时，会补齐缺少的 Release 或安装包，已有同名资源保留。上传错误会使签名作业失败，避免目录上线后下载地址仍不可用。
+
 ## 4. 私有令牌商店部署
 
 需要访问控制时，将 `access` 设为 `"token"`，构建时**不传 `-download-base`**（使安装包输出到 `api/v1/packages/`），并将 `dist/site/` 托管在带 Bearer 校验的静态服务器后：
