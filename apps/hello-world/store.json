@@ -2,6 +2,7 @@
   "summary": "打开示例窗口，查看问候语和当前时间。",
   "category": "developer",
   "tags": ["示例"],
+  "withdrawn": true,
   "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
   "license": "MIT",
   "repository": "https://github.com/xyzphp/desk-store"
