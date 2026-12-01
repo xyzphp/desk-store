@@ -19,8 +19,10 @@ export function AppList({ category = 'all' }: { category?: string }) {
   const [type, setType] = useState<AppType | 'all'>('all');
   const [layout, setLayout] = useState<ViewMode>('grid');
 
-  const apps = index.status === 'ready' ? index.data.apps : [];
-  const activeCount = apps.filter((app) => !app.withdrawn).length;
+  const apps = useMemo(
+    () => (index.status === 'ready' ? index.data.apps.filter((app) => !app.withdrawn) : []),
+    [index],
+  );
 
   const categories = useMemo(
     () => [...new Set(apps.map((app) => app.category))].sort(),
@@ -70,13 +72,7 @@ export function AppList({ category = 'all' }: { category?: string }) {
   return (
     <section className="store-section store-section--first">
       <div className="store-page-title">
-        <div>
-          <p className="store-eyebrow">Explore apps</p>
-          <h1>应用商店</h1>
-          <p className="store-muted">
-            共 {activeCount} 个开源应用，以源码提交并经审核签名发布。
-          </p>
-        </div>
+        <h1>应用商店</h1>
         <div className="store-page-title-actions">
           <Button
             variant="quiet"
@@ -167,7 +163,7 @@ export function AppList({ category = 'all' }: { category?: string }) {
       {index.status === 'ready' && (
         <div className="store-resultbar">
           <span>
-            显示 {visible.length} / {apps.length} 个应用
+            {hasFilter ? `显示 ${visible.length} / ${apps.length} 个应用` : `共 ${apps.length} 个应用`}
           </span>
           {hasFilter && (
             <button type="button" className="store-reset-btn" onClick={resetFilters}>

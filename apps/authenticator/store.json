@@ -1,5 +1,5 @@
 {
-  "summary": "把网站的两步验证口令放到桌面，自动换码、一键复制，按账号加密保存。",
+  "summary": "生成并一键复制网站的两步验证码。",
   "category": "tools",
   "tags": ["动态口令", "2FA", "TOTP", "验证码", "桌面卡片"],
   "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],

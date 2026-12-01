@@ -40,16 +40,10 @@ export function StoreAppCard({
               {appTypeLabels[type]}
             </Tag>
           )}
-          {app.withdrawn ? (
-            <Tag shape="pill" dot tone="muted">
-              已下架
+          {app.pricing !== 'free' && (
+            <Tag shape="pill" tone="warning">
+              {pricingLabels[app.pricing] ?? app.pricing}
             </Tag>
-          ) : (
-            app.pricing !== 'free' && (
-              <Tag shape="pill" tone="warning">
-                {pricingLabels[app.pricing] ?? app.pricing}
-              </Tag>
-            )
           )}
         </>
       }

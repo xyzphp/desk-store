@@ -546,10 +546,6 @@
   line-height: 1.2;
 }
 
-.store-page-title p {
-  margin: 6px 0 0;
-}
-
 .store-page-title-actions {
   display: flex;
   flex-wrap: wrap;
