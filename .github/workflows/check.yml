@@ -62,7 +62,7 @@ jobs:
                 go run ./cmd/appcheck summary "apps/$slug" -base "$base"
                 echo
               else
-                echo "- 删除了 \`$slug\`（发布后会显示为已下架）"
+                echo "- 移除了 \`$slug\` 的源码"
               fi
             done
           } > "$summary"

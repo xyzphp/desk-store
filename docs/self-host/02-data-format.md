@@ -43,6 +43,8 @@
 
 包含每个应用的 `slug`、`name`、`summary`、`category`、`tags`、`icon`、`latestVersion`、`pricing`、`capabilities`、`components`、`requires`、`withdrawn`、`updatedAt`。客户端检查更新仅读取此文件并在本地比对版本，不向商店上报本机安装清单。
 
+下架条目以 `withdrawn: true` 保留在索引。商店删除的条目从索引移除，对应的 `apps/{slug}.json` 返回 HTTP 404。
+
 ### `apps/{slug}.json`
 
 包含应用展示字段与 `versions` 数组，每个版本对象包含：

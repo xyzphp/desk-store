@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ type Config struct {
 	Repository  string              `json:"repository,omitempty"`
 	Access      string              `json:"access"`
 	Keys        []appspec.PublicKey `json:"keys"`
+	RemovedApps []string            `json:"removedApps,omitempty"`
 }
 
 // Options 控制一次构建。
@@ -77,7 +79,16 @@ func Run(options Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	previous, err := loadPrevious(options.Previous)
+	entries, err := os.ReadDir(options.AppsDir)
+	if err != nil {
+		return Result{}, err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() && slices.Contains(config.RemovedApps, entry.Name()) {
+			return Result{}, fmt.Errorf("应用 %s 已列入 removedApps，请移除其源码目录", entry.Name())
+		}
+	}
+	previous, err := loadPrevious(options.Previous, config.RemovedApps)
 	if err != nil {
 		return Result{}, err
 	}
@@ -89,10 +100,6 @@ func Run(options Options) (Result, error) {
 		if err := os.MkdirAll(filepath.Join(apiDir, dir), 0o755); err != nil {
 			return Result{}, err
 		}
-	}
-	entries, err := os.ReadDir(options.AppsDir)
-	if err != nil {
-		return Result{}, err
 	}
 	var result Result
 	index := appspec.Index{Schema: appspec.CatalogSchema, GeneratedAt: now, Apps: []appspec.IndexEntry{}}
@@ -118,7 +125,7 @@ func Run(options Options) (Result, error) {
 			return Result{}, err
 		}
 	}
-	// 从仓库删除的应用保留为“已下架”，已安装的实例仍能看到它的状态。
+	// 未列入 removedApps 的旧应用保留为“已下架”。
 	for slug, detail := range previous {
 		if seen[slug] {
 			continue
@@ -347,6 +354,11 @@ func LoadConfig(file string) (Config, error) {
 	if config.Access != "public" && config.Access != "token" {
 		return config, errors.New("store.config.json 的 access 只能是 public 或 token")
 	}
+	for _, slug := range config.RemovedApps {
+		if !appspec.ValidSlug(slug) {
+			return config, fmt.Errorf("store.config.json 的 removedApps 包含无效应用标识 %q", slug)
+		}
+	}
 	for _, key := range config.Keys {
 		if _, err := appspec.ParsePublicKey(key); err != nil {
 			return config, fmt.Errorf("store.config.json 的公钥 %s：%w", key.ID, err)
@@ -356,7 +368,7 @@ func LoadConfig(file string) (Config, error) {
 }
 
 // loadPrevious 读取已发布的详情；source 可以是 api/v1 目录或其 URL。
-func loadPrevious(source string) (map[string]*appspec.AppDetail, error) {
+func loadPrevious(source string, removedApps []string) (map[string]*appspec.AppDetail, error) {
 	details := map[string]*appspec.AppDetail{}
 	if source == "" {
 		return details, nil
@@ -380,7 +392,7 @@ func loadPrevious(source string) (map[string]*appspec.AppDetail, error) {
 		return nil, fmt.Errorf("已发布的 index.json 无法解析：%w", err)
 	}
 	for _, entry := range index.Apps {
-		if !appspec.ValidSlug(entry.Slug) {
+		if !appspec.ValidSlug(entry.Slug) || slices.Contains(removedApps, entry.Slug) {
 			continue
 		}
 		raw, err := read("apps/" + entry.Slug + ".json")

@@ -90,6 +90,42 @@ func TestBuildPublishesMigrationsAndRejectsRewrites(t *testing.T) {
 	}
 }
 
+func TestBuildOmitsRemovedAppFromPreviousCatalog(t *testing.T) {
+	root := t.TempDir()
+	config := filepath.Join(root, "store.config.json")
+	apps := filepath.Join(root, "apps")
+	previous := filepath.Join(root, "previous")
+	out := filepath.Join(root, "out")
+	if err := os.Mkdir(apps, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, config, `{"id":"test-store","name":"测试商店","removedApps":["removed-app"]}`)
+	writeFile(t, filepath.Join(previous, "index.json"),
+		`{"schema":1,"apps":[{"slug":"removed-app"},{"slug":"retired-app"}]}`)
+	// 旧索引可能仍在缓存中，已删除的详情可能已经返回 404。
+	writeFile(t, filepath.Join(previous, "apps", "retired-app.json"),
+		`{"schema":1,"slug":"retired-app","name":"旧应用","versions":[]}`)
+	writeFile(t, filepath.Join(APIDir(out), "apps", "removed-app.json"), `{"slug":"removed-app"}`)
+
+	if _, err := Run(Options{AppsDir: apps, ConfigPath: config, OutDir: out, Previous: previous}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(APIDir(out), "index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var index appspec.Index
+	if err := json.Unmarshal(raw, &index); err != nil {
+		t.Fatal(err)
+	}
+	if len(index.Apps) != 1 || index.Apps[0].Slug != "retired-app" || !index.Apps[0].Withdrawn {
+		t.Fatalf("expected only the withdrawn entry, got %+v", index.Apps)
+	}
+	if _, err := os.Stat(filepath.Join(APIDir(out), "apps", "removed-app.json")); !os.IsNotExist(err) {
+		t.Fatalf("removed app detail must be absent, got %v", err)
+	}
+}
+
 func TestBuildSignsAdvisories(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "store.config.json"), `{"id":"test-store","name":"测试商店","access":"public","keys":[]}`)

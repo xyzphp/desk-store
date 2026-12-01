@@ -33,10 +33,9 @@ An open-source app store for browser desktops. Apps are submitted as source code
 
 ## 开发应用
 
-从[快速开始](docs/develop/01-quick-start.md)读起。仓库保留「你好世界」作为开发示例。
+按[快速开始](docs/develop/01-quick-start.md)创建 `apps/my-app`，再校验和打包。
 
 ```sh
-cp -R apps/hello-world apps/my-app        # 改 slug、名称和图标，从新应用的 store.json 移除 withdrawn
 go run ./cmd/appcheck check apps/my-app   # 校验
 go run ./cmd/appcheck pack apps/my-app    # 打包后在自己的系统中手动安装测试
 ```
