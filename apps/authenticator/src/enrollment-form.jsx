@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Field, Modal, Notice, PasswordInput, UploadZone } from '@xyzos/desk-ui';
 import { backendJSON } from './bridge.js';
 import { EntryDetailsFields } from './entry-details.jsx';
@@ -8,6 +8,7 @@ function newEntryID() {
 }
 
 export function EnrollmentForm({ details, onDetailsChange, onSaved, onCancel, titlebarPlatform }) {
+  const formID = useId();
   const [source, setSource] = useState('');
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -94,22 +95,34 @@ export function EnrollmentForm({ details, onDetailsChange, onSaved, onCancel, ti
     <Modal
       open
       title="添加口令"
-      size="sm"
+      size="md"
       titlebarPlatform={titlebarPlatform}
       onCancel={onCancel}
       busy={busy}
       initialFocus={nameInput}
+      footer={
+        <>
+          <Button disabled={busy} onClick={onCancel}>
+            取消
+          </Button>
+          <Button form={formID} type="submit" variant="primary" disabled={disabled || !source.trim()}>
+            {busy ? '保存中…' : '添加口令'}
+          </Button>
+        </>
+      }
     >
-      <form className="enrollment-form" onSubmit={save} autoComplete="off" method="post">
-        <EntryDetailsFields
-          value={details}
-          nameRef={nameInput}
-          disabled={disabled}
-          onChange={(changes) => {
-            id.current = '';
-            onDetailsChange(changes);
-          }}
-        />
+      <form id={formID} className="enrollment-form" onSubmit={save} autoComplete="off" method="post">
+        <div className="enrollment-details">
+          <EntryDetailsFields
+            value={details}
+            nameRef={nameInput}
+            disabled={disabled}
+            onChange={(changes) => {
+              id.current = '';
+              onDetailsChange(changes);
+            }}
+          />
+        </div>
         <Field label="密钥或 TOTP 链接" required>
           <PasswordInput
             value={source}
@@ -149,14 +162,6 @@ export function EnrollmentForm({ details, onDetailsChange, onSaved, onCancel, ti
           </p>
         )}
         {error && <Notice tone="error">{error}</Notice>}
-        <div className="dialog-actions">
-          <Button disabled={busy} onClick={onCancel}>
-            取消
-          </Button>
-          <Button type="submit" variant="primary" disabled={disabled || !source.trim()}>
-            {busy ? '保存中…' : '添加口令'}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

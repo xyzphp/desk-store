@@ -43,7 +43,7 @@ go run ./cmd/appcheck pack apps/my-app    # 打包后在自己的系统中手动
 
 然后提交 Pull Request，规则见[提交与评审](docs/site/03-submit.md)。
 
-[双重验证码](apps/authenticator/README.md)演示包内桌面卡片、按账号隔离存储和系统托管加密密钥的组合用法。
+[动态口令](apps/authenticator/README.md)演示包内桌面卡片、按账号隔离存储和系统托管加密密钥的组合用法，[开发说明](docs/develop/07-backend.md#7-动态口令示例)记录加密与后端合同。
 
 ## 本地预览网站
 

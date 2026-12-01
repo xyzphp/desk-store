@@ -80,10 +80,15 @@ html[data-compact="true"], html[data-compact="true"] body { background: transpar
 .authenticator-window .otp-row-code-only { grid-template-columns: minmax(0, 1fr) auto; }
 .authenticator-window .otp-row-code-only .otp-credential { grid-column: 1; }
 .authenticator-window .otp-row-code-only .otp-actions { grid-column: 2; }
-.enrollment-form { display: grid; gap: var(--ds-space-lg); }
+.enrollment-form { display: grid; gap: var(--ds-space-md); container: enrollment-form / inline-size; }
+.enrollment-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-md); }
+.enrollment-details > :first-child { grid-column: 1 / -1; }
 .enrollment-hint { margin: 0; color: var(--text-2); font-size: 12px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-sm); padding-top: var(--ds-space-xs); }
 .clipboard-buffer { position: fixed; inset-inline-start: -10000px; }
+@container enrollment-form (max-width: 400px) {
+  .enrollment-details { grid-template-columns: minmax(0, 1fr); }
+}
 @container authenticator-body (max-width: 560px) {
   .authenticator-search { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
   .authenticator-search-options { justify-content: space-between; gap: var(--ds-space-md); }
