@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #102e42; color-scheme: dark; }
+main { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
+img { width: 100%; height: 100%; object-fit: cover; transition: filter .8s ease; }
+img[data-night-tint] { filter: brightness(.38) saturate(.85) hue-rotate(12deg); }
+nav { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: .3rem; padding: .3rem; border-radius: 1.5rem; background: #15242beb; }
+button { appearance: none; background: transparent; border: 0; border-radius: 1.2rem; color: #fff; padding: .48rem .9rem; font: inherit; white-space: nowrap; cursor: pointer; }
+button[aria-pressed="true"] { background: #e6efef; color: #10232c; }
+button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { img { transition: none; } }

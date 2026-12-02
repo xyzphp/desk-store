@@ -1,0 +1,10 @@
+{
+  "summary": "挑选海底鱼群，切换昼夜场景，自由调节气泡。",
+  "category": "wallpapers",
+  "tags": ["动态壁纸", "鱼群", "昼夜"],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "repository": "https://github.com/xyzphp/desk-store",
+  "screenshots": ["reef-light.webp", "reef-dark.webp"]
+}

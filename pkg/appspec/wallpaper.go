@@ -9,19 +9,63 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type wallpaperVariant struct {
-	Video  string `json:"video"`
+	Video  string `json:"video,omitempty"`
 	Poster string `json:"poster"`
 }
 
 type wallpaperSpec struct {
-	Light wallpaperVariant `json:"light"`
-	Dark  wallpaperVariant `json:"dark"`
+	Light       wallpaperVariant      `json:"light"`
+	Dark        wallpaperVariant      `json:"dark"`
+	Backgrounds *wallpaperBackgrounds `json:"backgrounds,omitempty"`
+}
+
+type wallpaperBackgrounds struct {
+	Effect          string                    `json:"effect"`
+	Overlay         string                    `json:"overlay,omitempty"`
+	DensityOverlays *wallpaperDensityOverlays `json:"density_overlays,omitempty"`
+	Aquarium        *aquariumAssets           `json:"aquarium,omitempty"`
+	Scenes          []wallpaperScene          `json:"scenes,omitempty"`
+}
+
+type wallpaperDensityOverlays struct {
+	Sparse string `json:"sparse"`
+	Dense  string `json:"dense"`
+}
+
+type wallpaperScene struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	TitleEN string `json:"title_en,omitempty"`
+	Light   string `json:"light"`
+	Dark    string `json:"dark,omitempty"`
 }
 
 var wallpaperPath = regexp.MustCompile(`^wallpapers/[a-z0-9][a-z0-9_-]{0,63}\.[a-z0-9]+$`)
+var wallpaperSceneID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
+
+func validWallpaperVideo(name string) bool {
+	return wallpaperPath.MatchString(name) && path.Ext(name) == ".mp4"
+}
+
+func validWallpaperPoster(name string) bool {
+	if !wallpaperPath.MatchString(name) {
+		return false
+	}
+	switch path.Ext(name) {
+	case ".jpg", ".jpeg", ".png", ".webp":
+		return true
+	}
+	return false
+}
+
+func validWallpaperTitle(title string) bool {
+	return title != "" && strings.TrimSpace(title) == title && utf8.RuneCountInString(title) <= 40 && strings.IndexFunc(title, unicode.IsControl) < 0
+}
 
 // wallpaperSpec returns only local, declarative media. Package code is never mounted in the desktop background.
 func (m *Manifest) wallpaperSpec() (*wallpaperSpec, error) {
@@ -42,12 +86,40 @@ func (m *Manifest) wallpaperSpec() (*wallpaperSpec, error) {
 		return nil, fmt.Errorf("wallpaper 清单无效: %w", err)
 	}
 	for _, variant := range []wallpaperVariant{spec.Light, spec.Dark} {
-		if !wallpaperPath.MatchString(variant.Video) || path.Ext(variant.Video) != ".mp4" {
+		if spec.Backgrounds != nil && spec.Backgrounds.Effect == "aquarium" {
+			if variant.Video != "" {
+				return nil, errors.New("aquarium 使用图片与鱼群图集，不接受视频")
+			}
+		} else if !validWallpaperVideo(variant.Video) {
 			return nil, errors.New("wallpaper 的 light / dark.video 必须是 wallpapers/ 中的 MP4")
 		}
-		ext := path.Ext(variant.Poster)
-		if !wallpaperPath.MatchString(variant.Poster) || (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp") {
+		if !validWallpaperPoster(variant.Poster) {
 			return nil, errors.New("wallpaper 的 light / dark.poster 必须是 wallpapers/ 中的 JPEG、PNG 或 WebP")
+		}
+	}
+	if backgrounds := spec.Backgrounds; backgrounds != nil {
+		if (backgrounds.Effect != "rain" && backgrounds.Effect != "aquarium") || len(backgrounds.Scenes) > 8 {
+			return nil, errors.New("wallpaper.backgrounds 支持 rain、aquarium 效果与最多 8 组额外场景")
+		}
+		if err := validateAquariumAssets(backgrounds); err != nil {
+			return nil, err
+		}
+		if backgrounds.Overlay != "" && !validWallpaperVideo(backgrounds.Overlay) {
+			return nil, errors.New("wallpaper.backgrounds.overlay 必须是 wallpapers/ 中的 MP4")
+		}
+		if density := backgrounds.DensityOverlays; density != nil {
+			if backgrounds.Overlay == "" || !validWallpaperVideo(density.Sparse) || !validWallpaperVideo(density.Dense) {
+				return nil, errors.New("wallpaper.backgrounds.density_overlays 需要标准 overlay 以及 sparse、dense 包内 MP4")
+			}
+		}
+		seen := map[string]bool{"default": true, "custom": true}
+		for _, scene := range backgrounds.Scenes {
+			if !wallpaperSceneID.MatchString(scene.ID) || seen[scene.ID] ||
+				!validWallpaperTitle(scene.Title) || (scene.TitleEN != "" && !validWallpaperTitle(scene.TitleEN)) ||
+				!validWallpaperPoster(scene.Light) || (scene.Dark != "" && !validWallpaperPoster(scene.Dark)) {
+				return nil, errors.New("wallpaper.backgrounds 场景的名称、标识或图片无效")
+			}
+			seen[scene.ID] = true
 		}
 	}
 	return &spec, nil
@@ -61,8 +133,30 @@ func validateWallpaperFiles(m *Manifest, files []File) error {
 	declared := make(map[string]string)
 	if spec != nil {
 		for _, variant := range []wallpaperVariant{spec.Light, spec.Dark} {
-			declared[variant.Video] = "video/mp4"
+			if variant.Video != "" {
+				declared[variant.Video] = "video/mp4"
+			}
 			declared[variant.Poster] = FileTypes[path.Ext(variant.Poster)]
+		}
+		if spec.Backgrounds != nil {
+			if aquarium := spec.Backgrounds.Aquarium; aquarium != nil {
+				for _, sprite := range aquarium.Sprites {
+					declared[sprite] = FileTypes[path.Ext(sprite)]
+				}
+			}
+			if spec.Backgrounds.Overlay != "" {
+				declared[spec.Backgrounds.Overlay] = "video/mp4"
+			}
+			if density := spec.Backgrounds.DensityOverlays; density != nil {
+				declared[density.Sparse] = "video/mp4"
+				declared[density.Dense] = "video/mp4"
+			}
+			for _, scene := range spec.Backgrounds.Scenes {
+				declared[scene.Light] = FileTypes[path.Ext(scene.Light)]
+				if scene.Dark != "" {
+					declared[scene.Dark] = FileTypes[path.Ext(scene.Dark)]
+				}
+			}
 		}
 	}
 	for _, f := range files {

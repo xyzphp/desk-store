@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "rain-window",
   "name": "雨窗",
-  "version": "1.0.0",
-  "description": "雨滴滑过窗玻璃，窗外的河湾随桌面主题切换昼夜。",
+  "version": "1.2.0",
+  "description": "雨滴滑过窗玻璃，窗外风景随桌面主题切换。可选河湾、城市和森林，或上传自己的昼夜底图。",
   "entry": "index.html",
   "icon": "icon.jpg",
   "window": {
@@ -20,11 +20,33 @@
       "wallpaper": {
         "light": {
           "video": "wallpapers/light.mp4",
-          "poster": "wallpapers/light.jpg"
+          "poster": "wallpapers/river-light.jpg"
         },
         "dark": {
           "video": "wallpapers/dark.mp4",
-          "poster": "wallpapers/dark.jpg"
+          "poster": "wallpapers/river-dark.jpg"
+        },
+        "backgrounds": {
+          "effect": "rain",
+          "overlay": "wallpapers/glass-rain.mp4",
+          "density_overlays": {
+            "sparse": "wallpapers/glass-rain-sparse.mp4",
+            "dense": "wallpapers/glass-rain-dense.mp4"
+          },
+          "scenes": [
+            {
+              "id": "city-river",
+              "title": "城市河岸",
+              "title_en": "City Riverfront",
+              "light": "wallpapers/city-river.jpg"
+            },
+            {
+              "id": "forest-lake",
+              "title": "森林湖泊",
+              "title_en": "Forest Lake",
+              "light": "wallpapers/forest-lake.jpg"
+            }
+          ]
         }
       }
     }

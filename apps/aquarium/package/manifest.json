@@ -1,0 +1,39 @@
+{
+  "format": 2,
+  "slug": "aquarium",
+  "name": "水族馆",
+  "version": "1.0.0",
+  "description": "把桌面变成会游动的海底世界。挑选鱼类和数量，切换珊瑚礁与海草场景，调节气泡大小和密度。",
+  "entry": "index.html",
+  "icon": "icon.jpg",
+  "window": { "width": 880, "height": 530, "min_width": 340, "min_height": 260 },
+  "requires": { "platform": 1 },
+  "platform": {
+    "provides": {
+      "wallpaper": {
+        "light": { "poster": "wallpapers/reef-light.webp" },
+        "dark": { "poster": "wallpapers/reef-dark.webp" },
+        "backgrounds": {
+          "effect": "aquarium",
+          "aquarium": {
+            "sprites": {
+              "cardinalfish": "wallpapers/fish-cardinalfish.webp",
+              "chromis": "wallpapers/fish-chromis.webp",
+              "anthias_pink": "wallpapers/fish-anthias-pink.webp",
+              "damselfish": "wallpapers/fish-damselfish.webp",
+              "blue_tang": "wallpapers/fish-blue-tang.webp",
+              "yellow_tang": "wallpapers/fish-yellow-tang.webp",
+              "wrasse": "wallpapers/fish-wrasse.webp",
+              "butterflyfish": "wallpapers/fish-butterflyfish.png",
+              "yellow_goby": "wallpapers/fish-yellow-goby.webp",
+              "clownfish": "wallpapers/fish-clownfish.webp"
+            }
+          },
+          "scenes": [
+            { "id": "seagrass", "title": "海草浅湾", "title_en": "Seagrass Lagoon", "light": "wallpapers/seagrass.webp" }
+          ]
+        }
+      }
+    }
+  }
+}
