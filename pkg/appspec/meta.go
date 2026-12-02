@@ -15,6 +15,7 @@ var Categories = map[string]string{
 	"productivity":  "效率",
 	"tools":         "工具",
 	"monitoring":    "监控",
+	"wallpapers":    "壁纸",
 	"data":          "数据",
 	"communication": "沟通",
 	"developer":     "开发",

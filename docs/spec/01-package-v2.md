@@ -36,7 +36,7 @@ package/
 | 文件数（含 manifest.json） | 32 | 500 |
 | manifest.json | 32 KB | 64 KB |
 | 单文件 | 1 MB | 2 MB（`backend/app.wasm` 8 MB） |
-| 扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 另加 `.md .sql .wasm .map` |
+| 扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 另加 `.md .sql .wasm .map`，声明的壁纸视频可用 `.mp4` |
 
 新增扩展名只能出现在固定位置：`.wasm` 只能是 `backend/app.wasm`，`.sql` 只能在 `backend/migrations/` 下，`.md` 只能在 `skills/` 或 `mcp/prompts/` 下；`skills/` 下只允许 `.md`、`.txt`、`.json`；`backend/` 下只允许模块与 `migrations/`。
 
@@ -121,7 +121,7 @@ package/
 | 字段 | 规则 |
 | --- | --- |
 | `uses` | 平台能力名单，取值见下表；未声明的能力调用会被拒绝 |
-| `provides` | 扩展点及其参数；需要运行代码的扩展点必须带 `backend` |
+| `provides` | 扩展点及其参数；需要运行代码的扩展点必须带 `backend`。声明式 `wallpaper` 的昼夜资源见[壁纸包合同](../develop/03-manifest.md#动态壁纸)。 |
 
 平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。
 

@@ -1,1 +1,5 @@
 *.sql text eol=lf
+apps/rain-window/package/*.html text eol=lf
+apps/rain-window/package/*.json text eol=lf
+apps/rain-window/package/*.css text eol=lf
+apps/rain-window/package/*.js text eol=lf

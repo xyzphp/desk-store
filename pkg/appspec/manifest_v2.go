@@ -86,7 +86,7 @@ var PlatformCapabilities = map[string]bool{
 
 // ExtensionPoints 是扩展点名，值表示是否需要后端模块。
 var ExtensionPoints = map[string]bool{
-	"settings": false, "open_with": false, "widget": false,
+	"settings": false, "open_with": false, "widget": false, "wallpaper": false,
 	"lifecycle": true, "account_deleted": true, "health": true, "search": true, "notification_action": true, "export": true,
 	"builtin_import": true,
 }
@@ -159,6 +159,9 @@ func (m *Manifest) validateFormatTwo(files []File) error {
 		return err
 	}
 	if err := m.validateMCP(files); err != nil {
+		return err
+	}
+	if err := validateWallpaperFiles(m, files); err != nil {
 		return err
 	}
 	return m.validateSkills(files)

@@ -1,0 +1,32 @@
+{
+  "format": 2,
+  "slug": "rain-window",
+  "name": "雨窗",
+  "version": "1.0.0",
+  "description": "雨滴滑过窗玻璃，窗外的河湾随桌面主题切换昼夜。",
+  "entry": "index.html",
+  "icon": "icon.jpg",
+  "window": {
+    "width": 880,
+    "height": 530,
+    "min_width": 340,
+    "min_height": 260
+  },
+  "requires": {
+    "platform": 1
+  },
+  "platform": {
+    "provides": {
+      "wallpaper": {
+        "light": {
+          "video": "wallpapers/light.mp4",
+          "poster": "wallpapers/light.jpg"
+        },
+        "dark": {
+          "video": "wallpapers/dark.mp4",
+          "poster": "wallpapers/dark.jpg"
+        }
+      }
+    }
+  }
+}

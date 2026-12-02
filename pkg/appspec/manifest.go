@@ -45,6 +45,7 @@ var FileTypes = map[string]string{
 	".md":    "text/markdown; charset=utf-8",
 	".sql":   "application/sql",
 	".wasm":  "application/wasm",
+	".mp4":   "video/mp4",
 	".map":   "application/json; charset=utf-8",
 	".html":  "text/html; charset=utf-8",
 	".css":   "text/css; charset=utf-8",

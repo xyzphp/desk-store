@@ -4,6 +4,23 @@
 
 > **格式判定**：格式 1 的全部字段在格式 2 中保留；只要使用了 `requires`、`access`、`surfaces`、`platform`、`backend`、`mcp`、`skills` 中的任一字段，`format` 必须为 `2`。
 
+## 动态壁纸
+
+格式 2 的 `platform.provides.wallpaper` 声明一套昼夜壁纸。应用须有包内 HTML 预览入口。每种主题都要提供视频和封面，两种主题可共用文件。
+
+```json
+{
+  "wallpaper": {
+    "light": { "video": "wallpapers/light.mp4", "poster": "wallpapers/light.jpg" },
+    "dark": { "video": "wallpapers/dark.mp4", "poster": "wallpapers/dark.jpg" }
+  }
+}
+```
+
+路径相对安装包根目录，仅允许 `wallpapers/` 下的单层文件名。主文件名以小写字母或数字开头，可含小写字母、数字、下划线或连字符，最多 64 个字符。视频使用 MP4，推荐静音 H.264 循环。封面使用 JPEG、PNG 或 WebP。校验器核对文件存在性、文件头与声明类型，仅接收声明过的 MP4。普通单文件 2 MiB、解压总量 16 MiB、ZIP 18 MiB 的上限适用。
+
+商店发布版本时生成 `provides.wallpaper` 能力标记。宿主从当前账号已授权、已启用的应用中读取壁纸，通过带会话的应用资源地址读取媒体。桌面负责主题切换、静音循环和静态封面回退。安装后由用户主动应用。
+
 ## 1. 基础字段（格式 1 & 格式 2）
 
 | 字段 | 必需 | 规则 |

@@ -18,6 +18,8 @@ An open-source app store for browser desktops. Apps are submitted as source code
 - **权限透明**：PR 检查与详情页都会列出应用访问的外部服务与系统接口，更新时列出权限变化。
 - **静态、可自建**：没有服务器和数据库。Fork 仓库、配置签名密钥即可搭建团队自己的商店。
 
+「雨窗」提供昼夜两套桌面壁纸。制作同类应用可参照[壁纸清单](docs/develop/03-manifest.md#动态壁纸)与[应用源码](apps/rain-window/README.md)。
+
 ## 仓库结构
 
 | 目录 | 内容 |

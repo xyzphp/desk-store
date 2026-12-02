@@ -1,0 +1,22 @@
+{
+  "summary": "让雨滴滑过桌面，白天看河湾，夜里看灯火。",
+  "category": "wallpapers",
+  "tags": [
+    "动态壁纸",
+    "昼夜",
+    "雨景"
+  ],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "repository": "https://github.com/xyzphp/desk-store",
+  "screenshots": [
+    "light.jpg",
+    "dark.jpg"
+  ]
+}
