@@ -26,7 +26,7 @@ var formatOneExtensions = map[string]bool{
 }
 
 var formatTwoExtensions = func() map[string]bool {
-	extensions := map[string]bool{".md": true, ".sql": true, ".wasm": true, ".map": true}
+	extensions := map[string]bool{".md": true, ".sql": true, ".wasm": true, ".map": true, ".mp4": true}
 	for extension := range formatOneExtensions {
 		extensions[extension] = true
 	}

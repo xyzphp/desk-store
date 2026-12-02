@@ -62,7 +62,7 @@ apps/<slug>/
 | `manifest.json` 大小 | ≤ 32 KB | ≤ 64 KB |
 | 单文件上限 | ≤ 1 MB | ≤ 2 MB（`backend/app.wasm` 8 MB） |
 | 图标文件 | 根目录 SVG / PNG / JPEG / WebP，≤ 64 KB | 同左 |
-| 允许扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 以上全部，另加 `.md .sql .wasm .map` |
+| 允许扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 以上全部，另加 `.md .sql .wasm .map` 与声明的壁纸 `.mp4` |
 | 路径安全 | 禁止符号链接、反斜杠、绝对路径和 `..` | 同左 |
 
 ### 格式 2 扩展名位置限制
@@ -102,7 +102,7 @@ apps/<slug>/
 | 字段 | 必需 | 规则 |
 | --- | --- | --- |
 | `summary` | 是 | 1–80 个字符的一句话简介 |
-| `category` | 是 | `productivity`、`tools`、`monitoring`、`data`、`communication`、`developer`、`other` 之一 |
+| `category` | 是 | `productivity`、`tools`、`monitoring`、`data`、`communication`、`developer`、`wallpapers`、`other` 之一 |
 | `tags` | 否 | 最多 8 个，每个 1–20 个字符 |
 | `authors` | 是 | 1–8 位作者，可选 `https://` `url` |
 | `license` | 是 | 受支持的开源 SPDX 标识（如 `MIT`、`Apache-2.0`、`BSD-3-Clause`、`GPL-3.0-or-later` 等） |

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>雨窗</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <main aria-label="雨窗">
+    <img id="poster" src="wallpapers/light.jpg" alt="">
+    <video id="rain" muted playsinline loop disablepictureinpicture aria-hidden="true"></video>
+    <nav aria-label="壁纸预览">
+      <button type="button" id="light" aria-pressed="true">白天</button>
+      <button type="button" id="dark" aria-pressed="false">夜晚</button>
+      <button type="button" id="play">暂停</button>
+    </nav>
+  </main>
+</body>
+</html>
