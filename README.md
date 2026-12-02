@@ -4,9 +4,9 @@
 [![Publish](https://github.com/xyzphp/desk-store/actions/workflows/publish.yml/badge.svg)](https://github.com/xyzphp/desk-store/actions/workflows/publish.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-面向浏览器桌面系统（例如 XYZOS）的开源应用商店。应用以源码形式通过 Pull Request 提交，由 CI 校验、确定性打包并签名；商店网站与数据全部是静态文件，部署在 GitHub Pages。
+面向浏览器桌面系统（例如 XYZOS）的开源应用商店。应用以源码形式通过 Pull Request 提交，由 CI 校验、确定性打包并签名。商店网站与数据全部是静态文件，可部署在 GitHub Pages 或 Docker 容器中。
 
-An open-source app store for browser desktops. Apps are submitted as source code through pull requests; CI validates, packs them deterministically and signs every release. The website and its data are static files served from GitHub Pages.
+An open-source app store for browser desktops. Apps are submitted as source code through pull requests. CI validates, packs them deterministically and signs every release. The static website and its data can run on GitHub Pages or in a Docker container.
 
 **商店网站 / Website：<https://xyzphp.github.io/desk-store/>**
 
@@ -60,6 +60,10 @@ pnpm start     # 生成并用本地联调密钥签名商店数据，再启动网
 ```
 
 更新组件库：`git submodule update --remote desk-ui`，运行 `pnpm install && pnpm typecheck && pnpm build` 后提交新的子模块指针。
+
+## 容器部署
+
+`Publish` 工作流从已签名的静态站点构建 `ghcr.io/xyzphp/desk-store`，提供提交号标签、`latest` 与 digest 引用。运行镜像由轻量 Go 静态文件服务和网站组成，容器端口为 8080，健康检查为 `/healthz`。使用 `deploy/compose.yml` 映射端口并交给现有反向代理，默认监听宿主机 `127.0.0.1:18083`。构建与签名边界见[部署与运维](docs/self-host/01-fork.md#容器部署)。
 
 ## 在系统中使用
 

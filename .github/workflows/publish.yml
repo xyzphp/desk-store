@@ -4,6 +4,7 @@ name: Publish
 #   build  无密钥：校验、生成静态数据、确定性打包新版本、构建网站；
 #   sign   在受保护的 store-publish 环境中只对版本记录签名，为新版本创建 Release；
 #   deploy 部署到 GitHub Pages。
+#   image  从已签名静态站构建并发布容器镜像。
 # 签名作业不执行 npm 等第三方代码，也不执行应用内容。未配置签名密钥时跳过发布。
 on:
   push:
@@ -131,6 +132,14 @@ jobs:
           done < dist/release-candidates.jsonl
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.key.outputs.ready == 'true'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.key.outputs.ready == 'true'
+        with:
+          name: store-site-signed
+          path: dist/site
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 7
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: steps.key.outputs.ready == 'true'
         with:
@@ -149,3 +158,54 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  image:
+    name: Publish the static container
+    needs: sign
+    if: github.ref == 'refs/heads/main' && needs.sign.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: store-site-signed
+          path: dist/site
+      - name: Build and check the signed site image
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --tag desk-store:check \
+            --build-arg "SOURCE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --build-arg "SOURCE_REVISION=$GITHUB_SHA" .
+          name="store-check-$GITHUB_RUN_ID"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name "$name" --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --publish 127.0.0.1::8080 desk-store:check
+          port=$(docker port "$name" 8080/tcp | cut -d: -f2)
+          for attempt in {1..20}; do
+            if curl --fail --silent --connect-timeout 2 --max-time 5 "http://127.0.0.1:$port/healthz" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/" >/dev/null
+          curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/api/v1/index.json" | jq -e '.apps | type == "array"' >/dev/null
+          curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/api/v1/advisories.json.sig" >/dev/null
+      - name: Publish the verified image
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          unset REGISTRY_TOKEN
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag desk-store:check "$repository:$GITHUB_SHA"
+          docker tag desk-store:check "$repository:latest"
+          docker push "$repository:$GITHUB_SHA"
+          docker push "$repository:latest"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$repository:$GITHUB_SHA")
+          printf '### Container image\n\n`%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"

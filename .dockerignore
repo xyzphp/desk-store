@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!deploy
+!deploy/static-server.go
+!dist
+!dist/site
+!dist/site/**

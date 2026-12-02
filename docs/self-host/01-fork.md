@@ -42,6 +42,30 @@ go run ./cmd/appcheck keygen
 
 安装包上传会核对生成文件的 SHA-256，并检查各应用当前版本的 Release 资源。重新执行工作流时，会补齐缺少的 Release 或安装包，已有同名资源保留。上传错误会使签名作业失败，避免目录上线后下载地址仍不可用。
 
+## 容器部署
+
+`Publish` 的 `image` 作业下载签名完成的 `store-site-signed` 静态产物，使用 `Dockerfile` 构建 Linux/amd64 镜像并推送至 `ghcr.io/<owner>/<repo>`。镜像带提交号和 `latest` 标签，工作流摘要记录 digest，部署时使用该 digest 锁定版本。GitHub Pages 与容器使用同一份签名数据，现有安装包下载地址随该数据一起发布。
+
+运行镜像包含静态站点和 Go 文件服务，以非 root 用户运行，监听 8080，`GET /healthz` 返回 200。`.dockerignore` 仅纳入服务源码和 `dist/site`，签名密钥由受保护的 `store-publish` 作业使用，镜像发布通过作业自带的 `GITHUB_TOKEN` 认证。SSH 主机、私钥、known_hosts 与服务器运行配置在部署环境中维护。
+
+服务器上按已发布 digest 设置镜像，默认只映射回环端口供同机反向代理访问。
+
+```sh
+export STORE_IMAGE='ghcr.io/<owner>/<repo>@sha256:<digest>'
+export STORE_PORT=18083
+docker compose -f deploy/compose.yml up -d
+curl -fsS http://127.0.0.1:18083/healthz
+```
+
+`STORE_BIND_ADDRESS` 控制宿主机监听地址，默认 `127.0.0.1`。容器静态服务支持 HEAD 与 Range，目录列表关闭，GET / HEAD 之外返回 405。网站使用相对资源地址和 hash 路由，反向代理可将挂载前缀转发到容器根路径。自定义域名后，在系统中登记该站点的 `/api/v1/` 为商店源并核对原签名公钥。
+
+本地构建前先生成网站，使用本地预览产物时镜像仅供本地验证。生产镜像由工作流中的已签名产物构建。
+
+```sh
+pnpm build
+docker build --platform linux/amd64 -t desk-store:local .
+```
+
 ## 4. 私有令牌商店部署
 
 需要访问控制时，将 `access` 设为 `"token"`，构建时**不传 `-download-base`**（使安装包输出到 `api/v1/packages/`），并将 `dist/site/` 托管在带 Bearer 校验的静态服务器后：

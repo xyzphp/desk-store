@@ -1,0 +1,11 @@
+services:
+  store:
+    image: ${STORE_IMAGE:?Set STORE_IMAGE to the published digest}
+    restart: unless-stopped
+    ports:
+      - "${STORE_BIND_ADDRESS:-127.0.0.1}:${STORE_PORT:-18083}:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
