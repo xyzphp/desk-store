@@ -6,7 +6,7 @@
 
 ## 动态壁纸
 
-格式 2 的 `platform.provides.wallpaper` 声明一套昼夜壁纸。应用包须包含 HTML 入口。视频壁纸的每种主题提供视频和封面，水族馆提供封面与鱼类图集。两种主题可共用文件。
+格式 2 的 `platform.provides.wallpaper` 声明一套昼夜壁纸。应用包须包含 HTML 入口。视频壁纸的每种主题提供视频和封面，水族馆提供封面与鱼类图集，轮换壁纸提供本地封面与固定图片源声明。两种主题可共用文件。
 
 ```json
 {
@@ -76,6 +76,107 @@
 - 水族馆清单省略视频与雨滴前景字段。场景选择、亮暗主题、上传底图沿用个人壁纸背景规则。
 - 宿主按账号维护 `fishSpecies`、`fishCount`、`bubbleSize`、`bubbleDensity`。至少选择一种包内鱼类，数量为整数 1–48、默认 18。气泡半径为原始大小的整数 50%–200%、默认 100%。密度为整数 0–100、默认 55，0 关闭上升气泡和点击气泡。
 - 动画继续遵循壁纸动态开关、减少动态效果和页面可见性。切换场景或主题保留鱼群，改变种类或数量时重新布置。安装后通过外观设置应用，宿主负责桌面交互、授权及设置保存。
+
+### 每日图片轮换
+
+在 `wallpaper` 内声明 `rotation: { "provider": "bing" }`，并为 `light` 和 `dark` 提供包内 `poster`。生成的兼容能力为 `provides.wallpaper.rotation`。包内图片用于离线回退，路径、存在性、文件头与大小沿用封面规则。清单仅允许固定的 `bing` 图片源，此模式的主题资源仅含图片，`backgrounds` 适用于其他效果。
+
+```json
+{
+  "wallpaper": {
+    "light": { "poster": "wallpapers/day.webp" },
+    "dark": { "poster": "wallpapers/night.webp" },
+    "rotation": { "provider": "bing" }
+  }
+}
+```
+
+宿主读取必应首页近期图片和版权信息，提供每日定时、间隔轮换、顺序 / 随机与手动更换设置。地区、时间、时区、间隔和当前图片按账号保存。清单中的 bing 是默认来源和宿主轮换能力声明。支持扩展设置的宿主可让账号选择必应或自建公网 HTTPS JSON 图片清单；旧宿主保留原设置。来源和定时策略由宿主保存，应用包继续使用原声明。图片请求在连接时验证公网 DNS，拒绝重定向，限制时间、大小及解码尺寸。
+
+桌面打开时检查到期计划，重新打开、解锁或恢复标签页后补做一次到期轮换。成功取得新图片后替换当前背景，网络失败时沿用已缓存图片。锁屏展示本会话缓存。宿主负责图片来源与版权展示，运行时取得的照片适用原权利声明。支持图库的宿主按账号保留最近获取或选用的 10 张不同图片，超出时覆盖最早项。幻灯片从保存图片顺序或随机播放，播放保持最近使用排序，可设 15 / 30 秒或 1 / 5 / 15 分钟。
+
+自定义清单包含 1–100 张图片，至多 256 KiB；图片 url 必填，title、copyright、link、date 可选，link 缺省时使用图片地址。例如下列结构。
+
+```json
+{"images":[{"url":"https://images.example.com/photo.jpg","title":"Mountain scenery","copyright":"Example photographer","link":"https://example.com/photo","date":"20261203"}]}
+```
+
+清单及图片使用无用户名口令和片段的公网 HTTPS 地址。单图下载至多 4 MiB，JPEG / PNG 解码尺寸单边至多 4096、总像素至多 8 Mi，保存为至多 3 MiB 的 JPEG。新来源图片以 IMG. 加来源和图片地址的 SHA-256 标识，同图去重。必应 OHR. 标识保持兼容。
+
+完整的目录准备、清单字段、静态网站 / 对象存储发布和设置步骤见[自建图片源](../site/06-wallpaper-sources.md)。应用示例见[每日风景](../../apps/daily-scenery/README.md)。
+
+
+### 自然场景壁纸
+
+使用 backgrounds.effect = landscape，在同一个应用内切换森林、草原与星空。landscape.kind 指定默认场景（forest / grassland / galaxy），assets 包含完整的 25 个包内图片槽位。其他场景复用 scenes，ID 使用对应渲染类型名称，并提供昼夜预览图。以下为完整的 wallpaper 声明，放入 platform.provides。
+
+```json
+{
+  "light": {
+    "poster": "wallpapers/forest.webp"
+  },
+  "dark": {
+    "poster": "wallpapers/forest.webp"
+  },
+  "backgrounds": {
+    "effect": "landscape",
+    "landscape": {
+      "kind": "forest",
+      "assets": {
+        "forest": "wallpapers/forest.webp",
+        "galaxy-day": "wallpapers/galaxy-day.webp",
+        "galaxy-night": "wallpapers/galaxy-night.webp",
+        "grassland-cow-far-day": "wallpapers/grassland-cow-far-day.webp",
+        "grassland-cow-far-night": "wallpapers/grassland-cow-far-night.webp",
+        "grassland-cow-main-day": "wallpapers/grassland-cow-main-day.webp",
+        "grassland-cow-main-night": "wallpapers/grassland-cow-main-night.webp",
+        "grassland-cow-small-day": "wallpapers/grassland-cow-small-day.webp",
+        "grassland-cow-small-night": "wallpapers/grassland-cow-small-night.webp",
+        "grassland-day": "wallpapers/grassland-day.webp",
+        "grassland-grass-0-day": "wallpapers/grassland-grass-0-day.webp",
+        "grassland-grass-0-night": "wallpapers/grassland-grass-0-night.webp",
+        "grassland-grass-1-day": "wallpapers/grassland-grass-1-day.webp",
+        "grassland-grass-1-night": "wallpapers/grassland-grass-1-night.webp",
+        "grassland-grass-2-day": "wallpapers/grassland-grass-2-day.webp",
+        "grassland-grass-2-night": "wallpapers/grassland-grass-2-night.webp",
+        "grassland-grass-3-day": "wallpapers/grassland-grass-3-day.webp",
+        "grassland-grass-3-night": "wallpapers/grassland-grass-3-night.webp",
+        "grassland-night": "wallpapers/grassland-night.webp",
+        "grassland-sheep-center-day": "wallpapers/grassland-sheep-center-day.webp",
+        "grassland-sheep-center-night": "wallpapers/grassland-sheep-center-night.webp",
+        "grassland-sheep-left-day": "wallpapers/grassland-sheep-left-day.webp",
+        "grassland-sheep-left-night": "wallpapers/grassland-sheep-left-night.webp",
+        "grassland-sheep-right-day": "wallpapers/grassland-sheep-right-day.webp",
+        "grassland-sheep-right-night": "wallpapers/grassland-sheep-right-night.webp"
+      }
+    },
+    "scenes": [
+      {
+        "id": "grassland",
+        "title": "草原",
+        "title_en": "Grassland",
+        "light": "wallpapers/grassland-day.webp",
+        "dark": "wallpapers/grassland-night.webp"
+      },
+      {
+        "id": "galaxy",
+        "title": "星空",
+        "title_en": "Starry sky",
+        "light": "wallpapers/galaxy-day.webp",
+        "dark": "wallpapers/galaxy-night.webp"
+      }
+    ]
+  }
+}
+```
+
+- forest 使用一张画作，叠加雾、落叶、湖面涟漪与指针视差。grassland 提供昼夜底图、4 组草丛和 6 组牛羊图层。galaxy 提供昼夜底图，叠加星云、星尘与流星。图层槽位及布局坐标由受限渲染器定义。
+- 生成 provides.wallpaper.landscape 能力。宿主与商店同时检查类型、完整槽位、包内路径、文件存在性及图片内容。
+- 场景选择按账号保存。default 使用默认 kind，其他场景使用声明的 ID，主题和动态偏好由宿主管理。
+- 场景使用配套画作与图层。此效果的设置展示场景选择，背景上传、custom 场景及其他效果的动画参数会被拒绝。
+- 锁屏使用本会话预载的当前场景全部图层。登录页展示应用默认场景，只放行默认场景所需的素材；个人场景偏好通过已解锁会话读取。
+
+应用示例见[自然风景](../../apps/nature-scenes/README.md)。
 
 ## 1. 基础字段（格式 1 & 格式 2）
 

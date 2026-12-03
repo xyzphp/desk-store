@@ -23,7 +23,9 @@ GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 GOFLAGS=-mod=readonly \
   go build -buildmode=c-shared -trimpath -buildvcs=false -ldflags=-buildid= -o app.wasm .
 ```
 
-在仓库内开发时，可在 `backend/go.mod` 使用相对路径引用内置 SDK：
+独立应用在自己的 `backend/` 目录执行 `go mod init example.com/my-app/backend`，再执行 `go get github.com/xyzphp/desk-store/sdk/appkit@main` 和 `go mod tidy`，把 Go 解析后的固定版本与校验文件随源码保存。工具安装与独立目录流程见 [开发 Skill](08-development-skill.md)。
+
+在商店仓库内开发时，可在 `backend/go.mod` 使用相对路径引用内置 SDK：
 
 ```text
 module example.com/my-app/backend

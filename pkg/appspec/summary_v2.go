@@ -178,8 +178,14 @@ func (m Manifest) formatTwoCapabilities() []string {
 		for name := range p.Provides {
 			marks = append(marks, "provides."+name)
 		}
+		if wallpaper, _ := m.wallpaperSpec(); wallpaper != nil && wallpaper.Rotation != nil {
+			marks = append(marks, "provides.wallpaper.rotation")
+		}
 		if wallpaper, _ := m.wallpaperSpec(); wallpaper != nil && wallpaper.Backgrounds != nil {
 			marks = append(marks, "provides.wallpaper.backgrounds")
+			if wallpaper.Backgrounds.Landscape != nil {
+				marks = append(marks, "provides.wallpaper.landscape")
+			}
 			if wallpaper.Backgrounds.Aquarium != nil {
 				marks = append(marks, "provides.wallpaper.aquarium")
 			}

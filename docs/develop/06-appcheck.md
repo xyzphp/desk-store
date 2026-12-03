@@ -8,6 +8,8 @@ go run ./cmd/appcheck <子命令> [参数]
 
 ## 1. 子命令速查
 
+在独立项目中可通过 `go install github.com/xyzphp/desk-store/cmd/appcheck@main` 安装同一工具，随后执行 `appcheck check ./apps/my-app` 等显式路径命令。安装与版本固定见 [开发 Skill](08-development-skill.md)。
+
 | 命令 | 说明 | 示例 |
 | --- | --- | --- |
 | `check [路径 ...]` | 校验应用目录、包目录或 ZIP；省略参数校验全部 `apps/` | `go run ./cmd/appcheck check apps/my-app` |

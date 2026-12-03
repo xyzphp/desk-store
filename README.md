@@ -22,6 +22,10 @@ An open-source app store for browser desktops. Apps are submitted as source code
 
 「水族馆」提供鱼群游动与点击气泡，可选择十种鱼、数量、海底场景以及气泡大小和密度，见[应用源码](apps/aquarium/README.md)。
 
+「自然风景」将森林、草原与星空合并为一个应用，通过应用设置切换，支持昼夜主题和动态偏好，见[应用说明](apps/nature-scenes/README.md)。
+
+「每日风景」支持必应和自建 HTTPS 图片清单，提供每日定时、间隔、手动换图及最近 10 张幻灯片轮播，见[应用源码](apps/daily-scenery/README.md)与[自建图片源指南](docs/site/06-wallpaper-sources.md)。
+
 ## 仓库结构
 
 | 目录 | 内容 |
@@ -29,6 +33,7 @@ An open-source app store for browser desktops. Apps are submitted as source code
 | `apps/` | 应用源码，一个应用一个目录 |
 | `pkg/appspec/` | 安装包格式、清单校验、Wasm ABI 1 静态校验、权限摘要、签名与静态数据格式（Go） |
 | `sdk/` | 后端开发 Go SDK（`sdk/appkit`）与零依赖本地测试运行器（`sdk/apphost`） |
+| `skills/` | 可独立安装的应用开发 Skill 与网站下载包生成代码 |
 | `cmd/appcheck/` | 校验、打包、生成数据与签名的命令行工具 |
 | `internal/build/` | 从 `apps/` 生成商店静态数据 |
 | `web/` | 商店网站（React + [`@xyzos/desk-ui`](https://github.com/xyzphp/desk-ui)） |
@@ -36,6 +41,8 @@ An open-source app store for browser desktops. Apps are submitted as source code
 | `docs/` | 使用商店、应用开发、平台能力与自建商店文档，网站构建时一并发布 |
 
 ## 开发应用
+
+在独立目录开发时，可安装 [开发 Skill](docs/develop/08-development-skill.md)，再通过 `go install github.com/xyzphp/desk-store/cmd/appcheck@main` 获取工具。网站顶部「开发 Skill」提供 ZIP 下载与安装说明。Skill 覆盖前端、Go Wasm 后端、代理、壁纸及打包交付，源码位于 `skills/desk-store-app-dev/`。
 
 按[快速开始](docs/develop/01-quick-start.md)创建 `apps/my-app`，再校验和打包。
 
@@ -50,7 +57,7 @@ go run ./cmd/appcheck pack apps/my-app    # 打包后在自己的系统中手动
 
 ## 本地预览网站
 
-需要 Go 1.26+、Node 22+ 与 pnpm。网站的组件来自 git 子模块 `desk-ui/`（按 `workspace:*` 直接使用源码，不经 npm），克隆时带上子模块：
+Go 版本以 `go.mod` 为准，应用构建使用 Node 22 与 pnpm。网站的组件来自 git 子模块 `desk-ui/`（按 `workspace:*` 直接使用源码，不经 npm），克隆时带上子模块：
 
 ```sh
 git clone --recurse-submodules https://github.com/xyzphp/desk-store.git   # 已克隆的执行 git submodule update --init
@@ -60,6 +67,8 @@ pnpm start     # 生成并用本地联调密钥签名商店数据，再启动网
 ```
 
 更新组件库：`git submodule update --remote desk-ui`，运行 `pnpm install && pnpm typecheck && pnpm build` 后提交新的子模块指针。
+
+本机默认 Go 为更高的次版本时，可为本次目录构建指定 `GOTOOLCHAIN=go1.26.10`。PowerShell 中先设置 `$env:GOTOOLCHAIN = 'go1.26.10'`，再运行 `pnpm data`，使后端应用的 Wasm 构建沿用商店声明的工具链。
 
 ## 容器部署
 

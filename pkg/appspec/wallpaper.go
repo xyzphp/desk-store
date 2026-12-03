@@ -19,9 +19,14 @@ type wallpaperVariant struct {
 }
 
 type wallpaperSpec struct {
-	Light       wallpaperVariant      `json:"light"`
-	Dark        wallpaperVariant      `json:"dark"`
-	Backgrounds *wallpaperBackgrounds `json:"backgrounds,omitempty"`
+	Rotation    *wallpaperRotationSpec `json:"rotation,omitempty"`
+	Light       wallpaperVariant       `json:"light"`
+	Dark        wallpaperVariant       `json:"dark"`
+	Backgrounds *wallpaperBackgrounds  `json:"backgrounds,omitempty"`
+}
+
+type wallpaperRotationSpec struct {
+	Provider string `json:"provider"`
 }
 
 type wallpaperBackgrounds struct {
@@ -29,6 +34,7 @@ type wallpaperBackgrounds struct {
 	Overlay         string                    `json:"overlay,omitempty"`
 	DensityOverlays *wallpaperDensityOverlays `json:"density_overlays,omitempty"`
 	Aquarium        *aquariumAssets           `json:"aquarium,omitempty"`
+	Landscape       *landscapeAssets          `json:"landscape,omitempty"`
 	Scenes          []wallpaperScene          `json:"scenes,omitempty"`
 }
 
@@ -85,8 +91,15 @@ func (m *Manifest) wallpaperSpec() (*wallpaperSpec, error) {
 	if err := dec.Decode(&spec); err != nil {
 		return nil, fmt.Errorf("wallpaper 清单无效: %w", err)
 	}
+	if spec.Rotation != nil && (spec.Rotation.Provider != "bing" || spec.Backgrounds != nil) {
+		return nil, errors.New("wallpaper.rotation 仅支持 bing 图片源，不能与 backgrounds 混用")
+	}
 	for _, variant := range []wallpaperVariant{spec.Light, spec.Dark} {
-		if spec.Backgrounds != nil && spec.Backgrounds.Effect == "aquarium" {
+		if spec.Rotation != nil {
+			if variant.Video != "" {
+				return nil, errors.New("轮换壁纸只接受图片封面")
+			}
+		} else if spec.Backgrounds != nil && (spec.Backgrounds.Effect == "aquarium" || spec.Backgrounds.Effect == "landscape") {
 			if variant.Video != "" {
 				return nil, errors.New("aquarium 使用图片与鱼群图集，不接受视频")
 			}
@@ -98,8 +111,11 @@ func (m *Manifest) wallpaperSpec() (*wallpaperSpec, error) {
 		}
 	}
 	if backgrounds := spec.Backgrounds; backgrounds != nil {
-		if (backgrounds.Effect != "rain" && backgrounds.Effect != "aquarium") || len(backgrounds.Scenes) > 8 {
-			return nil, errors.New("wallpaper.backgrounds 支持 rain、aquarium 效果与最多 8 组额外场景")
+		if (backgrounds.Effect != "rain" && backgrounds.Effect != "aquarium" && backgrounds.Effect != "landscape") || len(backgrounds.Scenes) > 8 {
+			return nil, errors.New("wallpaper.backgrounds 支持 rain、aquarium、landscape 效果与最多 8 组额外场景")
+		}
+		if err := validateLandscapeAssets(backgrounds); err != nil {
+			return nil, err
 		}
 		if err := validateAquariumAssets(backgrounds); err != nil {
 			return nil, err
@@ -139,6 +155,11 @@ func validateWallpaperFiles(m *Manifest, files []File) error {
 			declared[variant.Poster] = FileTypes[path.Ext(variant.Poster)]
 		}
 		if spec.Backgrounds != nil {
+			if landscape := spec.Backgrounds.Landscape; landscape != nil {
+				for _, asset := range landscape.Assets {
+					declared[asset] = FileTypes[path.Ext(asset)]
+				}
+			}
 			if aquarium := spec.Backgrounds.Aquarium; aquarium != nil {
 				for _, sprite := range aquarium.Sprites {
 					declared[sprite] = FileTypes[path.Ext(sprite)]

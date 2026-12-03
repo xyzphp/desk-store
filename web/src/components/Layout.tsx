@@ -18,10 +18,17 @@ function initialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-const links: { label: string; route: Route; match: Route['name'][] }[] = [
-  { label: '首页', route: { name: 'home' }, match: ['home'] },
-  { label: '应用', route: { name: 'apps' }, match: ['apps', 'app'] },
-  { label: '文档', route: { name: 'docs', section: 'site', page: 'overview' }, match: ['docs'] },
+const links: { label: string; route: Route; match: (route: Route) => boolean }[] = [
+  { label: '首页', route: { name: 'home' }, match: (route) => route.name === 'home' },
+  { label: '应用', route: { name: 'apps' }, match: (route) => route.name === 'apps' || route.name === 'app' },
+  {
+    label: '文档', route: { name: 'docs', section: 'site', page: 'overview' },
+    match: (route) => route.name === 'docs' && route.page !== 'development-skill',
+  },
+  {
+    label: '开发 Skill', route: { name: 'docs', section: 'develop', page: 'development-skill' },
+    match: (route) => route.name === 'docs' && route.section === 'develop' && route.page === 'development-skill',
+  },
 ];
 
 export function Layout({ route, children }: { route: Route; children: ReactNode }) {
@@ -60,7 +67,7 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
                 <a
                   key={link.label}
                   href={href(link.route)}
-                  aria-current={link.match.includes(route.name) ? 'page' : undefined}
+                  aria-current={link.match(route) ? 'page' : undefined}
                 >
                   {link.label}
                 </a>

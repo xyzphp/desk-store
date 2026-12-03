@@ -1,0 +1,22 @@
+{
+  "summary": "森林、草原、星空，一次安装，在设置中切换。",
+  "category": "wallpapers",
+  "tags": [
+    "自然风景",
+    "动态壁纸",
+    "昼夜场景"
+  ],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "repository": "https://github.com/xyzphp/desk-store",
+  "screenshots": [
+    "grassland.jpg",
+    "galaxy.jpg"
+  ]
+}

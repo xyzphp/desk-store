@@ -1,5 +1,7 @@
 # 数据与校验
 
+网站另外提供 `skills/desk-store-app-dev.zip` 开发指南下载包，由 `appcheck build` 从仓库的 Skill 源码生成。应用目录与安装包仍使用下文的 `api/v1/` 数据合同和签名流程。Skill 的安装方式见 [开发 Skill](../develop/08-development-skill.md)。
+
 商店对外仅提供纯静态 JSON、资源文件与签名文件，全部位于 `{商店地址}api/v1/` 下，相对路径均以该目录为基准解析。未来不兼容协议变更将使用新路径（如 `api/v2/`）。
 
 格式 2 扩展字段补充定义见 [商店数据格式补充规范](../spec/03-catalog.md)。

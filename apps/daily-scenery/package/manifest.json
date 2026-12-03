@@ -1,0 +1,19 @@
+{
+  "format": 2,
+  "slug": "daily-scenery",
+  "name": "每日风景",
+  "version": "1.0.2",
+  "description": "每天换一张新风景，自选图片来源，保存最近 10 张，随时切换或幻灯片轮播。",
+  "entry": "index.html",
+  "icon": "icon.jpg",
+  "requires": { "platform": 1 },
+  "platform": {
+    "provides": {
+      "wallpaper": {
+        "light": { "poster": "wallpapers/bing-default.jpg" },
+        "dark": { "poster": "wallpapers/bing-default.jpg" },
+        "rotation": { "provider": "bing" }
+      }
+    }
+  }
+}

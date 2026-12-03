@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/xyzphp/desk-store/pkg/appspec"
+	"github.com/xyzphp/desk-store/skills"
 )
 
 // Config 是仓库根目录 store.config.json 的内容。
@@ -165,6 +166,17 @@ func Run(options Options) (Result, error) {
 	}
 	if result.NewVersions == nil {
 		result.NewVersions = []NewVersion{}
+	}
+	skill, err := skills.DeveloperArchive()
+	if err != nil {
+		return Result{}, err
+	}
+	skillDir := filepath.Join(options.OutDir, "skills")
+	if err := os.MkdirAll(skillDir, 0o755); err != nil {
+		return Result{}, err
+	}
+	if err := os.WriteFile(filepath.Join(skillDir, "desk-store-app-dev.zip"), skill, 0o644); err != nil {
+		return Result{}, err
 	}
 	return result, writeJSON(filepath.Join(options.OutDir, "new-versions.json"), result.NewVersions)
 }

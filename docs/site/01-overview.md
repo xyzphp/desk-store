@@ -16,6 +16,7 @@ Desk Store 是面向浏览器桌面系统的开源应用分发与能力规范仓
 | 角色 | 关注重点 | 推荐入口 |
 | --- | --- | --- |
 | **系统管理员** | 添加商店源、核对指纹、安装 / 更新、评估权限与安全通告 | [安装与更新](02-install-in-xyzos.md)、[权限与安全](04-permissions-and-security.md) |
+| **壁纸使用者** | 选择必应或配置自己的图片清单、最近 10 张图库与幻灯片 | [自建图片源](06-wallpaper-sources.md) |
 | **应用开发者** | 应用包规范、清单字段、沙箱桥接、桌面卡片与 Wasm 后端开发 | [快速开始](../develop/01-quick-start.md)、[清单参考](../develop/03-manifest.md) |
 | **平台对接者** | 平台接口 v1 输出能力、文件/媒体、AI 网关、扩展点、MCP 与公开入口 | [能力总览](../platform/01-capabilities.md)、[扩展点规范](../platform/04-extensions.md) |
 | **商店运维者** | 自建商店、私有鉴权、密钥轮换、安全通告与 `api/v1` 数据对接 | [部署与运维](../self-host/01-fork.md)、[数据与校验](../self-host/02-data-format.md) |

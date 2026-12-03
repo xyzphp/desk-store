@@ -26,6 +26,7 @@ func TestWallpaperPackMedia(t *testing.T) {
 	withDensity := append(slices.Clone(withGlass),
 		File{Path: "wallpapers/sparse.mp4", Content: movie},
 		File{Path: "wallpapers/dense.mp4", Content: movie})
+	const rotation = `{"light":{"poster":"wallpapers/river.jpg"},"dark":{"poster":"wallpapers/river.jpg"},"rotation":{"provider":"bing"}}`
 	const aquarium = `{"light":{"poster":"wallpapers/river.jpg"},"dark":{"poster":"wallpapers/river.jpg"},"backgrounds":{"effect":"aquarium","aquarium":{"sprites":{"clownfish":"wallpapers/river.jpg"}}}}`
 	aquariumFiles := []File{files[1]}
 	for _, tc := range []struct {
@@ -33,6 +34,11 @@ func TestWallpaperPackMedia(t *testing.T) {
 		files      []File
 		valid      bool
 	}{
+		{"daily rotation", rotation, aquariumFiles, true},
+		{"unknown rotation provider", strings.Replace(rotation, "bing", "other", 1), aquariumFiles, false},
+		{"custom rotation URL", strings.Replace(rotation, `"provider":"bing"`, `"provider":"bing","url":"https://example.com"`, 1), aquariumFiles, false},
+		{"rotation with video", strings.Replace(rotation, `"light":{`, `"light":{"video":"wallpapers/river.mp4",`, 1), files, false},
+		{"rotation missing poster", rotation, nil, false},
 		{"aquarium atlas", aquarium, aquariumFiles, true},
 		{"missing aquarium sprite", aquarium, nil, false},
 		{"unknown fish", strings.Replace(aquarium, "clownfish", "shark", 1), aquariumFiles, false},
@@ -72,7 +78,8 @@ func TestWallpaperPackMedia(t *testing.T) {
 			if tc.valid {
 				marks := m.formatTwoCapabilities()
 				spec, _ := m.wallpaperSpec()
-				if slices.Contains(marks, "provides.wallpaper.backgrounds") != (spec.Backgrounds != nil) ||
+				if slices.Contains(marks, "provides.wallpaper.rotation") != (spec.Rotation != nil) ||
+					slices.Contains(marks, "provides.wallpaper.backgrounds") != (spec.Backgrounds != nil) ||
 					slices.Contains(marks, "provides.wallpaper.overlay") != (spec.Backgrounds != nil && spec.Backgrounds.Overlay != "") ||
 					slices.Contains(marks, "provides.wallpaper.density") != (spec.Backgrounds != nil && spec.Backgrounds.DensityOverlays != nil) ||
 					slices.Contains(marks, "provides.wallpaper.aquarium") != (spec.Backgrounds != nil && spec.Backgrounds.Aquarium != nil) {

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Desk Store 应用开发"
+  short_description: "在独立目录开发商店应用，覆盖前端、后端、受控代理、桌面壁纸与打包流程"
+  default_prompt: "使用 $desk-store-app-dev 在当前独立目录开发一个兼容商店的应用，按需求选择能力并完成源码与安装包。"

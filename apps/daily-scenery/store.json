@@ -1,0 +1,21 @@
+{
+  "summary": "自选风景来源，保留最近 10 张，定时换图或幻灯片轮播。",
+  "category": "wallpapers",
+  "tags": [
+    "每日壁纸",
+    "图片源",
+    "幻灯片"
+  ],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "repository": "https://github.com/xyzphp/desk-store",
+  "screenshots": [
+    "scenery.jpg"
+  ]
+}

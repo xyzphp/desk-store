@@ -1,4 +1,6 @@
 *.sql text eol=lf
+skills/** text eol=lf
+apps/daily-scenery/** text=auto eol=lf
 apps/rain-window/package/*.html text eol=lf
 apps/rain-window/package/*.json text eol=lf
 apps/rain-window/package/*.css text eol=lf

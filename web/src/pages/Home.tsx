@@ -135,9 +135,9 @@ export function Home() {
         </div>
 
         <div className="store-panel">
-          <h2>提交一个应用</h2>
+          <h2>开发一个应用</h2>
           <p className="store-muted">
-            支持零构建纯静态应用（格式 1）与带 Go Wasm 后端、AI 工具和技能的全栈应用（格式 2），本地校验通过后即可提交 PR。
+            在自己的目录编写前端、Go Wasm 后端、受控代理或壁纸应用，使用开发 Skill 整理清单、权限和安装包。
           </p>
           <ol className="store-steps-mini">
             {miniSteps.map((step, idx) => (
@@ -153,6 +153,10 @@ export function Home() {
             ))}
           </ol>
           <div className="store-panel-foot">
+            <a className="store-inline-link" href={href({ name: 'docs', section: 'develop', page: 'development-skill' })}>
+              <span>安装开发 Skill</span>
+              <Icon name="download" size={15} />
+            </a>
             <a className="store-inline-link" href={href({ name: 'docs', section: 'develop', page: 'quick-start' })}>
               <span>阅读开发指南</span>
               <Icon name="chevron-right" size={15} />

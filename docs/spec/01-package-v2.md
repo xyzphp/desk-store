@@ -121,7 +121,7 @@ package/
 | 字段 | 规则 |
 | --- | --- |
 | `uses` | 平台能力名单，取值见下表；未声明的能力调用会被拒绝 |
-| `provides` | 扩展点及其参数。需要运行代码的扩展点必须带 `backend`。声明式 `wallpaper` 的昼夜资源、个人底图、雨滴密度变体、水族馆图集及 `provides.wallpaper.backgrounds` / `provides.wallpaper.overlay` / `provides.wallpaper.density` / `provides.wallpaper.aquarium` 能力标记见[壁纸包合同](../develop/03-manifest.md#动态壁纸)。 |
+| `provides` | 扩展点及其参数。需要运行代码的扩展点必须带 `backend`。声明式 `wallpaper` 的昼夜资源、个人底图、雨滴密度变体、水族馆图集、每日图片轮换及相应兼容能力见[壁纸包合同](../develop/03-manifest.md#动态壁纸)。 |
 
 平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。
 

@@ -105,6 +105,18 @@ export function Docs({ section, page }: { section?: string; page?: string }) {
             </nav>
             {currentGroup && <p className="store-eyebrow">{currentGroup.eyebrow}</p>}
             <h1 className="store-doc-title">{doc.title}</h1>
+            {doc.section === 'develop' && doc.id === 'development-skill' && (
+              <p>
+                <a
+                  className="store-inline-link"
+                  href={`${import.meta.env.BASE_URL}skills/desk-store-app-dev.zip`}
+                  download="desk-store-app-dev.zip"
+                >
+                  <Icon name="download" size={16} />
+                  <span>下载 Skill</span>
+                </a>
+              </p>
+            )}
             <DocMarkdown value={doc.body} />
 
             <div className="store-doc-end">

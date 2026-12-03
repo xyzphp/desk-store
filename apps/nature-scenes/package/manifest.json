@@ -1,0 +1,73 @@
+{
+  "format": 2,
+  "slug": "nature-scenes",
+  "name": "自然风景",
+  "version": "1.0.0",
+  "description": "森林、草原与星空，三种会呼吸的风景。在应用设置里切换场景，随主题呈现昼夜。",
+  "entry": "index.html",
+  "icon": "icon.jpg",
+  "requires": {
+    "platform": 1
+  },
+  "platform": {
+    "provides": {
+      "wallpaper": {
+        "light": {
+          "poster": "wallpapers/forest.webp"
+        },
+        "dark": {
+          "poster": "wallpapers/forest.webp"
+        },
+        "backgrounds": {
+          "effect": "landscape",
+          "landscape": {
+            "kind": "forest",
+            "assets": {
+              "forest": "wallpapers/forest.webp",
+              "galaxy-day": "wallpapers/galaxy-day.webp",
+              "galaxy-night": "wallpapers/galaxy-night.webp",
+              "grassland-cow-far-day": "wallpapers/grassland-cow-far-day.webp",
+              "grassland-cow-far-night": "wallpapers/grassland-cow-far-night.webp",
+              "grassland-cow-main-day": "wallpapers/grassland-cow-main-day.webp",
+              "grassland-cow-main-night": "wallpapers/grassland-cow-main-night.webp",
+              "grassland-cow-small-day": "wallpapers/grassland-cow-small-day.webp",
+              "grassland-cow-small-night": "wallpapers/grassland-cow-small-night.webp",
+              "grassland-day": "wallpapers/grassland-day.webp",
+              "grassland-grass-0-day": "wallpapers/grassland-grass-0-day.webp",
+              "grassland-grass-0-night": "wallpapers/grassland-grass-0-night.webp",
+              "grassland-grass-1-day": "wallpapers/grassland-grass-1-day.webp",
+              "grassland-grass-1-night": "wallpapers/grassland-grass-1-night.webp",
+              "grassland-grass-2-day": "wallpapers/grassland-grass-2-day.webp",
+              "grassland-grass-2-night": "wallpapers/grassland-grass-2-night.webp",
+              "grassland-grass-3-day": "wallpapers/grassland-grass-3-day.webp",
+              "grassland-grass-3-night": "wallpapers/grassland-grass-3-night.webp",
+              "grassland-night": "wallpapers/grassland-night.webp",
+              "grassland-sheep-center-day": "wallpapers/grassland-sheep-center-day.webp",
+              "grassland-sheep-center-night": "wallpapers/grassland-sheep-center-night.webp",
+              "grassland-sheep-left-day": "wallpapers/grassland-sheep-left-day.webp",
+              "grassland-sheep-left-night": "wallpapers/grassland-sheep-left-night.webp",
+              "grassland-sheep-right-day": "wallpapers/grassland-sheep-right-day.webp",
+              "grassland-sheep-right-night": "wallpapers/grassland-sheep-right-night.webp"
+            }
+          },
+          "scenes": [
+            {
+              "id": "grassland",
+              "title": "草原",
+              "title_en": "Grassland",
+              "light": "wallpapers/grassland-day.webp",
+              "dark": "wallpapers/grassland-night.webp"
+            },
+            {
+              "id": "galaxy",
+              "title": "星空",
+              "title_en": "Starry sky",
+              "light": "wallpapers/galaxy-day.webp",
+              "dark": "wallpapers/galaxy-night.webp"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
