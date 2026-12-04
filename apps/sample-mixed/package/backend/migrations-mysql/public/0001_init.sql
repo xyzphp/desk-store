@@ -1,0 +1,5 @@
+CREATE TABLE published_notes (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  body TEXT NOT NULL,
+  published_at BIGINT NOT NULL
+);

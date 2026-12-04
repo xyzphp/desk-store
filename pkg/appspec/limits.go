@@ -94,8 +94,8 @@ func checkFormatTwoPlacement(name, extension string) error {
 			return fmt.Errorf("后端模块只能位于 %s，%q 不允许", BackendModulePath, name)
 		}
 	case ".sql":
-		if !strings.HasPrefix(name, "backend/migrations/") {
-			return fmt.Errorf("SQL 文件只能位于 backend/migrations/，%q 不允许", name)
+		if !isMigrationPath(name) {
+			return fmt.Errorf("SQL 文件只能位于 backend/migrations/ 或 backend/migrations-<方言>/，%q 不允许", name)
 		}
 	case ".md":
 		if !strings.HasPrefix(name, "skills/") && !strings.HasPrefix(name, "mcp/prompts/") {
@@ -109,8 +109,8 @@ func checkFormatTwoPlacement(name, extension string) error {
 			return fmt.Errorf("技能目录只允许 .md、.txt、.json 文件，%q 不允许", name)
 		}
 	}
-	if strings.HasPrefix(name, "backend/") && name != BackendModulePath && !strings.HasPrefix(name, "backend/migrations/") {
-		return fmt.Errorf("backend/ 下只允许 %s 与 migrations/，%q 不允许", BackendModulePath, name)
+	if strings.HasPrefix(name, "backend/") && name != BackendModulePath && !isMigrationPath(name) {
+		return fmt.Errorf("backend/ 下只允许 %s 与迁移目录，%q 不允许", BackendModulePath, name)
 	}
 	return nil
 }

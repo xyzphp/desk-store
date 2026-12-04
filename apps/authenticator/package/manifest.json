@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "authenticator",
   "name": "动态口令",
-  "version": "1.3.4",
+  "version": "1.4.0",
   "description": "添加网站验证密钥或二维码，自动生成登录验证码，支持复制和桌面卡片。",
   "entry": "index.html",
   "icon": "icon.png",
@@ -15,7 +15,7 @@
     "runtime": "wasm",
     "abi": 1,
     "module": "backend/app.wasm",
-    "storage": { "account": true, "database_mb": 4, "files_mb": 1 },
+    "storage": { "account": true, "account_mode": "rows", "dialects": ["sqlite", "mysql", "postgres"], "database_mb": 4, "files_mb": 1 },
     "config": [
       { "key": "vault_key", "title": "加密主密钥", "secret": true, "managed": true }
     ],

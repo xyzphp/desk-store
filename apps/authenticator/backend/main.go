@@ -7,10 +7,8 @@ import (
 	"crypto/hkdf"
 	"crypto/sha256"
 	"crypto/subtle"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -44,10 +42,46 @@ type widgetCard struct {
 	PeriodMS   int64  `json:"periodMs"`
 }
 
+// vault 是当前账号的口令库：个人数据按行存放（account_mode: rows），目标系统自动限定为调用者自己的行，
+// 本模块只经 appkit.Me() 的结构化读写访问，不写 SQL，因此可以运行在 SQLite、MySQL 与 PostgreSQL 上。
 type vault struct {
-	db  *sql.DB
 	box cipher.AEAD
 	tag [sha256.Size]byte
+}
+
+func entriesTable(m *appkit.Mine) *appkit.RowsTable { return m.Table("authenticator_entries") }
+
+func where(c appkit.Cond) *appkit.Cond { return &c }
+
+func cellInt(value any) int64 {
+	switch v := value.(type) {
+	case int64:
+		return v
+	case float64:
+		return int64(v)
+	case bool:
+		if v {
+			return 1
+		}
+	}
+	return 0
+}
+
+func cellBytes(value any) []byte {
+	if b, ok := value.([]byte); ok {
+		return b
+	}
+	b, _ := appkit.DecodeBlob(value)
+	return b
+}
+
+// readSealed 读取一条口令的密文；没有时返回 nil。
+func readSealed(m *appkit.Mine, id string) ([]byte, error) {
+	res, err := entriesTable(m).Select(appkit.SelectOptions{Columns: []string{"sealed"}, Where: where(appkit.Eq("id", id)), Limit: 1})
+	if err != nil || len(res.Rows) == 0 {
+		return nil, err
+	}
+	return cellBytes(res.Rows[0][0]), nil
 }
 
 func openVault(c *appkit.Context, initialize bool) *vault {
@@ -66,27 +100,29 @@ func openVault(c *appkit.Context, initialize bool) *vault {
 		storageError(c)
 		return nil
 	}
-	v := &vault{db: appkit.OpenDB("account"), box: box, tag: tag}
+	v := &vault{box: box, tag: tag}
+	keys := appkit.Me().Table("authenticator_key")
 	if initialize {
-		if _, err := v.db.Exec(`INSERT OR IGNORE INTO authenticator_key (id, tag) VALUES (1, ?)`, v.tag[:]); err != nil {
-			v.db.Close()
+		if _, err := keys.InsertWith(appkit.InsertOptions{
+			Columns:    []string{"id", "tag"},
+			Values:     [][]any{{1, v.tag[:]}},
+			OnConflict: &appkit.OnConflict{Columns: []string{"id"}, Action: "ignore"},
+		}); err != nil {
 			storageError(c)
 			return nil
 		}
 	}
-	var saved []byte
-	err = v.db.QueryRow(`SELECT tag FROM authenticator_key WHERE id = 1`).Scan(&saved)
+	res, err := keys.Select(appkit.SelectOptions{Columns: []string{"tag"}, Where: where(appkit.Eq("id", 1)), Limit: 1})
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return v // A fresh account has no data. The first successful import initializes the key check.
 	case err != nil:
 		storageError(c)
-	case subtle.ConstantTimeCompare(saved, v.tag[:]) != 1:
+	case len(res.Rows) == 0:
+		return v // A fresh account has no data. The first successful import initializes the key check.
+	case subtle.ConstantTimeCompare(cellBytes(res.Rows[0][0]), v.tag[:]) != 1:
 		c.Error(http.StatusConflict, "口令库加密配置与现有数据不匹配，请管理员恢复原系统密钥和应用配置")
 	default:
 		return v
 	}
-	v.db.Close()
 	return nil
 }
 
@@ -135,27 +171,27 @@ func listEntries(c *appkit.Context) {
 	if v == nil {
 		return
 	}
-	defer v.db.Close()
-	query := `SELECT id, sealed, on_desktop FROM authenticator_entries`
+	opts := appkit.SelectOptions{
+		Columns: []string{"id", "sealed", "on_desktop"},
+		Order:   []appkit.Order{{Column: "created_at"}, {Column: "id"}},
+		Limit:   entryLimit,
+	}
 	compact := c.Path() == "/widget"
 	if compact {
-		query += ` WHERE on_desktop = 1`
+		opts.Where = where(appkit.Eq("on_desktop", 1))
 	}
-	rows, err := v.db.Query(query + ` ORDER BY created_at, id LIMIT 100`)
+	res, err := entriesTable(appkit.Me()).Select(opts)
 	if err != nil {
 		storageError(c)
 		return
 	}
-	defer rows.Close()
 	entries := []publicEntry{}
 	now := time.Now()
-	for rows.Next() {
+	for _, cells := range res.Rows {
 		var row publicEntry
-		var sealed []byte
-		if err := rows.Scan(&row.ID, &sealed, &row.OnDesktop); err != nil {
-			storageError(c)
-			return
-		}
+		id, _ := cells[0].(string)
+		row.ID, row.OnDesktop = id, cellInt(cells[2]) != 0
+		sealed := cellBytes(cells[1])
 		raw, err := v.box.Open(nil, nil, sealed, []byte(row.ID))
 		var entry enrollment
 		if err != nil || json.Unmarshal(raw, &entry) != nil {
@@ -168,10 +204,6 @@ func listEntries(c *appkit.Context) {
 		row.PeriodMS = int64(entry.Period) * 1000
 		row.Code, row.ValidForMS = entry.codeAt(now)
 		entries = append(entries, row)
-	}
-	if err := rows.Err(); err != nil {
-		storageError(c)
-		return
 	}
 	c.SetHeader("cache-control", "no-store")
 	response := map[string]any{"entries": entries}
@@ -219,44 +251,74 @@ func addEntry(c *appkit.Context) {
 	if v == nil {
 		return
 	}
-	defer v.db.Close()
 	raw, err := json.Marshal(entry)
 	if err != nil {
 		storageError(c)
 		return
 	}
 	sealed := v.box.Seal(nil, nil, raw, []byte(input.ID))
-	result, err := v.db.Exec(`
-		INSERT OR IGNORE INTO authenticator_entries (id, sealed, created_at)
-		SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM authenticator_entries) < ?`,
-		input.ID, sealed, time.Now().UnixMilli(), entryLimit)
-	if err != nil {
+	status, err := insertEntry(v, input.ID, sealed, raw)
+	switch {
+	case err != nil:
 		storageError(c)
-		return
+	case status != 0:
+		message := "口令编号已存在"
+		if status == http.StatusInsufficientStorage {
+			status, message = http.StatusConflict, "最多可保存 100 条动态口令"
+		}
+		c.Error(status, message)
+	default:
+		c.NoContent()
 	}
-	count, err := result.RowsAffected()
+}
+
+// insertEntry 在事务中核对数量上限后写入；同一编号重复导入相同内容视为成功。
+// 返回 0 表示成功，507 表示达到上限，409 表示编号已被不同内容占用。
+func insertEntry(v *vault, id string, sealed, raw []byte) (int, error) {
+	tx, err := appkit.Me().Begin()
 	if err != nil {
-		storageError(c)
-		return
+		return 0, err
 	}
-	if count == 0 {
-		var existing []byte
-		err := v.db.QueryRow(`SELECT sealed FROM authenticator_entries WHERE id = ?`, input.ID).Scan(&existing)
-		if errors.Is(err, sql.ErrNoRows) {
-			c.Error(http.StatusConflict, "最多可保存 100 条动态口令")
-			return
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback()
 		}
-		if err != nil {
-			storageError(c)
-			return
-		}
-		prior, err := v.box.Open(nil, nil, existing, []byte(input.ID))
+	}()
+	existing, err := readSealed(&tx.Mine, id)
+	if err != nil {
+		return 0, err
+	}
+	if existing != nil {
+		prior, err := v.box.Open(nil, nil, existing, []byte(id))
 		if err != nil || !bytes.Equal(prior, raw) {
-			c.Error(http.StatusConflict, "口令编号已存在")
-			return
+			return http.StatusConflict, nil
 		}
+		return 0, nil
 	}
-	c.NoContent()
+	counted, err := entriesTable(&tx.Mine).Aggregate(appkit.AggregateOptions{Aggregates: []appkit.Agg{{Fn: "count", As: "n"}}})
+	if err != nil {
+		return 0, err
+	}
+	if len(counted.Rows) == 1 && cellInt(counted.Rows[0][0]) >= entryLimit {
+		return http.StatusInsufficientStorage, nil
+	}
+	result, err := entriesTable(&tx.Mine).InsertWith(appkit.InsertOptions{
+		Columns:    []string{"id", "sealed", "created_at"},
+		Values:     [][]any{{id, sealed, time.Now().UnixMilli()}},
+		OnConflict: &appkit.OnConflict{Columns: []string{"id"}, Action: "ignore"},
+	})
+	if err != nil {
+		return 0, err
+	}
+	if result.RowsAffected == 0 {
+		return http.StatusConflict, nil
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	committed = true
+	return 0, nil
 }
 
 func changeEntry(c *appkit.Context) {
@@ -269,11 +331,11 @@ func changeEntry(c *appkit.Context) {
 	if v == nil {
 		return
 	}
-	defer v.db.Close()
-	var result sql.Result
+	table := entriesTable(appkit.Me())
+	var count int64
 	var err error
 	if c.Method() == http.MethodDelete {
-		result, err = v.db.Exec(`DELETE FROM authenticator_entries WHERE id = ?`, id)
+		count, err = table.Delete(where(appkit.Eq("id", id)))
 	} else {
 		var input struct {
 			OnDesktop *bool   `json:"onDesktop"`
@@ -289,20 +351,20 @@ func changeEntry(c *appkit.Context) {
 			return
 		}
 		if input.Name == nil && input.SiteURL == nil && input.Account == nil {
-			result, err = v.db.Exec(`UPDATE authenticator_entries SET on_desktop = ? WHERE id = ?`, *input.OnDesktop, id)
+			count, err = table.Update(map[string]any{"on_desktop": *input.OnDesktop}, where(appkit.Eq("id", id)))
 		} else {
 			if input.Name != nil && !validEnrollmentName(strings.TrimSpace(*input.Name)) {
 				c.Error(http.StatusBadRequest, "口令名称最多 100 字，且不能包含控制字符")
 				return
 			}
 			var previous []byte
-			err = v.db.QueryRow(`SELECT sealed FROM authenticator_entries WHERE id = ?`, id).Scan(&previous)
-			if errors.Is(err, sql.ErrNoRows) {
-				c.Error(http.StatusNotFound, "口令不存在")
-				return
-			}
+			previous, err = readSealed(appkit.Me(), id)
 			if err != nil {
 				storageError(c)
+				return
+			}
+			if previous == nil {
+				c.Error(http.StatusNotFound, "口令不存在")
 				return
 			}
 			var raw []byte
@@ -332,26 +394,18 @@ func changeEntry(c *appkit.Context) {
 				return
 			}
 			sealed := v.box.Seal(nil, nil, raw, []byte(id))
-			var desktop any
+			set := map[string]any{"sealed": sealed}
 			if input.OnDesktop != nil {
-				desktop = *input.OnDesktop
+				set["on_desktop"] = *input.OnDesktop
 			}
-			result, err = v.db.Exec(`UPDATE authenticator_entries SET sealed = ?, on_desktop = COALESCE(?, on_desktop)
-				WHERE id = ? AND sealed = ?`, sealed, desktop, id, previous)
-			if err == nil {
-				count, countErr := result.RowsAffected()
-				if countErr == nil && count == 0 {
-					c.Error(http.StatusConflict, "口令已被修改或删除，请刷新后重试")
-					return
-				}
+			// 以原密文为条件更新，期间被其他请求修改或删除时不覆盖。
+			count, err = table.Update(set, where(appkit.And(appkit.Eq("id", id), appkit.Eq("sealed", previous))))
+			if err == nil && count == 0 {
+				c.Error(http.StatusConflict, "口令已被修改或删除，请刷新后重试")
+				return
 			}
 		}
 	}
-	if err != nil {
-		storageError(c)
-		return
-	}
-	count, err := result.RowsAffected()
 	if err != nil {
 		storageError(c)
 		return

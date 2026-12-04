@@ -228,8 +228,8 @@ func syncPublicQuote(pubDB *sql.DB, day, text string) error {
 		return nil
 	}
 	_, err := pubDB.Exec(
-		`INSERT INTO public_site_quotes(quote_day, quote_text) VALUES(?, ?)
-		 ON CONFLICT(quote_day) DO UPDATE SET quote_text = excluded.quote_text`,
+		portableSQL(`INSERT INTO public_site_quotes(quote_day, quote_text) VALUES(?, ?)
+		 ON CONFLICT(quote_day) DO UPDATE SET quote_text = excluded.quote_text`),
 		day, text,
 	)
 	return err
@@ -418,7 +418,7 @@ func handleMutateQuote(c *appkit.Context) {
 		var res sql.Result
 		if req.Revision == 0 {
 			res, err = sharedDB.Exec(
-				`INSERT OR IGNORE INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at) VALUES(?, '', 'pending', 'api', 1, ?, ?)`,
+				portableSQL(`INSERT OR IGNORE INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at) VALUES(?, '', 'pending', 'api', 1, ?, ?)`),
 				req.Day, now, now,
 			)
 		} else {
@@ -479,7 +479,7 @@ func handleDailyQuoteSchedule(c *appkit.Context) {
 	day := articleQuoteDay(time.Now())
 	now := time.Now().UnixMilli()
 	res, err := sharedDB.Exec(
-		`INSERT OR IGNORE INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at) VALUES(?, '', 'pending', 'api', 1, ?, ?)`,
+		portableSQL(`INSERT OR IGNORE INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at) VALUES(?, '', 'pending', 'api', 1, ?, ?)`),
 		day, now, now,
 	)
 	if err != nil {

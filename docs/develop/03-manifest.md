@@ -277,6 +277,7 @@
 | `format.2` / `platform.<n>` | 格式 2 / `requires.platform` |
 | `backend.wasm.abi<n>` / `backend.token_scopes` | Wasm 后端 ABI / 个人令牌接口权限点 |
 | `storage.shared` / `storage.public` / `storage.account` | 后端启用的存储范围 |
+| `storage.account.rows` / `storage.dialects` | 个人数据按行存放（`backend.storage.account_mode: "rows"`）/ 声明了 `backend.storage.dialects` |
 | `access.permissions` / `access.default_grant` | 应用内权限 / 默认授予 |
 | `surface.standalone` / `surface.public` / `surface.public.session` | 独立页 / 公开页 / 公开页可选登录态 |
 | `uses.<能力>` / `provides.<扩展点>` | `platform` 声明 |

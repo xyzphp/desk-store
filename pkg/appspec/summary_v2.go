@@ -142,6 +142,12 @@ func (m Manifest) formatTwoCapabilities() []string {
 		for _, scope := range b.StorageScopes() {
 			marks = append(marks, "storage."+scope)
 		}
+		if b.AccountRows() {
+			marks = append(marks, "storage.account.rows")
+		}
+		if b.Storage != nil && len(b.Storage.Dialects) > 0 {
+			marks = append(marks, "storage.dialects")
+		}
 		if len(b.TokenScopes) > 0 {
 			marks = append(marks, "backend.token_scopes")
 		}

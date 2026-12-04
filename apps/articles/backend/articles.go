@@ -501,14 +501,10 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 	prevFiles, _ := listArticleFileIDs(db, id)
 
 	if id == 0 {
-		res, err := db.Exec(
+		newID, err := insertReturningID(db,
 			`INSERT INTO user_articles(user_id, author_name, draft_json, published_json, visibility, revision, published_at, trashed_at, created_at, updated_at) VALUES(?, ?, ?, ?, ?, 1, ?, 0, ?, ?)`,
 			user.ID, record.AuthorName, string(draftBytes), string(publishedBytes), record.Visibility, record.PublishedAt, record.CreatedAt, record.UpdatedAt,
 		)
-		if err != nil {
-			return articleRecord{}, 0, err
-		}
-		newID, err := res.LastInsertId()
 		if err != nil {
 			return articleRecord{}, 0, err
 		}
@@ -826,14 +822,10 @@ func mutateTaxonomyCore(owner int64, req taxonomyMutateRequest) (int64, int, err
 		if len(taxonomies) >= 200 {
 			return 0, http.StatusBadRequest, errors.New("分类和标签合计最多 200 项")
 		}
-		res, err := db.Exec(
+		newID, err := insertReturningID(db,
 			`INSERT INTO user_article_taxonomies(user_id, kind, name, parent_id, revision, created_at, updated_at) VALUES(?, ?, ?, ?, 1, ?, ?)`,
 			owner, req.Kind, req.Name, req.ParentID, now, now,
 		)
-		if err != nil {
-			return 0, http.StatusInternalServerError, err
-		}
-		newID, err := res.LastInsertId()
 		if err != nil {
 			return 0, http.StatusInternalServerError, err
 		}
@@ -964,7 +956,7 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 	coverID, coverW, coverH := resolvePublishedCover(*record.Published, metas)
 
 	_, err = pubDB.Exec(
-		`INSERT INTO public_articles(id, user_id, author_name, published_json, visibility, published_at, cover_file_id, cover_width, cover_height)
+		portableSQL(`INSERT INTO public_articles(id, user_id, author_name, published_json, visibility, published_at, cover_file_id, cover_width, cover_height)
 		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(id) DO UPDATE SET
 		   author_name = excluded.author_name,
@@ -973,7 +965,7 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 		   published_at = excluded.published_at,
 		   cover_file_id = excluded.cover_file_id,
 		   cover_width = excluded.cover_width,
-		   cover_height = excluded.cover_height`,
+		   cover_height = excluded.cover_height`),
 		record.ID, record.UserID, record.AuthorName, string(pubBytes), record.Visibility, record.PublishedAt, coverID, coverW, coverH,
 	)
 	if err != nil {
@@ -994,7 +986,7 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 		}
 		toUpsert := map[int64]articleTaxonomy{}
 		for _, tid := range taxIDs {
-			if _, err := pubDB.Exec(`INSERT OR IGNORE INTO public_article_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`, record.ID, tid); err != nil {
+			if _, err := pubDB.Exec(portableSQL(`INSERT OR IGNORE INTO public_article_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`), record.ID, tid); err != nil {
 				return err
 			}
 			curr := tid
@@ -1011,8 +1003,8 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 		}
 		for _, t := range toUpsert {
 			_, _ = pubDB.Exec(
-				`INSERT INTO public_taxonomies(id, user_id, kind, name, parent_id, revision) VALUES(?, ?, ?, ?, ?, ?)
-				 ON CONFLICT(id) DO UPDATE SET name = excluded.name, parent_id = excluded.parent_id, revision = excluded.revision`,
+				portableSQL(`INSERT INTO public_taxonomies(id, user_id, kind, name, parent_id, revision) VALUES(?, ?, ?, ?, ?, ?)
+				 ON CONFLICT(id) DO UPDATE SET name = excluded.name, parent_id = excluded.parent_id, revision = excluded.revision`),
 				t.ID, record.UserID, t.Kind, t.Name, t.ParentID, t.Revision,
 			)
 		}
@@ -1077,8 +1069,8 @@ func syncPublicTaxonomyUpdate(owner, taxID int64, ownerTax []articleTaxonomy) {
 			break
 		}
 		_, _ = pubDB.Exec(
-			`INSERT INTO public_taxonomies(id, user_id, kind, name, parent_id, revision) VALUES(?, ?, ?, ?, ?, ?)
-			 ON CONFLICT(id) DO UPDATE SET name = excluded.name, parent_id = excluded.parent_id, revision = excluded.revision`,
+			portableSQL(`INSERT INTO public_taxonomies(id, user_id, kind, name, parent_id, revision) VALUES(?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(id) DO UPDATE SET name = excluded.name, parent_id = excluded.parent_id, revision = excluded.revision`),
 			t.ID, owner, t.Kind, t.Name, t.ParentID, t.Revision,
 		)
 		curr = t.ParentID

@@ -24,6 +24,7 @@ package/
   index.html, assets/…          # ui：构建产物（商店 CI 从 src/ 构建，见第 7 节）
   backend/app.wasm               # backend：商店 CI 从 backend/ 源码构建
   backend/migrations/<scope>/NNNN_<name>.sql
+  backend/migrations-<dialect>/<scope>/NNNN_<name>.sql   # 可选：mysql / postgres 方言的迁移
   mcp/prompts/<name>.md
   skills/<name>/SKILL.md
   skills/<name>/references/…
@@ -38,7 +39,7 @@ package/
 | 单文件 | 1 MB | 2 MB（`backend/app.wasm` 8 MB） |
 | 扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 另加 `.md .sql .wasm .map`，声明的壁纸视频可用 `.mp4` |
 
-新增扩展名只能出现在固定位置：`.wasm` 只能是 `backend/app.wasm`，`.sql` 只能在 `backend/migrations/` 下，`.md` 只能在 `skills/` 或 `mcp/prompts/` 下；`skills/` 下只允许 `.md`、`.txt`、`.json`；`backend/` 下只允许模块与 `migrations/`。
+新增扩展名只能出现在固定位置：`.wasm` 只能是 `backend/app.wasm`，`.sql` 只能在 `backend/migrations/`、`backend/migrations-mysql/` 或 `backend/migrations-postgres/` 下，`.md` 只能在 `skills/` 或 `mcp/prompts/` 下；`skills/` 下只允许 `.md`、`.txt`、`.json`；`backend/` 下只允许模块与上述迁移目录。
 
 `backend/app.wasm` 与 `ui` 构建产物只能由商店 CI 生成，提交到仓库的预编译文件会被 `appcheck` 拒绝（见第 7 节）。
 
@@ -204,6 +205,8 @@ apps/<slug>/
 | `backend.config.managed` | 后端配置包含 `managed: true` 的系统托管密钥 |
 | `widget.backend_read` | 包内入口声明 `desktop_widget: true`、省略声明式 `widget`，且后端声明应用可见的 `GET /widget` |
 | `storage.shared` / `storage.public` / `storage.account` | 后端声明的存储范围 |
+| `storage.dialects` | 清单填写了 `backend.storage.dialects`（其他方言的迁移在 `backend/migrations-<方言>/`） |
+| `storage.account.rows` | `backend.storage.account_mode` 为 `rows`（个人数据按行存放，见[后端模块](02-backend.md#4-存储)） |
 | `access.permissions` / `access.default_grant` | 声明了应用内权限 / 默认授予 |
 | `surface.standalone` / `surface.public` / `surface.public.session` | 界面入口 |
 | `uses.<能力名>` / `provides.<扩展点>` | `platform` |

@@ -13,6 +13,35 @@ import (
 
 const migrationRoot = "backend/migrations/"
 
+// migrationRootFor 返回方言的迁移目录：sqlite 为 backend/migrations/，其他为 backend/migrations-<方言>/。
+func migrationRootFor(dialect string) string {
+	if dialect == DialectSQLite {
+		return migrationRoot
+	}
+	return "backend/migrations-" + dialect + "/"
+}
+
+// isMigrationPath 判断文件是否位于某个方言的迁移目录下。
+func isMigrationPath(name string) bool {
+	if strings.HasPrefix(name, migrationRoot) {
+		return true
+	}
+	for _, dialect := range extraDialects {
+		if strings.HasPrefix(name, migrationRootFor(dialect)) {
+			return true
+		}
+	}
+	return false
+}
+
+// migrationDigestKey 是迁移摘要中的键：sqlite 为范围名，其他方言为 "<方言>/<范围>"。
+func migrationDigestKey(dialect, scope string) string {
+	if dialect == DialectSQLite {
+		return scope
+	}
+	return dialect + "/" + scope
+}
+
 var migrationNamePattern = regexp.MustCompile(`^(\d{4})_([a-z0-9][a-z0-9-]*)\.sql$`)
 
 // MigrationDigest 是一个迁移文件的编号与摘要。
@@ -27,31 +56,51 @@ var migrationKeywords = map[string]bool{
 	"REPLACE": true, "WITH": true, "REINDEX": true, "PRAGMA": true,
 }
 
-// MigrationDigests 按存储范围列出包内迁移（按编号排序）。files 必须已通过校验。
+// MigrationDigests 按存储范围列出包内迁移（按编号排序）；其他方言的键为 "<方言>/<范围>"。files 必须已通过校验。
 func MigrationDigests(files []File) map[string][]MigrationDigest {
 	result := map[string][]MigrationDigest{}
-	for _, file := range files {
-		rest, ok := strings.CutPrefix(file.Path, migrationRoot)
-		if !ok {
-			continue
+	for _, dialect := range append([]string{DialectSQLite}, extraDialects...) {
+		root := migrationRootFor(dialect)
+		for _, file := range files {
+			rest, ok := strings.CutPrefix(file.Path, root)
+			if !ok {
+				continue
+			}
+			scope, name, ok := strings.Cut(rest, "/")
+			if !ok {
+				continue
+			}
+			key := migrationDigestKey(dialect, scope)
+			result[key] = append(result[key], MigrationDigest{ID: strings.TrimSuffix(name, ".sql"), SHA256: SHA256(file.Content)})
 		}
-		scope, name, ok := strings.Cut(rest, "/")
-		if !ok {
-			continue
-		}
-		result[scope] = append(result[scope], MigrationDigest{ID: strings.TrimSuffix(name, ".sql"), SHA256: SHA256(file.Content)})
 	}
-	for scope := range result {
-		sort.Slice(result[scope], func(i, j int) bool { return result[scope][i].ID < result[scope][j].ID })
+	for key := range result {
+		sort.Slice(result[key], func(i, j int) bool { return result[key][i].ID < result[key][j].ID })
 	}
 	return result
 }
 
+// AccountMigrationKeys 返回 account 范围在各方言下的摘要键，用于切换到 rows 模式时的一次性重新编号。
+func AccountMigrationKeys() []string {
+	keys := []string{migrationDigestKey(DialectSQLite, "account")}
+	for _, dialect := range extraDialects {
+		keys = append(keys, migrationDigestKey(dialect, "account"))
+	}
+	return keys
+}
+
 // CompareMigrations 检查 current 是否只在 previous 之后追加：已发布的迁移不能修改、删除或重新编号。
-func CompareMigrations(previous, current map[string][]MigrationDigest) error {
+// reset 中的键不做比较（个人数据从旧模式切换到 rows 模式的版本，account 范围重新编号）。
+func CompareMigrations(previous, current map[string][]MigrationDigest, reset ...string) error {
+	skip := map[string]bool{}
+	for _, key := range reset {
+		skip[key] = true
+	}
 	scopes := make([]string, 0, len(previous))
 	for scope := range previous {
-		scopes = append(scopes, scope)
+		if !skip[scope] {
+			scopes = append(scopes, scope)
+		}
 	}
 	sort.Strings(scopes)
 	for _, scope := range scopes {
@@ -76,36 +125,88 @@ func validateMigrations(b *Backend, files []File) error {
 	for _, scope := range b.StorageScopes() {
 		enabled[scope] = true
 	}
-	numbers := map[string][]int{}
-	for _, file := range files {
-		rest, ok := strings.CutPrefix(file.Path, migrationRoot)
-		if !ok {
-			continue
-		}
-		scope, name, ok := strings.Cut(rest, "/")
-		if !ok || strings.Contains(name, "/") {
-			return fmt.Errorf("迁移文件 %q 必须位于 backend/migrations/<范围>/ 下", file.Path)
-		}
-		if !enabled[scope] {
-			return fmt.Errorf("迁移文件 %q 所在的范围 %q 没有在 backend.storage 中启用", file.Path, scope)
-		}
-		match := migrationNamePattern.FindStringSubmatch(name)
-		if match == nil {
-			return fmt.Errorf("迁移文件名 %q 应为 NNNN_<名称>.sql（四位编号，名称为小写字母、数字或连字符）", name)
-		}
-		number, _ := strconv.Atoi(match[1])
-		numbers[scope] = append(numbers[scope], number)
-		if err := checkMigrationSQL(string(file.Content)); err != nil {
-			return fmt.Errorf("迁移文件 %q：%w", file.Path, err)
-		}
+	declared := map[string]bool{}
+	for _, dialect := range b.DeclaredDialects() {
+		declared[dialect] = true
 	}
-	for scope, list := range numbers {
-		sort.Ints(list)
-		for i, number := range list {
-			if number != i+1 {
-				return fmt.Errorf("%s 范围的迁移编号必须从 0001 开始连续递增，缺少或重复 %04d", scope, i+1)
+	// ids[方言][范围] 为该方言该范围的迁移编号与名称（按编号排序）。
+	ids := map[string]map[string][]string{}
+	for _, dialect := range append([]string{DialectSQLite}, extraDialects...) {
+		root := migrationRootFor(dialect)
+		numbers := map[string][]int{}
+		for _, file := range files {
+			rest, ok := strings.CutPrefix(file.Path, root)
+			if !ok {
+				continue
+			}
+			if !declared[dialect] {
+				return fmt.Errorf("迁移文件 %q 属于方言 %s，但 backend.storage.dialects 没有声明它", file.Path, dialect)
+			}
+			scope, name, ok := strings.Cut(rest, "/")
+			if !ok || strings.Contains(name, "/") {
+				return fmt.Errorf("迁移文件 %q 必须位于 %s<范围>/ 下", file.Path, root)
+			}
+			if !enabled[scope] {
+				return fmt.Errorf("迁移文件 %q 所在的范围 %q 没有在 backend.storage 中启用", file.Path, scope)
+			}
+			match := migrationNamePattern.FindStringSubmatch(name)
+			if match == nil {
+				return fmt.Errorf("迁移文件名 %q 应为 NNNN_<名称>.sql（四位编号，名称为小写字母、数字或连字符）", name)
+			}
+			number, _ := strconv.Atoi(match[1])
+			numbers[scope] = append(numbers[scope], number)
+			if ids[dialect] == nil {
+				ids[dialect] = map[string][]string{}
+			}
+			ids[dialect][scope] = append(ids[dialect][scope], strings.TrimSuffix(name, ".sql"))
+			if dialect == DialectSQLite {
+				if err := checkMigrationSQL(string(file.Content)); err != nil {
+					return fmt.Errorf("迁移文件 %q：%w", file.Path, err)
+				}
+				if scope == "account" && b.AccountRows() {
+					if err := checkAccountRowsMigrationSQL(string(file.Content)); err != nil {
+						return fmt.Errorf("迁移文件 %q：%w", file.Path, err)
+					}
+				}
+			} else if err := checkDialectMigrationText(string(file.Content)); err != nil {
+				return fmt.Errorf("迁移文件 %q：%w", file.Path, err)
 			}
 		}
+		for scope, list := range numbers {
+			sort.Ints(list)
+			for i, number := range list {
+				if number != i+1 {
+					return fmt.Errorf("%s 方言 %s 范围的迁移编号必须从 0001 开始连续递增，缺少或重复 %04d", dialect, scope, i+1)
+				}
+			}
+		}
+	}
+	// 各方言、各范围的迁移编号与名称必须与 sqlite 完全一致。
+	for _, dialect := range extraDialects {
+		if !declared[dialect] {
+			continue
+		}
+		for scope := range enabled {
+			want := ids[DialectSQLite][scope]
+			got := ids[dialect][scope]
+			sort.Strings(want)
+			sort.Strings(got)
+			if strings.Join(want, ",") != strings.Join(got, ",") {
+				return fmt.Errorf("%s 方言 %s 范围的迁移文件必须与 sqlite 的编号和名称完全一致", dialect, scope)
+			}
+		}
+	}
+	return nil
+}
+
+// checkDialectMigrationText 对非 sqlite 方言的迁移做基础检查；按方言的语句检查由目标系统执行时完成。
+func checkDialectMigrationText(sql string) error {
+	if strings.TrimSpace(sql) == "" {
+		return errors.New("没有任何语句")
+	}
+	lower := strings.ToLower(sql)
+	if strings.Contains(lower, "_app_migrations") || strings.Contains(lower, "_app_kv") {
+		return errors.New("不能读写由目标系统维护的 _app_migrations / _app_kv 表")
 	}
 	return nil
 }

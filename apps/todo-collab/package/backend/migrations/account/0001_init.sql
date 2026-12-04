@@ -1,4 +1,6 @@
 CREATE TABLE IF NOT EXISTS personal_pins (
-  task_id INTEGER PRIMARY KEY,
-  pinned_at INTEGER NOT NULL DEFAULT 0
+  _owner_id INTEGER NOT NULL,
+  task_id INTEGER NOT NULL,
+  pinned_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (_owner_id, task_id)
 );

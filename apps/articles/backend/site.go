@@ -460,8 +460,8 @@ func syncPublicSiteProjection(pubDB *sql.DB, site articleSiteRecord, metas map[i
 		return err
 	}
 	if _, err := pubDB.Exec(
-		`INSERT INTO public_site_settings(id, config_json, revision, updated_at) VALUES(1, ?, ?, ?)
-		 ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, revision = excluded.revision, updated_at = excluded.updated_at`,
+		portableSQL(`INSERT INTO public_site_settings(id, config_json, revision, updated_at) VALUES(1, ?, ?, ?)
+		 ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, revision = excluded.revision, updated_at = excluded.updated_at`),
 		string(raw), site.Revision, site.UpdatedAt,
 	); err != nil {
 		return err
@@ -476,8 +476,8 @@ func syncPublicSiteProjection(pubDB *sql.DB, site articleSiteRecord, metas map[i
 			mediaType = "image/png"
 		}
 		if _, err := pubDB.Exec(
-			`INSERT INTO public_site_files(file_id, name, media_type, width, height) VALUES(?, ?, ?, ?, ?)
-			 ON CONFLICT(file_id) DO UPDATE SET name = excluded.name, media_type = excluded.media_type, width = excluded.width, height = excluded.height`,
+			portableSQL(`INSERT INTO public_site_files(file_id, name, media_type, width, height) VALUES(?, ?, ?, ?, ?)
+			 ON CONFLICT(file_id) DO UPDATE SET name = excluded.name, media_type = excluded.media_type, width = excluded.width, height = excluded.height`),
 			id, meta.Name, mediaType, meta.Width, meta.Height,
 		); err != nil {
 			return err
@@ -553,7 +553,7 @@ func handlePutSite(c *appkit.Context) {
 }
 
 func saveArticleSite(sharedDB, pubDB *sql.DB, owner int64, req articleSiteRecord) (articleSiteRecord, error) {
-	if _, err := sharedDB.Exec(`INSERT OR IGNORE INTO article_site_settings(id, config_json, revision, updated_at) VALUES(1, '{}', 0, 0)`); err != nil {
+	if _, err := sharedDB.Exec(portableSQL(`INSERT OR IGNORE INTO article_site_settings(id, config_json, revision, updated_at) VALUES(1, '{}', 0, 0)`)); err != nil {
 		return req, err
 	}
 	current, err := loadArticleSite(sharedDB)

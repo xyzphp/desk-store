@@ -147,7 +147,7 @@ func handleBuiltinImport(c *appkit.Context) {
 		return
 	}
 
-	if _, err := sharedDB.Exec(`INSERT OR IGNORE INTO article_site_settings(id, config_json, revision, updated_at) VALUES(1, '{}', 0, 0)`); err != nil {
+	if _, err := sharedDB.Exec(portableSQL(`INSERT OR IGNORE INTO article_site_settings(id, config_json, revision, updated_at) VALUES(1, '{}', 0, 0)`)); err != nil {
 		articleAPIError(c, err)
 		return
 	}
@@ -238,7 +238,7 @@ func handleBuiltinImport(c *appkit.Context) {
 			rev = existingQ.Revision + 1
 		}
 		if _, err := sharedDB.Exec(
-			`INSERT INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at)
+			portableSQL(`INSERT INTO article_site_quotes(quote_day, quote_text, status, source, revision, fetched_at, updated_at)
 			 VALUES(?, ?, 'ready', ?, ?, ?, ?)
 			 ON CONFLICT(quote_day) DO UPDATE SET
 			   quote_text = excluded.quote_text,
@@ -246,7 +246,7 @@ func handleBuiltinImport(c *appkit.Context) {
 			   source = excluded.source,
 			   revision = excluded.revision,
 			   fetched_at = excluded.fetched_at,
-			   updated_at = excluded.updated_at`,
+			   updated_at = excluded.updated_at`),
 			day, text, source, rev, fetchedAt, qUpdated,
 		); err != nil {
 			articleAPIError(c, err)

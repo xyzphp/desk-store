@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"net/http"
 	"strconv"
 	"strings"
@@ -41,6 +42,28 @@ func defaultPrioritySetting() string {
 	return "normal"
 }
 
+// insertReturningID 执行插入并返回新行编号：SQLite / MySQL 用 last_insert_id，PostgreSQL 用 RETURNING id。
+// 共享数据的 SQL 各方言统一写 ? 占位符，目标系统按方言改写。
+func insertReturningID(db *sql.DB, query string, args ...any) (int64, error) {
+	info, err := appkit.DB("shared").Info()
+	if err != nil {
+		return 0, err
+	}
+	if info.Dialect == "postgres" {
+		var id int64
+		err := db.QueryRow(query+" RETURNING id", args...).Scan(&id)
+		return id, err
+	}
+	res, err := db.Exec(query, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+// pins 是当前调用者的个人置顶（account_mode: rows，目标系统自动限定为调用者自己的行）。
+func pins() *appkit.RowsTable { return appkit.Me().Table("personal_pins") }
+
 func buildRouter() *appkit.Router {
 	r := appkit.NewRouter()
 
@@ -75,16 +98,16 @@ func buildRouter() *appkit.Router {
 		_ = tRows.Close()
 
 		pinnedIDs := []int64{}
-		acctDB := appkit.OpenDB("account")
-		pRows, err := acctDB.Query(`SELECT task_id FROM personal_pins ORDER BY pinned_at DESC`)
-		if err == nil {
-			for pRows.Next() {
-				var id int64
-				if err := pRows.Scan(&id); err == nil {
+		if res, err := pins().Select(appkit.SelectOptions{
+			Columns: []string{"task_id"},
+			Order:   []appkit.Order{{Column: "pinned_at", Desc: true}},
+			Limit:   1000,
+		}); err == nil {
+			for _, row := range res.Rows {
+				if id, ok := row[0].(int64); ok {
 					pinnedIDs = append(pinnedIDs, id)
 				}
 			}
-			_ = pRows.Close()
 		}
 
 		filter := "all"
@@ -126,7 +149,7 @@ func buildRouter() *appkit.Router {
 			uid = u.ID
 		}
 		now := time.Now().UnixMilli()
-		res, err := appkit.OpenDB("shared").Exec(
+		id, err := insertReturningID(appkit.OpenDB("shared"),
 			`INSERT INTO boards (title, created_by, created_at) VALUES (?, ?, ?)`,
 			title, uid, now,
 		)
@@ -134,7 +157,6 @@ func buildRouter() *appkit.Router {
 			c.Error(http.StatusInternalServerError, "创建看板失败")
 			return
 		}
-		id, _ := res.LastInsertId()
 		appkit.LogInfo("created board %d (%s)", id, title)
 		c.JSON(http.StatusCreated, map[string]any{
 			"ok":    true,
@@ -208,7 +230,7 @@ func buildRouter() *appkit.Router {
 			uid, uname = u.ID, u.DisplayName
 		}
 		now := time.Now().UnixMilli()
-		res, err := appkit.OpenDB("shared").Exec(
+		id, err := insertReturningID(appkit.OpenDB("shared"),
 			`INSERT INTO tasks (board_id, title, status, priority, created_by, created_by_name, created_at) VALUES (?, ?, 'open', ?, ?, ?, ?)`,
 			req.BoardID, title, priority, uid, uname, now,
 		)
@@ -216,7 +238,6 @@ func buildRouter() *appkit.Router {
 			c.Error(http.StatusInternalServerError, "创建任务失败")
 			return
 		}
-		id, _ := res.LastInsertId()
 		c.JSON(http.StatusCreated, map[string]any{
 			"ok": true,
 			"task": taskItem{
@@ -321,10 +342,11 @@ func buildRouter() *appkit.Router {
 			c.Error(http.StatusBadRequest, "任务编号无效")
 			return
 		}
-		if _, err := appkit.OpenDB("account").Exec(
-			`INSERT OR REPLACE INTO personal_pins (task_id, pinned_at) VALUES (?, ?)`,
-			id, time.Now().UnixMilli(),
-		); err != nil {
+		if _, err := pins().InsertWith(appkit.InsertOptions{
+			Columns:    []string{"task_id", "pinned_at"},
+			Values:     [][]any{{id, time.Now().UnixMilli()}},
+			OnConflict: &appkit.OnConflict{Columns: []string{"task_id"}, Action: "update", Update: []string{"pinned_at"}},
+		}); err != nil {
 			c.Error(http.StatusInternalServerError, "保存置顶失败")
 			return
 		}
@@ -337,7 +359,8 @@ func buildRouter() *appkit.Router {
 			c.Error(http.StatusBadRequest, "任务编号无效")
 			return
 		}
-		if _, err := appkit.OpenDB("account").Exec(`DELETE FROM personal_pins WHERE task_id = ?`, id); err != nil {
+		cond := appkit.Eq("task_id", id)
+		if _, err := pins().Delete(&cond); err != nil {
 			c.Error(http.StatusInternalServerError, "取消置顶失败")
 			return
 		}

@@ -21,7 +21,7 @@
       { "path": "/articles", "methods": ["GET", "POST"], "visibility": "permission:article.write" },
       { "path": "/public/*", "methods": ["GET"], "visibility": "public", "rate_limit": "60/min" }
     ],
-    "storage": { "shared": true, "public": true, "account": false, "files_mb": 1024, "database_mb": 200 },
+    "storage": { "shared": true, "public": true, "account": true, "account_mode": "rows", "dialects": ["sqlite"], "files_mb": 1024, "database_mb": 200 },
     "http": { "allow": [{ "host": "api.example.com", "methods": ["GET"] }] },
     "hooks": [{ "name": "payment" }],
     "schedules": [{ "name": "daily-digest", "cron": "0 9 * * *", "route": "/jobs/daily-digest" }],
@@ -111,7 +111,7 @@
 | `result_read` | `(ptr u32, len u32) -> i32` | 无（核心） | `len == 0` 时返回当前结果/错误缓冲区长度，否则拷贝到 guest 内存 |
 | `log` | `(level u32, ptr u32, len u32) -> i32` | 无 | 写入应用日志（`0` debug / `1` info / `2` warn / `3` error；单条 ≤ 4 KB，单次请求 ≤ 64 条） |
 | `config_get` | `(key_ptr u32, key_len u32) -> i32` | `backend.config` | 按键读取安装配置值，不存在返回 `-4`，未声明返回 `-2` |
-| `db_call` | `(ptr u32, len u32) -> i32` | `backend.storage` 任一范围 | 执行参数化 SQL 或事务（JSON 请求 / 响应） |
+| `db_call` | `(ptr u32, len u32) -> i32` | `backend.storage` 任一范围 | 执行参数化 SQL、个人数据结构化读写或事务（JSON 请求 / 响应） |
 | `kv_call` | `(ptr u32, len u32) -> i32` | `backend.storage` 任一范围 | 按键读写 JSON 集合 |
 | `http_fetch` | `(ptr u32, len u32) -> i32` | `backend.http.allow` | 经目标系统发出外部 HTTP 请求 |
 | `proxy_fetch` | `(ptr u32, len u32) -> i32` | 格式 1 的 `proxies` | 经已声明代理访问，凭据由目标系统注入 |
@@ -141,6 +141,41 @@
     - `begin`：在指定 `scope` 上开启本次请求内的事务，返回 `{ "tx": "<id>" }`；单次请求最多同时开启 4 个事务，请求结束时未提交的事务自动回滚。
     - `commit` / `rollback`：提交或回滚 `tx`，返回 `{}`。
   - 语句限制：每次只允许严格单条语句；运行时禁止 `ATTACH`、`DETACH`、`VACUUM`、`PRAGMA`、DDL、原始事务控制语句及访问保留表 `_app_migrations` / `_app_kv`、`pragma_*`、`load_extension` 与内部虚拟表；表结构变更只通过第 5 节的迁移文件完成。
+  - `info`：返回当前数据库信息 `{ "dialect": "sqlite", "server_version": "3.53.4", "account_mode": "rows" }`；`scope` 可省略，填写时须已声明。`dialect` 为 `sqlite`、`mysql` 或 `postgres`，模块据此选择对应方言的 SQL；`account_mode` 为 `rows`，旧模式为 `files`（未声明 `account` 时省略）。不支持 `info` 的旧目标系统返回 `-3`，模块应视为 `sqlite`。
+  - 占位符：所有方言统一使用 `?`，目标系统按方言改写（PostgreSQL 改为 `$n`），因此 PostgreSQL 下不能使用 `?`、`?|`、`?&` 等运算符。`last_insert_id` 只在 `sqlite` / `mysql` 有效，PostgreSQL 用 `query` 执行 `INSERT ... RETURNING`。
+  - `account_mode: "rows"` 的应用，`account` 范围**不接受** `query` / `exec`（返回 `-2`），只能使用下面的结构化读写；`begin` / `commit` / `rollback` 照常可用。
+
+#### 个人数据结构化读写（`rows.*`）
+
+`account_mode: "rows"` 时，个人数据只能经以下操作读写。目标系统按当前方言生成参数化 SQL，并在每条语句上强制附加“属主 = 当前调用者”：读、改、删自动加 `_owner_id = <调用者>` 条件，插入自动填写 `_owner_id`。模块不能在任何字段中引用 `_owner_id`，也不能传入原始 SQL。没有登录调用者的入口（`public`、`hook`、`schedule`、`lifecycle`）不能访问个人数据。
+
+```json
+{
+  "scope": "account",
+  "op": "rows.select",
+  "tx": "",
+  "table": "notes",
+  "columns": ["id", "title", "updated_at"],
+  "where": { "and": [{ "column": "status", "op": "=", "value": "open" }, { "column": "title", "op": "prefix", "value": "周" }] },
+  "order": [{ "column": "updated_at", "desc": true }],
+  "limit": 50,
+  "offset": 0
+}
+```
+
+| `op` | 字段 | 返回 |
+| --- | --- | --- |
+| `rows.select` | `table`；`columns`（省略为除 `_owner_id` 外的全部列）；`where`；`order`（≤ 8 项）；`limit`（默认 100，上限 1000）；`offset`（≤ 100000） | `{ "columns": [...], "rows": [[...]] }`，同 `query` |
+| `rows.aggregate` | `table`；`aggregates`：`[{ "fn": "count" \| "sum" \| "min" \| "max", "column"?: "amount", "as": "total" }]`（1–8 项，`count` 可省略 `column`）；`group_by`（≤ 4 列）；`where`；`limit` | `{ "columns": [分组列..., 别名...], "rows": [[...]] }` |
+| `rows.insert` | `table`；`columns`；`values`（二维数组，1–500 行）；可选 `on_conflict`：`{ "columns": ["id"], "action": "ignore" \| "update", "update"?: ["title"] }`；可选 `returning`（列名数组，仅单行插入） | `{ "rows_affected": n, "last_insert_id": n, "returning"?: { "columns", "rows" } }` |
+| `rows.update` | `table`；`set`：`{ "列": 值 }`（1–64 列）；`where` | `{ "rows_affected": n }` |
+| `rows.delete` | `table`；`where` | `{ "rows_affected": n }` |
+
+- `where` 是条件树：叶子为 `{ "column", "op", "value" }`，`op` 取 `=`、`!=`、`<`、`<=`、`>`、`>=`、`in`（`value` 为 1–256 项数组）、`prefix`（字符串前缀匹配）、`is_null`、`not_null`（后两者不带 `value`）；组合为 `{ "and": [...] }` 或 `{ "or": [...] }`（每组 ≤ 32 项）。嵌套 ≤ 6 层，叶子总数 ≤ 64；省略 `where` 表示调用者自己的全部行。`=` / `!=` 的值不能是 `null`，判断空值用 `is_null` / `not_null`。
+- 表名与列名必须是该应用 `account` 范围中真实存在的表和列（小写字母、数字、下划线），否则返回 `-3`；以 `_app_` 开头的保留表不可访问。
+- `on_conflict.columns` 由目标系统自动在前面加上 `_owner_id` 作为冲突目标，因此冲突只发生在调用者自己的行之间；`update` 列表不能包含冲突列。
+- 值的编码与 `query` 参数相同（数字、字符串、`null`、`{ "$blob_b64": … }`；布尔值按 1 / 0 存储）。
+- 首期只支持单表操作，不支持多表关联；需要关联时由模块分次查询。
 
 - **`host.kv_call(ptr, len) -> i32`**（请求体 ≤ 512 KB，UTF-8 JSON）：
 
@@ -150,6 +185,7 @@
 
   - `scope` 权限与只读规则同 `db_call`。`key` 为 1–128 字节有效 UTF-8（无控制字符），`value` 为任意 JSON 值（序列化后 ≤ 256 KB）。
   - `op` 支持 `get`（返回 `{ "found": bool, "value"?, "updated_at"? }`）、`set`（返回 `{ "ok": true, "updated_at": ms }`）、`delete`（返回 `{ "deleted": bool }`）、`list`（按 `prefix` 前缀列出最多 `limit` 条，默认 100、上限 500，返回 `{ "items": [{ "key", "value", "updated_at" }], "has_more": bool }`）。
+  - `account` 范围的键值同样只属于当前调用者：`account_mode: "rows"` 时目标系统按调用者区分同名键，旧模式下每个账号一个库。
 
 ### 3.5 `http_fetch`、`proxy_fetch`、`api_call` 与 `platform_call` 载荷协议
 
@@ -255,9 +291,11 @@
 | --- | --- | --- | --- |
 | `shared` | 共享库 | `/data/shared` | 应用的授权用户经后端访问，由后端按应用内权限判断 |
 | `public` | 公开库 | `/data/public` | 后端读写；`public` 入口与 `public` 路由只读 |
-| `account` | 每个账号一个库 | `/data/me` | 只有该账号本人；目标系统每次只为当前调用者打开他自己的库与目录 |
+| `account` | 个人库：每个应用一个库，按行存放、按属主隔离（`account_mode: "rows"`） | `/data/me` | 只有该账号本人；目标系统只把当前调用者自己的行与目录交给模块 |
 
-- 数据库是 SQLite 方言，与目标系统主库**完全隔离**（不同文件、不同连接），不能 ATTACH 其他数据库、不能加载扩展、不能写出库外文件（如 `VACUUM INTO`）。
+- 数据库与目标系统主库**完全隔离**（不同库、不同连接与账号），不能 ATTACH 其他数据库、不能加载扩展、不能写出库外文件（如 `VACUUM INTO`）。
+- `dialects` 声明模块支持的 SQL 方言，取值为 `sqlite`、`mysql`、`postgres` 的子集，**必须包含 `sqlite`**；省略时等同 `["sqlite"]`。目标系统按管理员为应用选择的数据库决定实际方言，模块用 `db_call` 的 `info` 获取。每种声明的方言都要提供完整的迁移（第 5.1 节）。
+- `account_mode` 只能在 `account: true` 时填写，取值只有 `rows`：表示个人数据按行存放在一个个人库中，只能经 `rows.*` 读写（第 3.4 节）；省略为**旧模式**（每个账号一个 SQLite 库、可直接写 SQL），仅为已发布应用保留兼容，新上架应用与新版本必须使用 `rows`，旧模式的应用只能使用目标系统本机的 SQLite。
 - 单次结果 ≤ 1 MB，超出时应分页；单库默认上限 200 MB，文件目录默认 1 GB，可在清单中声明更小或申请更大（目标系统可以拒绝）。
 - 大文件上传与下载不经过模块：目标系统把上传文件写入应用目录后通知模块，下载时由模块指定文件、目标系统直接发送。
 
@@ -276,11 +314,24 @@ package/backend/migrations/
 ```
 
 - 按存储范围分目录，只有在 `storage` 中启用的范围可以有迁移。
+- `backend/migrations/` 是 SQLite 方言；声明了其他方言时，另在 `backend/migrations-mysql/<范围>/`、`backend/migrations-postgres/<范围>/` 下提供该方言的迁移。各方言、各范围的文件编号与名称必须**完全一致**，执行完成后的表名、列名与列的取值类别保持一致，便于在不同数据库之间迁移数据。
 - 文件名 `NNNN_<名称>.sql`，四位编号从 `0001` 开始**连续递增**，名称为小写字母、数字与连字符。
 - 一个文件可以包含多条语句；只允许 DDL 与数据语句（`CREATE`、`ALTER`、`DROP`、`INSERT`、`UPDATE`、`DELETE`、`CREATE INDEX` 等），不允许 `ATTACH`、`PRAGMA`（`foreign_keys` 除外）、`VACUUM` 与事务控制语句（由目标系统包事务）。
 - **已发布的迁移不可修改、不可删除、不可重新编号**，只能追加新文件。商店 CI 与目标系统都会核对（第 5.3 节）。
 - 不提供回退迁移；需要撤销时追加一个新的正向迁移。破坏性变更建议分两步：先加新列 / 新表并兼容旧数据，下一个版本再删除旧结构。
 - 需要用代码转换数据时，在模块中导出 `migrate` 处理函数（`lifecycle` 入口，参数为旧版本与新版本），它在本次所有 SQL 迁移执行之后运行一次。
+
+#### 个人库的表结构规则
+
+`account_mode: "rows"` 时，`account` 范围的迁移必须满足以下规则。商店 CI 静态检查迁移文本，目标系统在执行迁移后读取实际表结构再核对一次，不符合即视为迁移失败：
+
+- 每张表的**第一列**为 `_owner_id INTEGER NOT NULL`，存目标系统账号编号；模块不能写入或修改它。
+- 必须显式声明主键，取以下两种形式之一：以 `_owner_id` 开头的复合主键，例如 `PRIMARY KEY (_owner_id, id)`（编号由模块生成，旧模式合并时保留原编号）；或单列 `INTEGER PRIMARY KEY`（编号由数据库全局生成）。
+- 主键以外的每个唯一约束与唯一索引都必须以 `_owner_id` 开头，保证不同账号的数据互不冲突。
+- 外键必须写成表级 `FOREIGN KEY (_owner_id, ...) REFERENCES 表 (_owner_id, ...)`，不允许列级 `REFERENCES`。
+- 不允许 `CREATE VIEW` 与 `CREATE TRIGGER`；表名不能以 `_app_` 或 `sqlite_` 开头。
+
+从旧模式切换到 `rows` 的那个版本，`account` 范围的迁移**重新从 `0001` 开始编号**（一次性例外）：个人库是新建的，旧的每账号库由目标系统合并（第 5.6 节）。商店 CI 以能力标记 `storage.account.rows` 首次出现识别这一例外，此后照常只能追加。
 
 ### 5.2 执行记录
 
@@ -295,23 +346,34 @@ package/backend/migrations/
 
 ### 5.3 一致性核对
 
-- 商店为每个版本发布迁移摘要（见[商店数据格式补充](03-catalog.md#3-迁移摘要)）。CI 把新版本的迁移与上一个已发布版本比较：已有文件的摘要必须一致，新文件必须接在最后编号之后，否则拒绝合并。
+- 商店为每个版本发布迁移摘要（见[商店数据格式补充](03-catalog.md#3-迁移摘要)），包括各方言目录。CI 把新版本的迁移与上一个已发布版本比较：已有文件的摘要必须一致，新文件必须接在最后编号之后，否则拒绝合并（切换到 `rows` 模式的版本中 `account` 范围例外，见第 5.1 节）。
 - 目标系统执行前核对：`_app_migrations` 中已执行的每一项，新包里必须有同名文件且摘要一致；不一致（已发布的迁移被修改）时拒绝更新并提示管理员。
 
 ### 5.4 安装与更新流程
 
 1. 管理员确认安装或更新之前，**不执行任何迁移**，旧版本照常运行。
-2. 确认后，目标系统暂停该应用的请求（排队或返回“正在更新”），对 `shared` 与 `public` 库做一致性备份。
+2. 确认后，目标系统暂停该应用的请求（排队或返回“正在更新”），对 `shared`、`public` 与个人库（`rows` 模式）做一致性备份。
 3. 在每个库的事务中按编号执行尚未执行的迁移，逐条写入 `_app_migrations`。
 4. 加载新模块；如导出了 `migrate`，以 `lifecycle` 入口执行一次。
 5. 全部成功：切换到新版本，恢复请求，删除备份。
 6. 任一步失败：回滚事务、从备份恢复、继续运行旧版本，更新回到“待确认”并显示失败原因与出错的迁移文件。
-7. `account` 库数量可能很多，不在第 2–3 步一次性升级：每个用户库在该账号下一次请求前按需升级（同一个库同时只有一个升级），目标系统也可以在后台逐个升级；某个用户库升级失败时只影响该账号，并记录日志。
+7. `rows` 模式的个人库只有一个，与 `shared` / `public` 一起在第 2–3 步升级。旧模式的每账号库数量可能很多，不在第 2–3 步一次性升级：每个账号库在该账号下一次请求前按需升级（同一个库同时只有一个升级），目标系统也可以在后台逐个升级；某个账号库升级失败时只影响该账号，并记录日志。
 
 ### 5.5 降级与重装
 
 - 安装比当前更低的版本时，如果数据库中有新版本才有的迁移，目标系统拒绝安装。
 - 卸载时按目标系统的数据保留策略保留或删除数据库；保留期内重新安装同一应用，已执行的迁移按第 5.3 节核对后继续使用。
+- 已切换到 `rows` 模式的应用不能降级回旧模式的版本。
+
+### 5.6 旧模式个人数据合并
+
+已安装旧模式版本的应用更新到 `rows` 模式的版本时，目标系统在第 2–5 步之间合并个人数据：
+
+1. 用新版本的 `account` 迁移新建个人库。
+2. 把每个账号库先按旧版本的迁移补齐到最新，再逐表复制到个人库：`_owner_id` 取该账号编号，复制两边同名的列；`_app_kv` 一并合并。已删除账号的库不合并。
+3. 旧表在新个人库中必须有同名表，旧列必须有同名列（新版本只是增加 `_owner_id`、调整主键与唯一约束，也可以增加列）；缺表或缺列时拒绝更新并指出表与列，不丢弃数据。
+4. 逐账号核对行数；任一账号失败则整体回滚，删除新建的个人库，继续运行旧版本。
+5. 成功后切换到新版本；旧的每账号库按目标系统的保留策略只读保留一段时间后删除。
 
 ## 6. 开发与本地运行
 

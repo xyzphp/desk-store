@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.0.2
+
+- 声明支持 MySQL 与 PostgreSQL，`migrations-mysql/`、`migrations-postgres/` 提供与 SQLite 编号一致的共享库与公开库迁移。
+
 ## 1.0.1
 
 - 使用更新的应用清单校验器重新构建后端模块。

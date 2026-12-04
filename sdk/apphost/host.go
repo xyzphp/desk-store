@@ -236,6 +236,10 @@ func (h *Host) ApplyMigrationsFromDir(migrationsDir string) error {
 			return err
 		}
 	}
+	// rows 模式的个人库只有一个，与 shared / public 一起执行迁移；旧模式按账号在首次请求时执行。
+	if h.accountRows() {
+		return h.applyScopeMigrations("account", 0, version, collected["account"])
+	}
 	h.mu.Lock()
 	h.accountMigs = collected["account"]
 	h.mu.Unlock()
@@ -596,25 +600,28 @@ func (h *Host) checkStorageScope(scope string, needWrite bool) (userID int64, re
 }
 
 func (h *Host) DBCall(payload []byte) ([]byte, error) {
-	var req struct {
-		Scope string            `json:"scope"`
-		Op    string            `json:"op"`
-		Tx    string            `json:"tx"`
-		SQL   string            `json:"sql"`
-		Args  []json.RawMessage `json:"args"`
-	}
-	if err := json.Unmarshal(payload, &req); err != nil {
+	var req dbCallRequest
+	dec := json.NewDecoder(bytes.NewReader(payload))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		return nil, &appkit.HostError{Op: "db_call", Code: appkit.CodeInvalid, Message: "invalid JSON"}
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	switch req.Op {
+	case "info":
+		return h.dbInfoLocked(req.Scope)
+
+	case "rows.select", "rows.aggregate", "rows.insert", "rows.update", "rows.delete":
+		return h.handleRowsLocked(req)
+
 	case "begin":
 		uid, ro, err := h.checkStorageScope(req.Scope, false)
 		if err != nil {
 			return nil, err
 		}
+		uid = h.storageUID(req.Scope, uid)
 		h.txSeq++
 		id := fmt.Sprintf("tx-%d", h.txSeq)
 		if h.sqlOpener != nil {
@@ -659,6 +666,17 @@ func (h *Host) DBCall(payload []byte) ([]byte, error) {
 		return []byte(`{}`), nil
 
 	case "query", "exec":
+		if h.accountRows() {
+			scope := req.Scope
+			if stx, ok := h.sqlTxs[req.Tx]; ok {
+				scope = stx.scope
+			} else if mtx, ok := h.memTxs[req.Tx]; ok {
+				scope = mtx.scope
+			}
+			if scope == "account" {
+				return nil, &appkit.HostError{Op: "db_call", Code: appkit.CodeDenied, Message: "account storage uses rows.* operations"}
+			}
+		}
 		args, err := decodeArgs(req.Args)
 		if err != nil {
 			return nil, &appkit.HostError{Op: "db_call", Code: appkit.CodeInvalid, Message: err.Error()}

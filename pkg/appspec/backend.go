@@ -68,13 +68,68 @@ type BackendRoute struct {
 	Audit      *BackendRouteAudit `json:"audit,omitempty"`
 }
 
-// BackendStorage 声明使用的存储范围与配额（MB）。
+// BackendStorage 声明使用的存储范围、个人数据模式、SQL 方言与配额（MB）。
 type BackendStorage struct {
-	Shared     bool `json:"shared,omitempty"`
-	Public     bool `json:"public,omitempty"`
-	Account    bool `json:"account,omitempty"`
-	FilesMB    int  `json:"files_mb,omitempty"`
-	DatabaseMB int  `json:"database_mb,omitempty"`
+	Shared      bool     `json:"shared,omitempty"`
+	Public      bool     `json:"public,omitempty"`
+	Account     bool     `json:"account,omitempty"`
+	AccountMode string   `json:"account_mode,omitempty"`
+	Dialects    []string `json:"dialects,omitempty"`
+	FilesMB     int      `json:"files_mb,omitempty"`
+	DatabaseMB  int      `json:"database_mb,omitempty"`
+}
+
+// AccountModeRows 表示个人数据按行存放在一个个人库中；省略 account_mode 为旧模式（每个账号一个 SQLite 库）。
+const AccountModeRows = "rows"
+
+// 迁移方言。sqlite 必选，迁移目录为 backend/migrations/；其他方言为 backend/migrations-<方言>/。
+const (
+	DialectSQLite   = "sqlite"
+	DialectMySQL    = "mysql"
+	DialectPostgres = "postgres"
+)
+
+var extraDialects = []string{DialectMySQL, DialectPostgres}
+
+// AccountRows 判断个人数据是否按行存放（account_mode: rows）。
+func (b *Backend) AccountRows() bool {
+	return b != nil && b.Storage != nil && b.Storage.Account && b.Storage.AccountMode == AccountModeRows
+}
+
+// DeclaredDialects 返回声明的方言；省略时为 ["sqlite"]。
+func (b *Backend) DeclaredDialects() []string {
+	if b == nil || b.Storage == nil || len(b.Storage.Dialects) == 0 {
+		return []string{DialectSQLite}
+	}
+	return append([]string(nil), b.Storage.Dialects...)
+}
+
+func validateBackendStorageModes(s *BackendStorage) error {
+	if s.AccountMode != "" && s.AccountMode != AccountModeRows {
+		return fmt.Errorf("backend.storage.account_mode 只能是 rows（省略为旧模式），%q 不允许", s.AccountMode)
+	}
+	if s.AccountMode != "" && !s.Account {
+		return errors.New("backend.storage.account_mode 只能在 account: true 时填写")
+	}
+	if len(s.Dialects) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	for _, dialect := range s.Dialects {
+		switch dialect {
+		case DialectSQLite, DialectMySQL, DialectPostgres:
+		default:
+			return fmt.Errorf("backend.storage.dialects 只能包含 sqlite、mysql、postgres，%q 不允许", dialect)
+		}
+		if seen[dialect] {
+			return fmt.Errorf("backend.storage.dialects 中的 %q 重复", dialect)
+		}
+		seen[dialect] = true
+	}
+	if !seen[DialectSQLite] {
+		return errors.New("backend.storage.dialects 必须包含 sqlite")
+	}
+	return nil
 }
 
 // BackendHTTP 是后端可以访问的外部主机白名单。
@@ -186,6 +241,9 @@ func (m *Manifest) validateBackend(files []File) error {
 		}
 		if s.DatabaseMB != 0 && (s.DatabaseMB < 1 || s.DatabaseMB > 10240) {
 			return errors.New("backend.storage.database_mb 必须在 1-10240 之间")
+		}
+		if err := validateBackendStorageModes(s); err != nil {
+			return err
 		}
 	}
 	if err := validateHTTPAllow(b.HTTP); err != nil {

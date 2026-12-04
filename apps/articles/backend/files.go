@@ -66,7 +66,7 @@ func upsertFileMeta(db *sql.DB, meta articleFileMeta) error {
 		meta.MediaType = "application/octet-stream"
 	}
 	_, err := db.Exec(
-		`INSERT INTO article_file_meta(file_id, user_id, name, media_type, size_bytes, width, height, updated_at)
+		portableSQL(`INSERT INTO article_file_meta(file_id, user_id, name, media_type, size_bytes, width, height, updated_at)
 		 VALUES(?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(file_id) DO UPDATE SET
 		   name = excluded.name,
@@ -74,7 +74,7 @@ func upsertFileMeta(db *sql.DB, meta articleFileMeta) error {
 		   size_bytes = excluded.size_bytes,
 		   width = excluded.width,
 		   height = excluded.height,
-		   updated_at = excluded.updated_at`,
+		   updated_at = excluded.updated_at`),
 		meta.FileID, meta.UserID, meta.Name, meta.MediaType, meta.SizeBytes, meta.Width, meta.Height, meta.UpdatedAt,
 	)
 	return err
@@ -311,7 +311,7 @@ func syncArticleReferences(db *sql.DB, record articleRecord, prevFiles []int64) 
 			ids = append(ids, record.Published.CategoryID)
 		}
 		for _, tid := range ids {
-			if _, err := db.Exec(`INSERT OR IGNORE INTO user_article_public_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`, record.ID, tid); err != nil {
+			if _, err := db.Exec(portableSQL(`INSERT OR IGNORE INTO user_article_public_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`), record.ID, tid); err != nil {
 				return err
 			}
 		}

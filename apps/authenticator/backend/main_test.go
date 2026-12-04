@@ -29,26 +29,26 @@ type insertCaptureHost struct {
 
 func (h *insertCaptureHost) DBCall(payload []byte) ([]byte, error) {
 	var call struct {
-		Scope string `json:"scope"`
-		Op    string `json:"op"`
-		SQL   string `json:"sql"`
-		Args  []any  `json:"args"`
+		Scope   string   `json:"scope"`
+		Op      string   `json:"op"`
+		Table   string   `json:"table"`
+		Columns []string `json:"columns"`
+		Values  [][]any  `json:"values"`
 	}
 	if err := json.Unmarshal(payload, &call); err != nil {
 		return nil, err
 	}
-	if call.Op == "exec" && strings.HasPrefix(strings.TrimSpace(call.SQL), "INSERT OR IGNORE INTO authenticator_entries") {
-		if call.Scope != "account" || len(call.Args) != 4 {
+	if call.Op == "rows.insert" && call.Table == "authenticator_entries" {
+		if call.Scope != "account" || len(call.Values) != 1 || len(call.Columns) != 3 || call.Columns[1] != "sealed" {
 			return nil, errors.New("unexpected enrollment write")
 		}
 		var ok bool
-		h.sealed, ok = appkit.DecodeBlob(call.Args[1])
+		h.sealed, ok = appkit.DecodeBlob(call.Values[0][1])
 		if !ok {
 			return nil, errors.New("enrollment write did not contain encrypted bytes")
 		}
-		// Capture the encrypted INSERT ... SELECT payload; the local SQL runner
-		// only supports VALUES inserts. This test exercises POST validation and encryption.
-		return json.Marshal(appkit.DBExecResult{RowsAffected: 1})
+		// 记录加密后的写入内容；本测试验证 POST 校验与加密，不依赖实际写入。
+		return json.Marshal(appkit.RowsWriteResult{RowsAffected: 1})
 	}
 	return h.HostAdapter.DBCall(payload)
 }
@@ -106,16 +106,17 @@ func TestAddBase32EntryWithoutName(t *testing.T) {
 
 func (h *updateFaultHost) DBCall(payload []byte) ([]byte, error) {
 	var call struct {
-		Op  string `json:"op"`
-		SQL string `json:"sql"`
+		Op    string         `json:"op"`
+		Table string         `json:"table"`
+		Set   map[string]any `json:"set"`
 	}
 	if err := json.Unmarshal(payload, &call); err != nil {
 		return nil, err
 	}
-	if call.Op == "exec" && strings.HasPrefix(strings.TrimSpace(call.SQL), "UPDATE authenticator_entries SET sealed") {
+	if _, sealed := call.Set["sealed"]; call.Op == "rows.update" && call.Table == "authenticator_entries" && sealed {
 		h.matched = true
 		if h.conflict {
-			return json.Marshal(appkit.DBExecResult{})
+			return json.Marshal(appkit.RowsWriteResult{})
 		}
 		return nil, errors.New("synthetic storage failure")
 	}
@@ -161,8 +162,7 @@ func fixtureVault(t *testing.T) *apphost.Host {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { host.Close() })
-	// The lightweight local SQL runner supports VALUES inserts. Seed a synthetic
-	// encrypted legacy record to exercise the normal PATCH and GET entry points.
+	// 写入一条加密的历史记录（已加入桌面卡片），用于验证 PATCH 与 GET 入口。
 	response, err := host.Do(appkit.RequestEnvelope{
 		Method: http.MethodGet, Path: "/entries", Context: appkit.RequestContext{User: &appkit.User{ID: 1}},
 	}, appkit.HandlerFunc(func(c *appkit.Context) {
@@ -170,7 +170,6 @@ func fixtureVault(t *testing.T) *apphost.Host {
 		if v == nil {
 			return
 		}
-		defer v.db.Close()
 		entry, err := parseEnrollment("Example: original", "GEZDGNBVGY3TQOJQ")
 		if err != nil {
 			t.Fatal(err)
@@ -178,7 +177,7 @@ func fixtureVault(t *testing.T) *apphost.Host {
 		entry.Period = 45
 		raw, _ := json.Marshal(entry)
 		sealed := v.box.Seal(nil, nil, raw, []byte(testEntryID))
-		if _, err := v.db.Exec(`INSERT INTO authenticator_entries (id, sealed, on_desktop, created_at) VALUES (?, ?, 1, 1)`, testEntryID, sealed); err != nil {
+		if _, err := entriesTable(appkit.Me()).Insert([]string{"id", "sealed", "on_desktop", "created_at"}, []any{testEntryID, sealed, 1, 1}); err != nil {
 			t.Fatal(err)
 		}
 		c.NoContent()
@@ -249,9 +248,8 @@ func TestRenameRetainsEncryptedEnrollmentAndDesktopSelection(t *testing.T) {
 		if v == nil {
 			return
 		}
-		defer v.db.Close()
-		var sealed []byte
-		if err := v.db.QueryRow(`SELECT sealed FROM authenticator_entries WHERE id = ?`, testEntryID).Scan(&sealed); err != nil {
+		sealed, err := readSealed(appkit.Me(), testEntryID)
+		if err != nil || sealed == nil {
 			t.Fatal(err)
 		}
 		if bytes.Contains(sealed, []byte("Example: renamed")) || bytes.Contains(sealed, []byte("example.com")) {
@@ -327,9 +325,8 @@ func TestClearNameRetainsEncryptedEnrollmentAndOtherMetadata(t *testing.T) {
 			if v == nil {
 				return
 			}
-			defer v.db.Close()
-			var sealed []byte
-			if err := v.db.QueryRow(`SELECT sealed FROM authenticator_entries WHERE id = ?`, testEntryID).Scan(&sealed); err != nil {
+			sealed, err := readSealed(appkit.Me(), testEntryID)
+			if err != nil || sealed == nil {
 				t.Fatal(err)
 			}
 			if bytes.Contains(sealed, []byte("example.com")) {

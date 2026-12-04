@@ -228,9 +228,17 @@ func buildApp(app *App, prior *appspec.AppDetail, config Config, options Options
 				return appspec.AppDetail{}, nil, fmt.Errorf("新版本 %s 必须高于已发布的 %s", manifest.Version, version.Version)
 			}
 		}
+		if b := manifest.Backend; b != nil && b.Storage != nil && b.Storage.Account && !b.AccountRows() {
+			return appspec.AppDetail{}, nil, fmt.Errorf("新版本 %s 的个人数据必须使用 backend.storage.account_mode: rows（旧模式只为已发布版本保留）", manifest.Version)
+		}
 		migrations := appspec.MigrationDigests(app.Package.Files)
 		if published := latestVersion(versions); published != nil {
-			if err := appspec.CompareMigrations(published.Migrations, migrations); err != nil {
+			var reset []string
+			// 个人数据从旧模式切换到 rows 模式的版本，account 范围重新编号（docs/spec/02-backend.md 第 5.1 节）。
+			if manifest.Backend.AccountRows() && !slices.Contains(published.Capabilities, "storage.account.rows") {
+				reset = appspec.AccountMigrationKeys()
+			}
+			if err := appspec.CompareMigrations(published.Migrations, migrations, reset...); err != nil {
 				return appspec.AppDetail{}, nil, fmt.Errorf("与已发布的 %s 相比：%w", published.Version, err)
 			}
 		}
