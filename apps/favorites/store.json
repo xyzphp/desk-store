@@ -1,0 +1,8 @@
+{
+  "summary": "导入浏览器书签，整理分组、图标与桌面导航。",
+  "category": "productivity",
+  "tags": ["收藏夹", "书签", "导航", "桌面"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

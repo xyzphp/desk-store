@@ -105,6 +105,24 @@ package/
 | `public` | 公开入口 `{站点根}/p/<slug>/…`；系统默认关闭，管理员开启后生效 |
 | `public.alias` | 希望绑定的站点路径（如 `/articles`），仅为建议，由管理员确认；不能占用系统保留路径 |
 | `public.session` | `none`（默认，匿名）或 `optional`（已登录时把调用者身份交给后端，页面仍运行在沙箱中） |
+| `desktop` | 桌面模式入口，见 5.1 |
+
+### 5.1 desktop：桌面模式入口
+
+```json
+{ "desktop": { "path": "/navigation/", "title": "导航", "title_en": "Navigation", "icon": "compass", "state_route": "/desktop/state" } }
+```
+
+应用为桌面提供一种工作区模式（与“桌面”并列，出现在系统菜单栏的模式切换中），页面在桌面工作区下方以全视口沙箱页面运行，系统菜单栏、桌面卡片列、任务栏 / Dock 与窗口显示在它之上。
+
+| 字段 | 规则 |
+| --- | --- |
+| `path` | 包内 HTML 页面（目录形式找 `index.html`），可见范围固定为 `app` |
+| `title` / `title_en` | 模式切换中显示的名称，1–16 个字符；`title_en` 可选 |
+| `icon` | 可选，系统图标名（`^[a-z][a-z0-9-]{1,31}$`），目标系统不认识时用应用图标 |
+| `state_route` | 可选，须在 `backend.routes` 中以 `app` 可见的 `GET` 声明；目标系统以当前账号调用，响应 `{ "available": boolean }` 决定该账号是否显示此模式。省略时只要有应用权限即显示 |
+
+每个应用最多一个桌面模式入口；需要应用有窗口界面（`entry`）。页面可使用 `wallpaper.mirror` 能力与 `insets` 事件（见[平台接口 v1](04-platform-v1.md)），刷新恢复按“账号 + 标签页 + 入口”保存。
 
 `dialog`、`panel`、`share` 入口在后续版本加入。
 
@@ -124,7 +142,7 @@ package/
 | `uses` | 平台能力名单，取值见下表；未声明的能力调用会被拒绝 |
 | `provides` | 扩展点及其参数。需要运行代码的扩展点必须带 `backend`。声明式 `wallpaper` 的昼夜资源、个人底图、雨滴密度变体、水族馆图集、每日图片轮换及相应兼容能力见[壁纸包合同](../develop/03-manifest.md#动态壁纸)。 |
 
-平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。
+平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`desktop.prefs`、`wallpaper.mirror`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。`wallpaper.mirror` 只能在声明了 `surfaces.desktop` 时使用。
 
 扩展点：`settings`、`open_with`、`widget`、`lifecycle`、`account_deleted`、`health`、`search`、`notification_action`、`export`。界面页面可用的能力与声明式扩展点见[平台接口 v1](04-platform-v1.md)，其余细节由目标系统的平台接口文档定义；目标系统只支持其中一部分时，商店按第 10 节的能力标记显示“当前系统不支持”。
 
@@ -208,6 +226,7 @@ apps/<slug>/
 | `storage.dialects` | 清单填写了 `backend.storage.dialects`（其他方言的迁移在 `backend/migrations-<方言>/`） |
 | `storage.account.rows` | `backend.storage.account_mode` 为 `rows`（个人数据按行存放，见[后端模块](02-backend.md#4-存储)） |
 | `access.permissions` / `access.default_grant` | 声明了应用内权限 / 默认授予 |
-| `surface.standalone` / `surface.public` / `surface.public.session` | 界面入口 |
+| `surface.standalone` / `surface.public` / `surface.public.session` / `surface.desktop` | 界面入口 |
+| `backend.http.public` | `backend.http.allow` 含 `"host": "*"`（任意公网主机只读访问） |
 | `uses.<能力名>` / `provides.<扩展点>` | `platform` |
 | `mcp.tools` / `mcp.declarative` / `mcp.remote` / `mcp.resources` / `mcp.prompts` / `skills` | AI 组件 |

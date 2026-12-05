@@ -18,6 +18,7 @@ import (
 	"image/png"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -56,6 +57,7 @@ type Host struct {
 	config       map[string]string
 	settings     map[string]any
 	dataDir      string
+	tempDataDir  string
 	sqlOpener    func(scope string, userID int64) (*sql.DB, error)
 	httpHandler  func(req appkit.HTTPRequest) (appkit.HTTPResponse, error)
 	proxyHandler func(req appkit.ProxyRequest) (appkit.HTTPResponse, error)
@@ -458,6 +460,7 @@ func (h *Host) StageUpload(scope string, userID int64, filename, mediaType strin
 			return appkit.UploadInfo{}, err
 		}
 		h.dataDir = dir
+		h.tempDataDir = dir
 	}
 	sub := scope
 	if scope == "account" {
@@ -500,10 +503,52 @@ func (h *Host) Close() {
 	h.mu.Lock()
 	dbs := h.sqlDBs
 	h.sqlDBs = map[string]*sql.DB{}
+	tempDir := h.tempDataDir
+	h.tempDataDir = ""
 	h.mu.Unlock()
 	for _, db := range dbs {
 		_ = db.Close()
 	}
+	if tempDir != "" {
+		_ = os.RemoveAll(tempDir)
+	}
+}
+
+// ResolveDataPath 把模块里的 /data/{shared,public,me}/... 虚拟路径解析到本地数据目录并做权限校验。
+func (h *Host) ResolveDataPath(virtualPath string, needWrite bool) (string, error) {
+	trimmed := strings.TrimSpace(virtualPath)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\\\x00") || !strings.HasPrefix(trimmed, "/data/") {
+		return "", &appkit.HostError{Op: "data", Code: appkit.CodeInvalid, Message: "path must live under /data/"}
+	}
+	clean := path.Clean(trimmed)
+	if !strings.HasPrefix(clean, "/data/") {
+		return "", &appkit.HostError{Op: "data", Code: appkit.CodeInvalid, Message: "path must live under /data/"}
+	}
+	rest := strings.TrimPrefix(clean, "/data/")
+	scopeSeg, rel, hasRel := strings.Cut(rest, "/")
+	if !hasRel || rel == "" || rel == "." || strings.HasPrefix(rel, "..") {
+		return "", &appkit.HostError{Op: "data", Code: appkit.CodeInvalid, Message: "invalid /data path"}
+	}
+	scopeName := scopeSeg
+	if scopeSeg == "me" {
+		scopeName = "account"
+	} else if scopeSeg != "shared" && scopeSeg != "public" {
+		return "", &appkit.HostError{Op: "data", Code: appkit.CodeInvalid, Message: "invalid /data scope"}
+	}
+	h.mu.Lock()
+	dataDir := h.dataDir
+	uid, _, err := h.checkStorageScope(scopeName, needWrite)
+	h.mu.Unlock()
+	if err != nil {
+		return "", err
+	}
+	if dataDir == "" {
+		return "", &appkit.HostError{Op: "data", Code: appkit.CodeNotFound, Message: "data directory not initialized"}
+	}
+	if scopeSeg == "me" {
+		return filepath.Join(dataDir, "users", strconv.FormatInt(uid, 10), filepath.FromSlash(rel)), nil
+	}
+	return filepath.Join(dataDir, scopeSeg, filepath.FromSlash(rel)), nil
 }
 
 // ---- 实现 appkit.HostAdapter ----
@@ -871,9 +916,13 @@ func (h *Host) HTTPFetch(payload []byte) ([]byte, error) {
 		Headers   map[string]string `json:"headers"`
 		BodyB64   string            `json:"body_b64"`
 		TimeoutMS int               `json:"timeout_ms"`
+		MaxBytes  int               `json:"max_bytes"`
 	}
 	if err := json.Unmarshal(payload, &wire); err != nil {
 		return nil, &appkit.HostError{Op: "http_fetch", Code: appkit.CodeInvalid, Message: "invalid JSON"}
+	}
+	if wire.MaxBytes < 0 || wire.MaxBytes > 1<<20 {
+		return nil, &appkit.HostError{Op: "http_fetch", Code: appkit.CodeInvalid, Message: "max_bytes out of range"}
 	}
 	if h.httpHandler == nil {
 		return nil, &appkit.HostError{Op: "http_fetch", Code: appkit.CodeErr, Message: "no mock HTTP handler configured"}
@@ -883,10 +932,14 @@ func (h *Host) HTTPFetch(payload []byte) ([]byte, error) {
 		body, _ = base64.StdEncoding.DecodeString(wire.BodyB64)
 	}
 	resp, err := h.httpHandler(appkit.HTTPRequest{
-		Method: wire.Method, URL: wire.URL, Headers: wire.Headers, Body: body, TimeoutMS: wire.TimeoutMS,
+		Method: wire.Method, URL: wire.URL, Headers: wire.Headers, Body: body, TimeoutMS: wire.TimeoutMS, MaxBytes: wire.MaxBytes,
 	})
 	if err != nil {
 		return nil, &appkit.HostError{Op: "http_fetch", Code: appkit.CodeErr, Message: err.Error()}
+	}
+	// 与目标系统一致：带 max_bytes 时超长响应截断并标记，不报错。
+	if wire.MaxBytes > 0 && len(resp.Body) > wire.MaxBytes {
+		resp.Body, resp.Truncated = resp.Body[:wire.MaxBytes], true
 	}
 	return encodeWireHTTP(resp), nil
 }
@@ -1085,8 +1138,11 @@ func (h *Host) PlatformCall(payload []byte) ([]byte, error) {
 			}
 			data = decoded
 		} else if h.dataDir != "" {
-			rel := strings.TrimPrefix(filepath.Clean(p.SourcePath), "/data/")
-			b, err := os.ReadFile(filepath.Join(h.dataDir, filepath.FromSlash(rel)))
+			src, err := h.ResolveDataPath(p.SourcePath, false)
+			if err != nil {
+				return nil, err
+			}
+			b, err := os.ReadFile(src)
 			if err != nil {
 				return nil, &appkit.HostError{Op: "platform_call", Code: appkit.CodeNotFound, Message: "source not found"}
 			}
@@ -1153,8 +1209,11 @@ func (h *Host) PlatformCall(payload []byte) ([]byte, error) {
 			}
 			raw = dec
 		} else if p.SourcePath != "" && h.dataDir != "" {
-			rel := strings.TrimPrefix(filepath.Clean(p.SourcePath), "/data/")
-			b, err := os.ReadFile(filepath.Join(h.dataDir, filepath.FromSlash(rel)))
+			src, err := h.ResolveDataPath(p.SourcePath, false)
+			if err != nil {
+				return nil, err
+			}
+			b, err := os.ReadFile(src)
 			if err != nil {
 				return nil, &appkit.HostError{Op: "platform_call", Code: appkit.CodeNotFound, Message: "source not found"}
 			}
@@ -1187,8 +1246,10 @@ func (h *Host) PlatformCall(payload []byte) ([]byte, error) {
 			}
 		}
 		if h.dataDir != "" {
-			rel := strings.TrimPrefix(filepath.Clean(p.DestPath), "/data/")
-			dst := filepath.Join(h.dataDir, filepath.FromSlash(rel))
+			dst, err := h.ResolveDataPath(p.DestPath, true)
+			if err != nil {
+				return nil, err
+			}
 			_ = os.MkdirAll(filepath.Dir(dst), 0o755)
 			if err := os.WriteFile(dst, buf.Bytes(), 0o600); err != nil {
 				return nil, &appkit.HostError{Op: "platform_call", Code: appkit.CodeErr, Message: err.Error()}
@@ -1326,12 +1387,16 @@ func encodeOutputRows(rows [][]any) [][]any {
 
 func encodeWireHTTP(resp appkit.HTTPResponse) []byte {
 	wire := struct {
-		Status  int               `json:"status"`
-		Headers map[string]string `json:"headers,omitempty"`
-		BodyB64 string            `json:"body_b64,omitempty"`
+		Status    int               `json:"status"`
+		Headers   map[string]string `json:"headers,omitempty"`
+		BodyB64   string            `json:"body_b64,omitempty"`
+		Truncated bool              `json:"truncated,omitempty"`
+		FinalURL  string            `json:"final_url,omitempty"`
 	}{
-		Status:  resp.Status,
-		Headers: resp.Headers,
+		Status:    resp.Status,
+		Headers:   resp.Headers,
+		Truncated: resp.Truncated,
+		FinalURL:  resp.FinalURL,
 	}
 	if len(resp.Body) > 0 {
 		wire.BodyB64 = base64.StdEncoding.EncodeToString(resp.Body)

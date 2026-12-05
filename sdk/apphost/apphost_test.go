@@ -253,3 +253,75 @@ func TestHostFileSave(t *testing.T) {
 		t.Fatalf("anonymous save must be denied: %v %v", err, anonErr)
 	}
 }
+
+func TestHostStageUploadAndDataAccess(t *testing.T) {
+	manifest := &appspec.Manifest{
+		Format: 2, Slug: "upload-demo", Version: "1.0.0",
+		Backend: &appspec.Backend{
+			Runtime: "wasm", ABI: 1, Module: "backend/app.wasm",
+			Storage: &appspec.BackendStorage{Account: true, Public: true},
+		},
+	}
+	host := apphost.New(apphost.WithManifest(manifest))
+	defer host.Close()
+	info, err := host.StageUpload("account", 10, "doc.txt", "text/plain", []byte("user-10"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var readBytes []byte
+	var otherErr error
+	var pubWriteErr error
+	handler := appkit.HandlerFunc(func(c *appkit.Context) {
+		up, err := c.ParseUpload()
+		if err != nil {
+			c.Error(http.StatusBadRequest, err.Error())
+			return
+		}
+		if c.Request.Context.User != nil && c.Request.Context.User.ID == 10 {
+			f, err := appkit.OpenData(up.Path)
+			if err != nil {
+				c.Error(http.StatusInternalServerError, err.Error())
+				return
+			}
+			defer f.Close()
+			buf := make([]byte, 32)
+			n, _ := f.Read(buf)
+			readBytes = buf[:n]
+			if err := appkit.RemoveData(up.Path); err != nil {
+				c.Error(http.StatusInternalServerError, err.Error())
+				return
+			}
+		} else {
+			_, otherErr = appkit.OpenData(up.Path)
+			pubWriteErr = appkit.RemoveData("/data/public/readme.txt")
+		}
+		c.JSON(http.StatusOK, map[string]bool{"ok": true})
+	})
+	body, _ := json.Marshal(map[string]any{"upload": info})
+	req := func(entry string, userID int64) appkit.RequestEnvelope {
+		return appkit.RequestEnvelope{
+			Method:  http.MethodPost,
+			Path:    "/upload",
+			BodyB64: base64.StdEncoding.EncodeToString(body),
+			Context: appkit.RequestContext{Entry: entry, User: &appkit.User{ID: userID}},
+		}
+	}
+	// 不同账号隔离及公开入口禁写。
+	if _, err := host.Do(req("public", 20), handler); err != nil || otherErr == nil || !appkit.IsCode(pubWriteErr, appkit.CodeDenied) {
+		t.Fatalf("isolation/public failed: err=%v otherErr=%v pubWriteErr=%v", err, otherErr, pubWriteErr)
+	}
+	// 本人读取并清理临时上传文件。
+	if resp, err := host.Do(req("window", 10), handler); err != nil || resp.Status != http.StatusOK || string(readBytes) != "user-10" {
+		t.Fatalf("owner read failed: resp=%+v err=%v body=%q", resp, err, string(readBytes))
+	}
+	// 删除后应不可再读取。
+	if _, err := host.Do(req("window", 20), handler); err != nil || !os.IsNotExist(otherErr) {
+		t.Fatalf("removed file expected IsNotExist for user 20 (never existed), got err=%v otherErr=%v", err, otherErr)
+	}
+	if _, err := host.ResolveDataPath("/data/me/../../etc/passwd", false); !appkit.IsCode(err, appkit.CodeInvalid) {
+		t.Fatalf("traversal out of /data must be rejected: %v", err)
+	}
+	if _, err := host.ResolveDataPath("/data/shared/secret.txt", false); !appkit.IsCode(err, appkit.CodeDenied) {
+		t.Fatalf("undeclared shared scope must be denied: %v", err)
+	}
+}

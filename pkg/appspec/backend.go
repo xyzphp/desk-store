@@ -366,6 +366,21 @@ func validateHTTPAllow(config *BackendHTTP) error {
 	}
 	seen := map[string]bool{}
 	for i, allow := range config.Allow {
+		if allow.Host == PublicHTTPHost {
+			if seen[allow.Host] {
+				return errors.New("backend.http.allow 中的 \"*\" 只能声明一次")
+			}
+			seen[allow.Host] = true
+			if len(allow.Methods) == 0 {
+				return fmt.Errorf("backend.http.allow 第 %d 项必须声明 methods", i+1)
+			}
+			for _, method := range allow.Methods {
+				if method != "GET" && method != "HEAD" {
+					return fmt.Errorf("backend.http.allow 的 \"*\" 只允许 GET 与 HEAD，不能是 %q", method)
+				}
+			}
+			continue
+		}
 		host, port, err := net.SplitHostPort(allow.Host)
 		if err != nil {
 			host, port = allow.Host, ""

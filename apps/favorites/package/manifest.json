@@ -1,0 +1,501 @@
+{
+  "format": 2,
+  "slug": "favorites",
+  "name": "收藏夹",
+  "version": "1.0.0",
+  "description": "导入浏览器书签、整理分组与图标，并在桌面导航模式中快速打开常用网站。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": {
+    "width": 1200,
+    "height": 780,
+    "min_width": 760
+  },
+  "requires": {
+    "platform": 1
+  },
+  "access": {
+    "default_grant": "none"
+  },
+  "surfaces": {
+    "home": "/",
+    "window": {
+      "pages": [
+        {
+          "path": "/",
+          "visibility": "app"
+        }
+      ]
+    },
+    "desktop": {
+      "path": "/navigation/",
+      "title": "导航",
+      "title_en": "Navigation",
+      "icon": "compass",
+      "state_route": "/desktop/state"
+    }
+  },
+  "platform": {
+    "uses": [
+      "ui",
+      "workspace.state",
+      "desktop.prefs",
+      "wallpaper.mirror"
+    ]
+  },
+  "backend": {
+    "runtime": "wasm",
+    "abi": 1,
+    "module": "backend/app.wasm",
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 128
+    },
+    "storage": {
+      "account": true,
+      "account_mode": "rows",
+      "dialects": [
+        "sqlite",
+        "mysql",
+        "postgres"
+      ],
+      "database_mb": 64,
+      "files_mb": 16
+    },
+    "http": {
+      "allow": [
+        {
+          "host": "*",
+          "methods": [
+            "GET"
+          ]
+        },
+        {
+          "host": "api.dicebear.com",
+          "methods": [
+            "GET"
+          ]
+        }
+      ]
+    },
+    "token_scopes": [
+      {
+        "id": "read",
+        "label": "读取",
+        "description": "读取本人的收藏节点、分类与导入信息"
+      },
+      {
+        "id": "write",
+        "label": "新增与修改",
+        "description": "新增、修改、移动或排序本人的收藏节点"
+      },
+      {
+        "id": "delete",
+        "label": "删除",
+        "description": "删除本人的收藏节点；删除分类会删除其子节点"
+      }
+    ],
+    "routes": [
+      {
+        "path": "/library",
+        "methods": [
+          "GET"
+        ],
+        "visibility": "app",
+        "token_scope": "read"
+      },
+      {
+        "path": "/library",
+        "methods": [
+          "DELETE"
+        ],
+        "visibility": "app",
+        "audit": {
+          "action": "clear_bookmarks",
+          "label": "清空导入的收藏"
+        }
+      },
+      {
+        "path": "/icons/batch",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "token_scope": "read",
+        "audit": {
+          "mode": "off"
+        }
+      },
+      {
+        "path": "/icons/extract",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "audit": {
+          "mode": "off"
+        }
+      },
+      {
+        "path": "/preview",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "audit": {
+          "mode": "off"
+        }
+      },
+      {
+        "path": "/import",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "audit": {
+          "action": "import_bookmarks",
+          "label": "导入收藏夹"
+        }
+      },
+      {
+        "path": "/nodes",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "create_bookmark",
+          "label": "新建收藏"
+        }
+      },
+      {
+        "path": "/nodes/*",
+        "methods": [
+          "PUT",
+          "POST"
+        ],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "update_bookmark",
+          "label": "修改收藏"
+        }
+      },
+      {
+        "path": "/nodes/*",
+        "methods": [
+          "DELETE"
+        ],
+        "visibility": "app",
+        "token_scope": "delete",
+        "audit": {
+          "action": "delete_bookmark",
+          "label": "删除收藏"
+        }
+      },
+      {
+        "path": "/move",
+        "methods": [
+          "PUT"
+        ],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "move_bookmark",
+          "label": "移动收藏"
+        }
+      },
+      {
+        "path": "/reorder",
+        "methods": [
+          "PUT"
+        ],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "reorder_bookmarks",
+          "label": "调整收藏顺序"
+        }
+      },
+      {
+        "path": "/settings",
+        "methods": [
+          "PUT"
+        ],
+        "visibility": "app",
+        "audit": {
+          "action": "bookmark_settings",
+          "label": "修改桌面导航设置"
+        }
+      },
+      {
+        "path": "/desktop/state",
+        "methods": [
+          "GET"
+        ],
+        "visibility": "app"
+      },
+      {
+        "path": "/tools/*",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "audit": {
+          "action": "invoke_tool",
+          "label": "调用收藏夹工具"
+        }
+      }
+    ]
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "list_bookmarks",
+        "title": "读取收藏",
+        "description": "读取本人的收藏节点（不含图标数据；结果较多时按 next 游标继续读取）",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "上一页返回的 next"
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/list-bookmarks"
+        }
+      },
+      {
+        "name": "create_bookmark",
+        "title": "新建收藏",
+        "description": "创建本人的收藏分类或链接",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "收藏或文件夹标题",
+              "maxLength": 200
+            },
+            "url": {
+              "type": "string",
+              "description": "链接的 HTTP/HTTPS 网址；文件夹留空",
+              "maxLength": 2048
+            },
+            "parentId": {
+              "type": "integer",
+              "description": "已存在的父文件夹编号；0 表示全部书签根目录，编辑时保持原值"
+            },
+            "desktopPinned": {
+              "type": "boolean"
+            },
+            "openMode": {
+              "type": "string",
+              "enum": [
+                "tab",
+                "current",
+                "iframe"
+              ]
+            },
+            "iconData": {
+              "type": "string",
+              "description": "可选：已校验的 PNG data URL；空字符串清除。不会访问远端网站",
+              "maxLength": 100000
+            },
+            "displayMode": {
+              "type": "string",
+              "enum": [
+                "card",
+                "icon",
+                "title"
+              ]
+            },
+            "showDomain": {
+              "type": "boolean"
+            },
+            "iconSize": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 48,
+              "description": "文件夹显示图标尺寸；链接不要传"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "folder",
+                "link"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "title"
+          ]
+        },
+        "call": {
+          "backend": "/tools/create-bookmark"
+        }
+      },
+      {
+        "name": "update_bookmark",
+        "title": "修改收藏",
+        "description": "修改本人的收藏节点",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "收藏或文件夹标题",
+              "maxLength": 200
+            },
+            "url": {
+              "type": "string",
+              "description": "链接的 HTTP/HTTPS 网址；文件夹留空",
+              "maxLength": 2048
+            },
+            "parentId": {
+              "type": "integer",
+              "description": "已存在的父文件夹编号；0 表示全部书签根目录，编辑时保持原值"
+            },
+            "desktopPinned": {
+              "type": "boolean"
+            },
+            "openMode": {
+              "type": "string",
+              "enum": [
+                "tab",
+                "current",
+                "iframe"
+              ]
+            },
+            "iconData": {
+              "type": "string",
+              "description": "可选：已校验的 PNG data URL；空字符串清除。不会访问远端网站",
+              "maxLength": 100000
+            },
+            "displayMode": {
+              "type": "string",
+              "enum": [
+                "card",
+                "icon",
+                "title"
+              ]
+            },
+            "showDomain": {
+              "type": "boolean"
+            },
+            "iconSize": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 48,
+              "description": "文件夹显示图标尺寸；链接不要传"
+            },
+            "id": {
+              "type": "integer",
+              "description": "list_bookmarks 返回的非零节点编号；导入的编号可能为负"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "url",
+            "parentId"
+          ]
+        },
+        "call": {
+          "backend": "/tools/update-bookmark"
+        }
+      },
+      {
+        "name": "delete_bookmark",
+        "title": "删除收藏",
+        "description": "删除收藏节点；分类的子节点会一并删除",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "description": "list_bookmarks 返回的非零节点编号"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/delete-bookmark"
+        }
+      },
+      {
+        "name": "move_bookmark",
+        "title": "移动收藏",
+        "description": "移动本人的收藏链接",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "description": "list_bookmarks 返回的非零节点编号；导入的编号可能为负"
+            },
+            "parentId": {
+              "type": "integer",
+              "description": "目标文件夹编号；0 表示根目录"
+            }
+          },
+          "required": [
+            "id",
+            "parentId"
+          ]
+        },
+        "call": {
+          "backend": "/tools/move-bookmark"
+        }
+      },
+      {
+        "name": "reorder_bookmarks",
+        "title": "调整收藏顺序",
+        "description": "调整本人的同级收藏节点顺序",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "parentId": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "link",
+                "folder"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "该层全部同类节点编号的新顺序（不能重复或遗漏）"
+            }
+          },
+          "required": [
+            "parentId",
+            "kind",
+            "ids"
+          ]
+        },
+        "call": {
+          "backend": "/tools/reorder-bookmarks"
+        }
+      }
+    ]
+  }
+}

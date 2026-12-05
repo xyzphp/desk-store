@@ -1,0 +1,19 @@
+/* 桌面模式页根背景透明（壁纸镜像未就绪时露出宿主壁纸）。 */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+}
+body {
+  overflow: hidden;
+}
+/* 与宿主 desktop.css 的 .desk-workarea 相同：导航样式的容器查询以工作区为准。 */
+.desk-workarea {
+  container-name: ds-desktop-workarea;
+  container-type: size;
+}
+.desk-root[data-wallpaper-mirror='pending'] > .ds-wallpaper {
+  visibility: hidden;
+}

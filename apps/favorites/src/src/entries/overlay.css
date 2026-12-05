@@ -1,0 +1,8 @@
+/* 浮层页根背景透明：遮罩由组件库 Modal 自己铺满视口绘制。 */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+}

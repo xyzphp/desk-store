@@ -57,10 +57,26 @@
 | `resolveLink` / `openLink` | `{ uri }` | 解析或打开 `xyzos://app/{slug}/{path}` 跨应用深链 |
 | `getDesktopWidget` | 无 | 桌面窗口读取本应用的卡片显示偏好，返回 `{ visible }` |
 | `setDesktopWidget` | `{ visible: boolean }` | 桌面窗口设置本应用的卡片显示偏好并返回 `{ visible }`，与外观设置共用当前账号的偏好；开启时展开桌面卡片栏 |
+| `openUrl` | `{ url, target?: "tab" \| "self" }` | 在浏览器新标签页（默认）或当前标签页打开外部 `http(s)` 网址；沙箱页面自身弹出的窗口会继承沙箱，外部网站应改用它打开。每个页面 10 秒内最多 10 次 |
+| `openOverlay` | `{ path, params?, label? }` | 在浏览器顶层打开本应用的全视口浮层页，返回浮层 `id`；用于需要盖住整个桌面的编辑框、导入框与内嵌预览（见下文） |
+| `closeOverlay` | `{ result? }` | 仅浮层页可调用：关闭自身，`result`（≤ 64 KB JSON）经 `overlay:closed` 事件交给发起页面 |
+| `refreshDesktopMode` | 无 | 让目标系统重新读取 `surfaces.desktop.state_route`，更新桌面模式入口的显示 |
 
 卡片显示方法要求清单声明 `desktop_widget: true` 和 `platform.uses: ["ui"]`。宿主绑定当前存活窗口和应用，检查会话、锁屏和授权。SDK 对应 `XYZOSSDK.platform.ui.getDesktopWidget()` / `setDesktopWidget(visible)`。外观设置变化时窗口收到 `desktop-widget:changed` 事件及本应用的 `{ visible }`。独立页和紧凑卡片缺少桌面窗口环境时调用失败。
 
 桌面窗口初始上下文的 `theme.windowPlatform` 和后续 `theme` 事件提供当前标题栏风格（`windows` 或 `macos`）。应用使用托管组件库时，可将其传给 `Modal.titlebarPlatform`，对话框随宿主外观设置更新。
+
+`theme.appearance` 是桌面外观快照：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为当前桌面卡片风格（`frosted` / `solid` 等组件库值），`chrome` 为任务栏风格，`skin` 是当前皮肤写在根元素上的设计令牌（只含组件库白名单变量，≤ 16 KB）。页面把这些值写到自己的根元素，即可与桌面卡片、菜单栏保持同一套配色、圆角与玻璃效果。
+
+**顶层浮层**：`openOverlay` 打开的页面铺满浏览器视口、背景透明，位于菜单栏、任务栏与全部窗口之上；目标系统不绘制遮罩，页面里组件库 `Modal` 的遮罩层本身铺满视口，效果与系统对话框一致。浮层页 `init.surface` 为 `overlay`，`init.params` 为传入的 `params`；页面根背景须保持透明。每个发起页面同时最多一个浮层；会话变化、锁屏或发起页面关闭时浮层随之关闭（不回传结果）。
+
+### `desktop.prefs`：桌面偏好
+
+`{ capability: "desktop.prefs", action: "get" }` 读取、`action: "set"`（`payload` 为 JSON 对象，≤ 16 KB）整体替换本应用在当前账号桌面偏好中的一小段设置，适合“常用项排序、折叠状态”等跟随桌面外观同步的界面偏好。不要保存业务数据或密钥。
+
+### `wallpaper.mirror`：壁纸镜像
+
+只能与 `surfaces.desktop` 一起声明。桌面模式页会收到 `wallpaper` 事件：`{ name, motion, image?, media?, assets?, slideshow? }`——内置壁纸只给 `name`；用户上传的底图以 `image`（Blob）给出；商店壁纸给出 `media` 描述与 `assets`（`{ 资源路径: Blob }`）。页面用组件库 `Wallpaper` 渲染同一张壁纸作为最底层，页面内的 `backdrop-filter` 因而与桌面玻璃效果一致。`motion` 为 `false` 时（页面隐藏或用户关闭动态壁纸）应停止动画。
 
 ### `notify`：站内通知
 

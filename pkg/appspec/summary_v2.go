@@ -151,6 +151,9 @@ func (m Manifest) formatTwoCapabilities() []string {
 		if len(b.TokenScopes) > 0 {
 			marks = append(marks, "backend.token_scopes")
 		}
+		if b.DeclaresPublicHTTP() {
+			marks = append(marks, "backend.http.public")
+		}
 		for _, item := range b.Config {
 			if item.Managed {
 				marks = append(marks, "backend.config.managed")
@@ -169,6 +172,9 @@ func (m Manifest) formatTwoCapabilities() []string {
 	if s := m.Surfaces; s != nil {
 		if s.Standalone != nil && s.Standalone.Enabled {
 			marks = append(marks, "surface.standalone")
+		}
+		if s.Desktop != nil {
+			marks = append(marks, "surface.desktop")
 		}
 		if s.Public != nil {
 			marks = append(marks, "surface.public")

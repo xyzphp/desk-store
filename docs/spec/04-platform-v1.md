@@ -20,12 +20,17 @@
 
 | 事件 | `data` |
 | --- | --- |
-| `init` | 每次页面加载完成时发送：`{ windowId, appId, params, theme, workspaceState, permissions, locale }`。`theme` 为 `{ mode, theme, accent, wallpaper }`（`theme` 是 `light` / `dark`），`permissions` 是当前账号拥有的应用内权限名，`locale` 为 BCP 47 语言标签 |
-| `theme` | 主题变化，结构同 `init.theme`；页面应写入 `<html data-theme>` 与 `--accent` |
+| `init` | 每次页面加载完成时发送：`{ windowId, appId, params, theme, workspaceState, permissions, locale, surface, insets? }`。`theme` 为 `{ mode, theme, accent, wallpaper, windowPlatform, appearance }`（`theme` 是 `light` / `dark`，`appearance` 见下文），`permissions` 是当前账号拥有的应用内权限名，`locale` 为 BCP 47 语言标签，`surface` 为 `window` / `desktop` / `overlay` / `standalone` / `public`，`insets` 只在 `desktop` 入口提供 |
+| `theme` | 主题或外观变化，结构同 `init.theme`；页面应写入 `<html data-theme>` 与 `--accent`，并按 `appearance` 写入根属性与变量（托管组件库的 `HostAppearanceRoot` 会自动处理） |
+| `insets` | 仅 `desktop` 入口：系统界面占用的区域变化，`{ top, right, bottom, left, workarea: { x, y, width, height }, cards: { width, height, railHeight } }`（CSS 像素，相对页面视口）。页面据此布局，避免内容落在系统界面下方 |
+| `wallpaper` | 仅声明 `wallpaper.mirror` 的 `desktop` 入口：当前壁纸 `{ name, motion, image?, media?, assets?, slideshow? }`：内置壁纸只有 `name`，上传底图为 `image`（Blob），商店壁纸为 `media` 与 `assets`（`{ 资源路径: Blob }`）；`motion` 为 `false` 时页面应停止动画（页面隐藏或用户关闭动态壁纸）；壁纸、主题或轮播变化时重发 |
+| `overlay:closed` | 本页面用 `ui.openOverlay` 打开的浮层关闭，`{ id, result }` |
 | `locale` | 界面语言变化 |
 | `app:params:{appId}` | 窗口已打开时再次以启动参数打开本应用，`data` 为新的 `params` |
 
 `permissions` 只供界面显示判断；目标系统对页面、接口与能力按同一授权独立检查。
+
+`appearance` 让页面与桌面使用同一套组件库外观：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为 `frosted` / `liquid` / `clear`（玻璃材质），`chrome` 为 `macos` / `windows`，`dockAlign` 为 `center` / `left`，`skin` 是当前皮肤输出的 CSS 自定义属性（目标系统按白名单过滤，只含 `--` 开头的设计令牌，值不含 `url(`、`expression` 与控制字符，合计 ≤ 16 KB）。减少透明度、增加对比度、强制颜色与减少动效是浏览器媒体查询，在沙箱页面中自动生效。
 
 ### 方法
 
@@ -57,6 +62,11 @@
 | `ui` / `openPublicSite` | `{ path? }` | 在新标签页打开本应用的公开页（需声明 `surfaces.public` 且管理员已开启公开入口）；`path` 是公开页内的相对路径，不能含协议、主机或 `..` |
 | `ui` / `getDesktopWidget`、`setDesktopWidget` | 设置时传 `{ visible: boolean }` | 返回 `{ visible }`；桌面存活窗口读写本应用的卡片个人显示偏好，与外观设置同步，开启时展开卡片栏。要求 `desktop_widget: true`，逐次检查会话及应用权限；缺少桌面窗口环境时拒绝。偏好变化时 `desktop-widget:changed` 下发本应用的 `{ visible }` |
 | `ui` / `resolveLink`、`openLink` | `{ uri }` | 解析或打开 `xyzos://app/{slug}/{path}` 跨应用深链（在桌面打开窗口，在独立页跳转对应独立地址） |
+| `ui` / `openUrl` | `{ url, target }` | 打开外部网址：`target` 为 `tab`（新标签页，`noopener noreferrer`）或 `self`（当前标签页离开桌面）。只接受 `http:` / `https:`，不能含用户名密码与控制字符，≤ 2048 字节；目标系统可限制频率。沙箱页面直接 `window.open` 打开的页面仍处于沙箱中，打开外部网站应使用本方法 |
+| `ui` / `openOverlay` | `{ path, params?, label? }` | 在浏览器顶层打开本应用的全视口浮层页（`path` 为包内 HTML 页面）；目标系统只提供一个透明背景、位于最顶层的页面容器，不绘制遮罩，遮罩由页面内组件库 `Modal` 自身绘制（页面根背景须保持透明，`color-scheme` 与 `init.theme.theme` 一致）；返回浮层 `id`。浮层页的 `init.surface` 为 `overlay`、`init.params` 为传入的 `params`；同一窗口同时最多一个浮层，会话变化、锁屏或发起页面关闭时浮层随之关闭 |
+| `ui` / `closeOverlay` | `{ result? }` | 仅浮层页可调用：关闭自身，`result`（可 JSON 序列化，≤ 64 KB）经 `overlay:closed` 事件交给发起页面 |
+| `ui` / `refreshDesktopMode` | — | 让目标系统重新调用 `surfaces.desktop.state_route`，更新本应用桌面模式的可见性（例如用户在窗口中切换了开关） |
+| `desktop.prefs` / `get`、`set` | `set` 传可 JSON 序列化的对象（≤ 16 KB） | 本应用按账号保存在**当前浏览器**的偏好（与桌面外观偏好同一存储），换浏览器不会同步；`get` 未设置时返回 `{}` |
 | `workspace.state` / `get`、`save` | `save` 传可 JSON 序列化的状态 | 窗口刷新后恢复的状态，按账号与窗口保存，目标系统可限制大小 |
 | `settings` / `get` | — | 应用设置的当前值（见 3.1），只需声明扩展点 `settings` |
 

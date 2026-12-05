@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 )
@@ -55,12 +56,33 @@ func DataPath(scope, rel string) string {
 	return "/data/" + dir + "/" + cleaned
 }
 
+// OpenData 打开 /data/{shared,public,me}/... 下的文件；在 Wasm 中直接打开对应 WASI 目录，
+// 在本机 sdk/apphost 测试中映射到测试数据目录并遵循相同的范围与权限校验。
+func OpenData(virtualPath string) (*os.File, error) {
+	resolved, err := abiResolveDataPath(virtualPath, false)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(resolved)
+}
+
+// RemoveData 删除 /data/{shared,public,me}/... 下的文件（遵循相同路径与权限校验）。
+func RemoveData(virtualPath string) error {
+	resolved, err := abiResolveDataPath(virtualPath, true)
+	if err != nil {
+		return err
+	}
+	return os.Remove(resolved)
+}
+
 // ---- 外部 HTTP、代理、系统 API 与平台能力 ----
 
 type wireHTTPResp struct {
-	Status  int               `json:"status"`
-	Headers map[string]string `json:"headers,omitempty"`
-	BodyB64 string            `json:"body_b64,omitempty"`
+	Status    int               `json:"status"`
+	Headers   map[string]string `json:"headers,omitempty"`
+	BodyB64   string            `json:"body_b64,omitempty"`
+	Truncated bool              `json:"truncated,omitempty"`
+	FinalURL  string            `json:"final_url,omitempty"`
 }
 
 func decodeWireHTTPResp(raw []byte) (HTTPResponse, error) {
@@ -76,7 +98,7 @@ func decodeWireHTTPResp(raw []byte) (HTTPResponse, error) {
 		}
 		body = decoded
 	}
-	return HTTPResponse{Status: wire.Status, Headers: wire.Headers, Body: body}, nil
+	return HTTPResponse{Status: wire.Status, Headers: wire.Headers, Body: body, Truncated: wire.Truncated, FinalURL: wire.FinalURL}, nil
 }
 
 // HTTPFetch 经宿主发出受 backend.http.allow 约束的外部 HTTP 请求。
@@ -87,11 +109,13 @@ func HTTPFetch(req HTTPRequest) (HTTPResponse, error) {
 		Headers   map[string]string `json:"headers,omitempty"`
 		BodyB64   string            `json:"body_b64,omitempty"`
 		TimeoutMS int               `json:"timeout_ms,omitempty"`
+		MaxBytes  int               `json:"max_bytes,omitempty"`
 	}{
 		Method:    req.Method,
 		URL:       req.URL,
 		Headers:   req.Headers,
 		TimeoutMS: req.TimeoutMS,
+		MaxBytes:  req.MaxBytes,
 	}
 	if len(req.Body) > 0 {
 		wire.BodyB64 = base64.StdEncoding.EncodeToString(req.Body)

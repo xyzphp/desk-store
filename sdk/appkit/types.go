@@ -114,6 +114,8 @@ type HTTPRequest struct {
 	Headers   map[string]string `json:"headers,omitempty"`
 	Body      []byte            `json:"-"`
 	TimeoutMS int               `json:"timeout_ms,omitempty"`
+	// MaxBytes 为 1–1048576 时，响应体超过该长度会被截断并在响应中标记 Truncated，而不是报错。
+	MaxBytes int `json:"max_bytes,omitempty"`
 }
 
 // ProxyRequest 是 host.proxy_fetch 的请求参数。
@@ -140,6 +142,10 @@ type HTTPResponse struct {
 	Status  int               `json:"status"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Body    []byte            `json:"-"`
+	// Truncated 表示请求带 MaxBytes 且响应体被截断。
+	Truncated bool `json:"truncated,omitempty"`
+	// FinalURL 是跟随重定向后的最终地址；没有重定向时为空。
+	FinalURL string `json:"final_url,omitempty"`
 }
 
 // Identity 是 platform_call("identity.me") 返回的用户信息。

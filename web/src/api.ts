@@ -299,6 +299,8 @@ export const capabilityLabels: Record<string, string> = {
   "surface.standalone": "独立页面",
   "surface.public": "公开页面",
   "surface.public.session": "公开页面读取登录状态",
+  "surface.desktop": "桌面模式",
+  "backend.http.public": "访问任意公网网站（只读）",
   "access.permissions": "应用内权限",
   "access.default_grant": "默认授予",
   "backend.token_scopes": "个人令牌接口权限点",

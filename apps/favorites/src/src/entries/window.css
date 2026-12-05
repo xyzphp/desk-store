@@ -1,0 +1,13 @@
+/* 窗口页面铺满应用窗口正文，背景与原内置窗口（--bg-panel）一致。 */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  background: var(--bg-panel);
+  color: var(--text);
+  font: 13px/1.5 var(--font);
+}

@@ -185,3 +185,7 @@ func abiPlatformCall(payload []byte) ([]byte, error) {
 	}
 	return readResultBuffer(n), nil
 }
+
+func abiResolveDataPath(virtualPath string, _ bool) (string, error) {
+	return virtualPath, nil
+}

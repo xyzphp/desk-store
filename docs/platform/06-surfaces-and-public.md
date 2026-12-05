@@ -79,3 +79,37 @@ await invoke('platform', {
   payload: { path: '/' },
 });
 ```
+
+## 5. 桌面模式入口 `surfaces.desktop`
+
+声明后，菜单栏的模式切换多出一个入口（与“桌面”“待办”并列）。进入后目标系统在工作区最底层铺满视口加载该页面，菜单栏、桌面卡片列、任务栏 / Dock 与窗口都在其上；切走后页面保留但隐藏。
+
+```json
+{
+  "surfaces": {
+    "desktop": {
+      "path": "/navigation/",
+      "title": "收藏导航",
+      "title_en": "Favorites",
+      "icon": "compass",
+      "state_route": "/desktop/state"
+    }
+  },
+  "platform": { "uses": ["ui", "desktop.prefs", "wallpaper.mirror"] }
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `path` | 包内 HTML 页面或带 `index.html` 的目录 |
+| `title` / `title_en` | 模式切换中显示的名称（1–16 字） |
+| `icon` | 组件库图标名，可省略 |
+| `state_route` | 可选：已声明、非 `public` 的 `GET` 路由，返回 `{ "available": true \| false }`，决定当前账号是否显示该入口；应用内开关变化后调用 `ui.refreshDesktopMode()` |
+
+页面运行约定：
+
+- `init.surface` 为 `desktop`，`init.insets` 与后续 `insets` 事件给出系统界面占用的区域：`{ top, right, bottom, left, workarea, cards }`（CSS 像素）。页面应把内容放在 `workarea` 内，并为右侧卡片列（`cards.width`，窄屏时为底部 `cards.height`）留出空间；卡片列顶部在工作区顶部下方 84px，页面可把这一行用作标题或搜索栏。
+- 页面根背景透明；声明 `wallpaper.mirror` 时用镜像壁纸铺满视口作为最底层。
+- 右键菜单、弹出层位于页面内，会被系统卡片列与菜单栏盖住，应按 `insets` 留出安全区。需要盖住整个桌面的对话框使用 `ui.openOverlay`。
+- `workspaceState` 在本次登录内跨模式切换保留，刷新后不恢复；需要长期保存的界面偏好用 `desktop.prefs`。
+- 页面调用 `closeWindow` 等同于切回“桌面”。

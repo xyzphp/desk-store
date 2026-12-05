@@ -280,5 +280,7 @@
 | `storage.account.rows` / `storage.dialects` | 个人数据按行存放（`backend.storage.account_mode: "rows"`）/ 声明了 `backend.storage.dialects` |
 | `access.permissions` / `access.default_grant` | 应用内权限 / 默认授予 |
 | `surface.standalone` / `surface.public` / `surface.public.session` | 独立页 / 公开页 / 公开页可选登录态 |
+| `surface.desktop` | 桌面模式入口（`surfaces.desktop`） |
+| `backend.http.public` | 后端声明 `"host": "*"`：只读访问任意公网网站 |
 | `uses.<能力>` / `provides.<扩展点>` | `platform` 声明 |
 | `mcp.tools` / `mcp.declarative` / `mcp.remote` / `mcp.resources` / `mcp.prompts` / `skills` | MCP 与技能组件 |

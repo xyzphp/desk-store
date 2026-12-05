@@ -46,6 +46,8 @@ type Surfaces struct {
 	Window     *SurfacePages  `json:"window,omitempty"`
 	Standalone *Standalone    `json:"standalone,omitempty"`
 	Public     *PublicSurface `json:"public,omitempty"`
+	// Desktop 是桌面模式入口（见 desktop_surface.go）。
+	Desktop *DesktopSurface `json:"desktop,omitempty"`
 }
 
 // SurfacePages 是一个入口的页面规则。
@@ -81,7 +83,7 @@ type Platform struct {
 var PlatformCapabilities = map[string]bool{
 	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true,
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true,
-	"tasks": true, "realtime": true, "audit": true,
+	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true,
 }
 
 // ExtensionPoints 是扩展点名，值表示是否需要后端模块。
@@ -156,6 +158,9 @@ func (m *Manifest) validateFormatTwo(files []File) error {
 		return err
 	}
 	if err := m.validatePlatform(); err != nil {
+		return err
+	}
+	if err := m.validateDesktopSurface(files); err != nil {
 		return err
 	}
 	if err := m.validateMCP(files); err != nil {

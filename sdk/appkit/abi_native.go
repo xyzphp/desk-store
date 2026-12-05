@@ -18,6 +18,10 @@ type HostAdapter interface {
 	PlatformCall(payload []byte) ([]byte, error)
 }
 
+type dataPathResolver interface {
+	ResolveDataPath(virtualPath string, write bool) (string, error)
+}
+
 var (
 	nativeHostMu sync.RWMutex
 	nativeHost   HostAdapter
@@ -124,4 +128,14 @@ func abiPlatformCall(payload []byte) ([]byte, error) {
 		return nil, err
 	}
 	return h.PlatformCall(payload)
+}
+
+func abiResolveDataPath(virtualPath string, write bool) (string, error) {
+	nativeHostMu.RLock()
+	h := nativeHost
+	nativeHostMu.RUnlock()
+	if resolver, ok := h.(dataPathResolver); ok {
+		return resolver.ResolveDataPath(virtualPath, write)
+	}
+	return virtualPath, nil
 }
