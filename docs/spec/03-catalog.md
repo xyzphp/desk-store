@@ -8,6 +8,9 @@
 | --- | --- |
 | `formats` | 加入 `2`，例如 `[1, 2]` |
 | `advisories` | 安全通告文件的相对地址，默认 `advisories.json`；不提供通告的商店省略 |
+| `scope` | 可选：来源范围，默认为 `catalog`（应用目录）；`app` 表示仅包含 1 个应用的单应用签名来源（如 GitHub 独立仓库） |
+| `repository` | 可选：关联源码仓库地址（单应用来源指向 `https://github.com/<owner>/<repo>`） |
+| `access` | 现有为 `public`、`token`；预留 `license`（许可证密钥）与 `account`（账号登录）供后续商业商店扩展 |
 
 ## 2. index.json 与 apps/{slug}.json
 
@@ -17,6 +20,7 @@
 | --- | --- |
 | `components` | `["ui", "backend", "mcp", "skills"]` 的子集，按[应用包格式 2](01-package-v2.md#1-组件模型)判定 |
 | `requires` | `{ "platform": 1 }`，最新版本的要求 |
+| `entitlement` | 可选：最新版本的下载授权要求，`none`（默认，可省略）或 `required`（需商店单独授权）；与用于页面展示的 `pricing` 分离 |
 
 详情的每个版本新增：
 
@@ -24,6 +28,7 @@
 | --- | --- |
 | `components` / `requires` | 该版本的组件与要求 |
 | `capabilities` | 该版本的能力标记（[格式 2 第 10 节](01-package-v2.md#10-能力标记)）；索引中的 `capabilities` 为最新版本的值 |
+| `entitlement` | 可选：该版本是否需要商店单独授权（`none` / `required`）；未支持付费协议的客户端遇到 `required`（或未知非空值）时禁止安装与更新 |
 | `migrations` | 迁移摘要，见第 3 节 |
 | `permissions` | 权限摘要，在现有字段上扩展，见第 4 节 |
 
@@ -104,5 +109,6 @@
 | 后端 | 模块导入的宿主函数都有对应声明；导出了 `handle`；体积上限 |
 | 迁移 | 文件名与编号规则、语句白名单；与上一个已发布版本比较（第 3 节） |
 | AI 组件 | `input_schema` 子集与大小；声明式工具只引用已声明代理的路径与方法；`SKILL.md` 头部字段；技能引用的工具存在；不含脚本 |
-| 摘要 | 生成 `components`、`requires`、`capabilities`、`migrations`、扩展后的 `permissions`；PR 摘要列出新增项 |
+| 摘要 | 生成 `components`、`requires`、`capabilities`、`entitlement`、`migrations`、扩展后的 `permissions`；PR 摘要列出新增项 |
+| 单应用来源 | `store.config.json` 声明 `scope: "app"` 时，要求 `apps/` 下恰好有 1 个应用且输出 `index.json` 长度为 1 |
 | 通告 | `advisories/` 源文件格式、版本范围语法；发布时生成并签名 `advisories.json` |

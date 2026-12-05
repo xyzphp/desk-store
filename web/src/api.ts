@@ -6,13 +6,21 @@ export interface PublicKey {
   key: string;
 }
 
+export type StoreScope = "catalog" | "app";
+export type StoreAccess = "public" | "token" | "license" | "account";
+export type StoreEntitlement = "none" | "required";
+
 export interface StoreInfo {
   schema: number;
   id: string;
   name: string;
   description: string;
   homepage?: string;
-  access: "public" | "token";
+  /** 来源形态：省略或 "catalog" 为多应用商店；"app" 为单应用来源（index.json 恰好包含 1 个应用）。 */
+  scope?: StoreScope;
+  /** 源码仓库地址（https），单应用来源通常填写。 */
+  repository?: string;
+  access: StoreAccess;
   formats: number[];
   keys: PublicKey[];
   /** 安全通告文件的相对地址；不发布通告的商店没有这个字段。 */
@@ -31,6 +39,8 @@ export interface IndexEntry {
   icon: string;
   latestVersion: string;
   pricing: Pricing;
+  /** 安装包授权要求：省略或 "none" 无需授权；"required" 表示安装包本身需商店授权（与 pricing 分开）。 */
+  entitlement?: StoreEntitlement;
   capabilities: string[];
   withdrawn: boolean;
   updatedAt: string;
@@ -150,6 +160,7 @@ export interface AppVersion {
   requires?: { platform: number };
   capabilities?: string[];
   migrations?: Record<string, { id: string; sha256: string }[]>;
+  entitlement?: StoreEntitlement;
 }
 
 export interface AppDetail {

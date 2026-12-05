@@ -141,3 +141,41 @@ func TestDiffReportsExpandedPermissions(t *testing.T) {
 		}
 	}
 }
+
+func TestParseGitHubRepositoryAndSingleAppStoreID(t *testing.T) {
+	owner, repo, repoURL, pagesURL, err := ParseGitHubRepository("https://github.com/Alice/Weather.git/")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if owner != "Alice" || repo != "Weather" || repoURL != "https://github.com/Alice/Weather" || pagesURL != "https://alice.github.io/Weather/" {
+		t.Fatalf("got %q %q %q %q", owner, repo, repoURL, pagesURL)
+	}
+	if id := SingleAppStoreID(owner, repo); id != "gh-alice-weather" || !ValidSlug(id) {
+		t.Fatalf("store id = %q", id)
+	}
+	longID := SingleAppStoreID("very-long-organization-name", "extremely-long-repository-name-for-app")
+	if !ValidSlug(longID) || len(longID) > 32 {
+		t.Fatalf("long store id invalid: %q", longID)
+	}
+	for _, bad := range []string{
+		"", "http://github.com/alice/weather", "https://gitlab.com/alice/weather",
+		"https://github.com/alice/weather/tree/main", "https://github.com/alice/..",
+		"https://github.com/-bad/weather", "https://github.com/alice/weather?tab=readme",
+	} {
+		if _, _, _, _, err := ParseGitHubRepository(bad); err == nil {
+			t.Errorf("expected error for %q", bad)
+		}
+	}
+}
+
+func TestMetaEntitlementValidation(t *testing.T) {
+	valid := `{"summary":"测试","category":"tools","authors":[{"name":"作者"}],"license":"MIT","entitlement":"required"}`
+	meta, err := ParseMeta([]byte(valid))
+	if err != nil || meta.Entitlement != EntitlementRequired {
+		t.Fatalf("valid entitlement: %+v err=%v", meta, err)
+	}
+	invalid := `{"summary":"测试","category":"tools","authors":[{"name":"作者"}],"license":"MIT","entitlement":"paid"}`
+	if _, err := ParseMeta([]byte(invalid)); err == nil {
+		t.Fatal("invalid entitlement must fail")
+	}
+}

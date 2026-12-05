@@ -26,6 +26,7 @@ type Config struct {
 	Name        string              `json:"name"`
 	Description string              `json:"description"`
 	Homepage    string              `json:"homepage,omitempty"`
+	Scope       string              `json:"scope,omitempty"`
 	Repository  string              `json:"repository,omitempty"`
 	Access      string              `json:"access"`
 	Keys        []appspec.PublicKey `json:"keys"`
@@ -140,6 +141,9 @@ func Run(options Options) (Result, error) {
 		}
 	}
 	sort.Slice(index.Apps, func(i, j int) bool { return index.Apps[i].Slug < index.Apps[j].Slug })
+	if config.Scope == appspec.StoreScopeApp && len(index.Apps) != 1 {
+		return Result{}, fmt.Errorf("单应用来源（scope=app）必须恰好包含 1 个应用，当前为 %d 个", len(index.Apps))
+	}
 	result.Apps = len(index.Apps)
 	if err := writeJSON(filepath.Join(apiDir, "index.json"), index); err != nil {
 		return Result{}, err
@@ -147,6 +151,10 @@ func Run(options Options) (Result, error) {
 	info := appspec.StoreInfo{
 		Schema: appspec.CatalogSchema, ID: config.ID, Name: config.Name, Description: config.Description,
 		Homepage: config.Homepage, Access: config.Access, Formats: []int{1, 2}, Keys: config.Keys,
+	}
+	if config.Scope == appspec.StoreScopeApp {
+		info.Scope = appspec.StoreScopeApp
+		info.Repository = config.Repository
 	}
 	if info.Keys == nil {
 		info.Keys = []appspec.PublicKey{}
@@ -250,11 +258,15 @@ func buildApp(app *App, prior *appspec.AppDetail, config Config, options Options
 		if options.DownloadBase != "" {
 			downloadURL = strings.TrimRight(options.DownloadBase, "/") + "/" + url.PathEscape(tag) + "/" + fileName
 		}
+		entitlement := ""
+		if app.Meta.Entitlement == appspec.EntitlementRequired {
+			entitlement = appspec.EntitlementRequired
+		}
 		versions = append(versions, appspec.Version{
 			Version: manifest.Version, Format: manifest.Format, SHA256: sum, Size: len(zipData), URL: downloadURL,
 			PublishedAt: now, Changelog: app.Changelog(manifest.Version), Permissions: manifest.Summarize(),
 			Components: manifest.Components(), Requires: requirements(manifest),
-			Capabilities: manifest.Capabilities(), Migrations: migrations,
+			Capabilities: manifest.Capabilities(), Migrations: migrations, Entitlement: entitlement,
 		})
 		created = &NewVersion{Slug: slug, Version: manifest.Version, Tag: tag, File: filepath.ToSlash(filepath.Join("api", "v1", "packages", fileName))}
 	}
@@ -314,6 +326,7 @@ func indexEntry(detail appspec.AppDetail, now string) appspec.IndexEntry {
 			entry.Capabilities = version.Permissions.Capabilities
 			entry.UpdatedAt = version.PublishedAt
 			entry.Components, entry.Requires = version.Components, version.Requires
+			entry.Entitlement = version.Entitlement
 		}
 	}
 	return entry
@@ -373,6 +386,15 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if config.Access != "public" && config.Access != "token" {
 		return config, errors.New("store.config.json 的 access 只能是 public 或 token")
+	}
+	if config.Scope != "" && config.Scope != appspec.StoreScopeCatalog && config.Scope != appspec.StoreScopeApp {
+		return config, errors.New("store.config.json 的 scope 只能是 catalog 或 app")
+	}
+	if config.Repository != "" {
+		parsed, err := url.Parse(config.Repository)
+		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || len(config.Repository) > 512 {
+			return config, errors.New("store.config.json 的 repository 必须是不超过 512 字符的 https 地址")
+		}
 	}
 	for _, slug := range config.RemovedApps {
 		if !appspec.ValidSlug(slug) {

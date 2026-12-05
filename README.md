@@ -76,7 +76,7 @@ pnpm start     # 生成并用本地联调密钥签名商店数据，再启动网
 
 ## 在系统中使用
 
-管理员在「应用管理 → 应用商店 → 商店源」中添加商店地址，并核对签名公钥指纹；之后即可搜索、安装和更新应用。见[在系统中安装应用](docs/site/02-install-in-xyzos.md)。对接的数据格式见[静态数据格式](docs/self-host/02-data-format.md)。
+管理员在「应用管理 → 管理 → 商店源」中添加商店地址或 GitHub 单应用仓库地址，并核对签名公钥指纹；之后即可搜索、安装和更新应用。见[在系统中安装应用](docs/site/02-install-in-xyzos.md)与[在自己的仓库发布](docs/develop/09-publish-own-repo.md)。对接的数据格式见[静态数据格式](docs/self-host/02-data-format.md)。
 
 ## 参与贡献
 

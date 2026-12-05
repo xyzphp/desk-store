@@ -199,3 +199,77 @@ func TestBuildIsReproducible(t *testing.T) {
 		t.Fatalf("two builds produced different packages: %v", digests)
 	}
 }
+
+func TestSingleAppSourceBuildAndInit(t *testing.T) {
+	root := t.TempDir()
+	initRes, err := InitAppSource(InitAppSourceOptions{
+		Dir:        root,
+		Repository: "https://github.com/alice/weather.git",
+		Name:       "天气",
+		AppSlug:    "weather",
+	})
+	if err != nil {
+		t.Fatalf("init: %v", err)
+	}
+	if initRes.StoreID != "gh-alice-weather" || initRes.Homepage != "https://alice.github.io/weather/" || initRes.Repository != "https://github.com/alice/weather" {
+		t.Fatalf("unexpected init result: %+v", initRes)
+	}
+	// 无应用时构建单应用来源必须拒绝。
+	if err := os.MkdirAll(filepath.Join(root, "apps"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(Options{AppsDir: filepath.Join(root, "apps"), ConfigPath: filepath.Join(root, "store.config.json"), OutDir: filepath.Join(root, "out-empty")}); err == nil {
+		t.Fatal("single-app source with 0 apps must fail")
+	}
+	// 恰好 1 个应用：构建、签名与 VerifyOutput 通过，store.json 带 scope=app 与 repository。
+	writeNotesApp(t, root, "1.0.0", nil)
+	out := filepath.Join(root, "out-one")
+	if _, err := Run(Options{AppsDir: filepath.Join(root, "apps"), ConfigPath: filepath.Join(root, "store.config.json"), OutDir: out}); err != nil {
+		t.Fatalf("single-app build: %v", err)
+	}
+	seed := make([]byte, 32)
+	if _, err := Sign(SignOptions{OutDir: out, PrivateKey: base64.StdEncoding.EncodeToString(seed)}); err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+	if err := VerifyOutput(out); err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+	var info appspec.StoreInfo
+	raw, _ := os.ReadFile(filepath.Join(APIDir(out), "store.json"))
+	if json.Unmarshal(raw, &info) != nil || info.Scope != appspec.StoreScopeApp || info.Repository != "https://github.com/alice/weather" {
+		t.Fatalf("store.json: %+v", info)
+	}
+	// 2 个应用时必须拒绝。
+	second := filepath.Join(root, "apps", "other")
+	writeFile(t, filepath.Join(second, "store.json"), `{"summary":"第二个","category":"tools","authors":[{"name":"示例"}],"license":"MIT"}`)
+	writeFile(t, filepath.Join(second, "package", "manifest.json"), `{"format":1,"slug":"other","name":"其他","version":"1.0.0","description":"","entry":"index.html","icon":"icon.svg"}`)
+	writeFile(t, filepath.Join(second, "package", "index.html"), "<!doctype html>")
+	writeFile(t, filepath.Join(second, "package", "icon.svg"), "<svg/>")
+	if _, err := Run(Options{AppsDir: filepath.Join(root, "apps"), ConfigPath: filepath.Join(root, "store.config.json"), OutDir: filepath.Join(root, "out-two")}); err == nil {
+		t.Fatal("single-app source with 2 apps must fail")
+	}
+}
+
+func TestEntitlementPropagatedToCatalog(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "store.config.json"), `{"id":"paid-store","name":"商业商店","access":"public","keys":[]}`)
+	dir := filepath.Join(root, "apps", "pro-tool")
+	writeFile(t, filepath.Join(dir, "store.json"), `{"summary":"专业工具","category":"tools","authors":[{"name":"示例"}],"license":"MIT","entitlement":"required","pricingUrl":"https://store.example.com/pro"}`)
+	writeFile(t, filepath.Join(dir, "package", "manifest.json"), `{"format":1,"slug":"pro-tool","name":"专业工具","version":"1.0.0","description":"","entry":"index.html","icon":"icon.svg"}`)
+	writeFile(t, filepath.Join(dir, "package", "index.html"), "<!doctype html>")
+	writeFile(t, filepath.Join(dir, "package", "icon.svg"), "<svg/>")
+	out := filepath.Join(root, "out")
+	if _, err := Run(Options{AppsDir: filepath.Join(root, "apps"), ConfigPath: filepath.Join(root, "store.config.json"), OutDir: out}); err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	var index appspec.Index
+	raw, _ := os.ReadFile(filepath.Join(APIDir(out), "index.json"))
+	if json.Unmarshal(raw, &index) != nil || len(index.Apps) != 1 || index.Apps[0].Entitlement != appspec.EntitlementRequired {
+		t.Fatalf("index entitlement: %+v", index.Apps)
+	}
+	var detail appspec.AppDetail
+	raw, _ = os.ReadFile(filepath.Join(APIDir(out), "apps", "pro-tool.json"))
+	if json.Unmarshal(raw, &detail) != nil || len(detail.Versions) != 1 || detail.Versions[0].Entitlement != appspec.EntitlementRequired {
+		t.Fatalf("detail entitlement: %+v", detail.Versions)
+	}
+}

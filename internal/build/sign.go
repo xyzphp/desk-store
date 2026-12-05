@@ -93,6 +93,15 @@ func VerifyOutput(outDir string) error {
 	if err := readJSON(filepath.Join(apiDir, "store.json"), &info); err != nil {
 		return err
 	}
+	if info.Scope == appspec.StoreScopeApp {
+		var index appspec.Index
+		if err := readJSON(filepath.Join(apiDir, "index.json"), &index); err != nil {
+			return err
+		}
+		if len(index.Apps) != 1 {
+			return fmt.Errorf("单应用来源（scope=app）的 index.json 必须恰好包含 1 个应用，当前为 %d 个", len(index.Apps))
+		}
+	}
 	if info.Advisories != "" {
 		data, err := os.ReadFile(filepath.Join(apiDir, filepath.FromSlash(info.Advisories)))
 		if err != nil {

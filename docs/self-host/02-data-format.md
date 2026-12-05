@@ -30,6 +30,8 @@
   "name": "Desk Store",
   "description": "开源应用商店。",
   "homepage": "https://store.example.com/",
+  "scope": "catalog",
+  "repository": "https://github.com/alice/weather",
   "access": "public",
   "formats": [1, 2],
   "advisories": "advisories.json",
@@ -41,9 +43,14 @@
 
 `keys[].id` 为公钥原始字节 SHA-256 的前 16 位小写十六进制字符。客户端添加商店源时须展示指纹供人工核对，并将公钥固定保存。
 
+- `scope`：可选，默认为 `catalog`（普通应用目录）；设为 `app` 表示单应用签名来源，此时 `index.json` 必须恰好包含 1 个应用，且 `repository` 指向对应的源码仓库（如 `https://github.com/<owner>/<repo>`）。
+- `access`：当前支持 `public`（公开）与 `token`（固定 Bearer 令牌）；规范同时预留 `license`（许可证密钥）与 `account`（账号登录）供后续付费商店扩展。
+
 ### `index.json`
 
-包含每个应用的 `slug`、`name`、`summary`、`category`、`tags`、`icon`、`latestVersion`、`pricing`、`capabilities`、`components`、`requires`、`withdrawn`、`updatedAt`。客户端检查更新仅读取此文件并在本地比对版本，不向商店上报本机安装清单。
+包含每个应用的 `slug`、`name`、`summary`、`category`、`tags`、`icon`、`latestVersion`、`pricing`、`entitlement`、`capabilities`、`components`、`requires`、`withdrawn`、`updatedAt`。客户端检查更新仅读取此文件并在本地比对版本，不向商店上报本机安装清单。
+
+- `entitlement`：可选，`none`（默认，可省略）或 `required`（需要商店单独授权才可下载安装）；仅由协议使用，与面向界面展示的 `pricing`（如免费、赞助、买断说明）相互独立。
 
 下架条目以 `withdrawn: true` 保留在索引。商店删除的条目从索引移除，对应的 `apps/{slug}.json` 返回 HTTP 404。
 
@@ -57,6 +64,7 @@
 | `sha256` / `size` / `url` | ZIP 摘要（64 位小写十六进制）、字节数与下载地址 |
 | `publishedAt` / `yanked` / `changelog` | 发布时间、撤回标记与版本说明 |
 | `components` / `requires` / `capabilities` | 组件列表、平台大版本要求与能力标记 |
+| `entitlement` | 可选：下载授权要求，`none`（默认，省略）或 `required`（需商店授权） |
 | `migrations` | 可选：按存储范围列出的历史迁移文件 `{ id, sha256 }` 列表 |
 | `permissions` | 结构化权限摘要（页面来源、`gatewayApi`、`proxies`、`desktopWidget`，以及格式 2 的 `access`、`surfaces`、`backend`、`platform`、`mcp`、`skills`） |
 | `signature` | `{ "keyId": "<公钥 id>", "value": "<base64 Ed25519 签名>" }` |

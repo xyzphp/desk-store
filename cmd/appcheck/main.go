@@ -6,6 +6,7 @@
 //	appcheck build [-out dist/public] [-previous 地址] [-download-base 地址]
 //	appcheck sign [-out dist/public] [-require-configured] [-dev-key 文件]   私钥取自 DESK_STORE_SIGNING_KEY
 //	appcheck verify [-out dist/public]
+//	appcheck init-app-source -repo <owner/repo> [-name 名称] [-slug 应用标识] [-dir 目录] [-force]
 //	appcheck keygen
 package main
 
@@ -49,6 +50,8 @@ func main() {
 		err = sign(os.Args[2:])
 	case "verify":
 		err = verify(os.Args[2:])
+	case "init-app-source":
+		err = initAppSource(os.Args[2:])
 	case "keygen":
 		err = keygen()
 	case "help", "-h", "--help":
@@ -72,6 +75,7 @@ func usage() {
   build [-out dist/public] [-previous 地址] [-download-base 地址]
   sign [-out dist/public] [-require-configured] [-dev-key 文件]   私钥取自 `+signingKeyEnv+`
   verify [-out dist/public]               校验输出中的签名与哈希
+  init-app-source -repo <owner/repo>      初始化 GitHub 单应用来源配置与发布工作流
   keygen                                  生成签名密钥对`)
 }
 
@@ -87,6 +91,9 @@ func check(args []string) error {
 			if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
 				targets = append(targets, filepath.Join("apps", entry.Name()))
 			}
+		}
+		if cfg, err := build.LoadConfig("store.config.json"); err == nil && cfg.Scope == appspec.StoreScopeApp && len(targets) != 1 {
+			return fmt.Errorf("单应用来源（scope=app）的 apps/ 必须恰好包含 1 个应用，当前为 %d 个", len(targets))
 		}
 	}
 	failed := 0
@@ -332,6 +339,37 @@ func verify(args []string) error {
 		return err
 	}
 	fmt.Println("签名与哈希校验通过")
+	return nil
+}
+
+func initAppSource(args []string) error {
+	flags := flag.NewFlagSet("init-app-source", flag.ExitOnError)
+	repo := flags.String("repo", "", "GitHub 仓库（https://github.com/<owner>/<repo> 或 <owner>/<repo>）")
+	name := flags.String("name", "", "来源显示名称，默认使用仓库名")
+	description := flags.String("description", "", "来源简介")
+	slug := flags.String("slug", "", "可选：应用标识（apps/<slug>/）")
+	dir := flags.String("dir", ".", "输出目录，默认当前目录")
+	force := flags.Bool("force", false, "覆盖已存在的 store.config.json 与工作流文件")
+	if err := flags.Parse(reorder(args)); err != nil {
+		return err
+	}
+	res, err := build.InitAppSource(build.InitAppSourceOptions{
+		Dir:         *dir,
+		Repository:  *repo,
+		Name:        *name,
+		Description: *description,
+		AppSlug:     *slug,
+		Force:       *force,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("已生成单应用来源配置（商店 ID：%s）：\n", res.StoreID)
+	for _, file := range res.CreatedFiles {
+		fmt.Printf("  - %s\n", file)
+	}
+	fmt.Printf("发布地址：%s\n", res.Homepage)
+	fmt.Println("后续步骤：运行 appcheck keygen 生成密钥，把公钥写入 store.config.json 的 keys，在 GitHub 受保护环境 store-publish 配置 DESK_STORE_SIGNING_KEY，并开启 Pages（来源选 GitHub Actions）。")
 	return nil
 }
 

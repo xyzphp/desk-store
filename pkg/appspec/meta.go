@@ -51,6 +51,7 @@ type Meta struct {
 	Repository  string   `json:"repository,omitempty"`
 	Pricing     string   `json:"pricing,omitempty"`
 	PricingURL  string   `json:"pricingUrl,omitempty"`
+	Entitlement string   `json:"entitlement,omitempty"`
 	Screenshots []string `json:"screenshots,omitempty"`
 	Withdrawn   bool     `json:"withdrawn,omitempty"`
 	Yanked      []string `json:"yanked,omitempty"`
@@ -115,6 +116,9 @@ func (m Meta) validate() error {
 	}
 	if m.Pricing != "free" && m.PricingURL == "" {
 		return errors.New("收费或需订阅的应用必须提供 pricingUrl")
+	}
+	if m.Entitlement != "" && m.Entitlement != EntitlementNone && m.Entitlement != EntitlementRequired {
+		return fmt.Errorf("store.json 的 entitlement %q 无效（只能是 none 或 required）", m.Entitlement)
 	}
 	if len(m.Screenshots) > MaxScreenshots {
 		return fmt.Errorf("store.json 最多 %d 张截图", MaxScreenshots)

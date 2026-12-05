@@ -19,6 +19,7 @@ go run ./cmd/appcheck <子命令> [参数]
 | `sign -out dist/public [-dev-key 文件]` | 使用发布密钥或本地联调密钥签名 | `go run ./cmd/appcheck sign -out dist/public -dev-key dist/dev-signing.key` |
 | `verify <目录>` | 离线核验商店静态目录的签名与安装包 SHA-256 | `go run ./cmd/appcheck verify dist/public` |
 | `keygen` | 生成新的 Ed25519 密钥对与公钥指纹 | `go run ./cmd/appcheck keygen` |
+| `init-app-source -repo <仓库>` | 在独立应用仓库生成单应用来源配置与发布工作流 | `appcheck init-app-source -repo https://github.com/alice/weather` |
 
 ## 2. 格式 2 自动构建与静态核验
 
@@ -66,3 +67,4 @@ pnpm start                    # 构建签名本地数据并启动 http://localho
 | `migration ... modified` / `gap` | 修改了历史迁移文件或编号断层，只能追加新编号文件 |
 | `skill ... references unknown tool` | `SKILL.md` 头部 `tools` 引用了未在 `mcp.tools` 定义的工具 |
 | `format must be 2` | 使用了格式 2 字段但 `format` 仍写为 `1` |
+| `单应用来源必须恰好包含 1 个应用` | `store.config.json` 设置了 `"scope": "app"` 但 `apps/` 下不是恰好 1 个应用 |

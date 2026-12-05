@@ -85,4 +85,17 @@ appcheck summary ./apps/my-app
 
 联调完成后，将完整 `apps/my-app/` 源码交给商店维护者或提交 PR。由商店 CI 构建、打包和签名，发布所需的签名材料由维护者管理。
 
-完整目录与构建合同见 [目录规范](https://github.com/xyzphp/desk-store/blob/main/docs/develop/02-app-directory.md) 和 [校验工具](https://github.com/xyzphp/desk-store/blob/main/docs/develop/06-appcheck.md)。
+## 在自己的仓库发布
+
+无需提交到官方商店时，可在独立 GitHub 仓库中发布单个应用的签名来源（仓库内 `apps/` 仅放 1 个应用）：
+
+```sh
+appcheck init-app-source -repo https://github.com/<owner>/<repo> -name "<应用名>" -slug <slug>
+appcheck keygen
+```
+
+1. 把 `keygen` 输出的公钥写入 `store.config.json` 的 `keys`，私钥存入仓库受保护环境 `store-publish` 的 Secret `DESK_STORE_SIGNING_KEY`。
+2. 在 GitHub 仓库设置中将 Pages 来源设为 GitHub Actions；生成的工作流会调用 `xyzphp/desk-store/.github/workflows/publish-single-app.yml@main` 完成无密钥构建、受保护签名与部署。
+3. 推送到 `main` 后，安装者在目标系统直接输入 `https://github.com/<owner>/<repo>` 并核对公钥指纹即可安装和接收同源更新。
+
+完整目录、构建与独立发布合同见 [目录规范](https://github.com/xyzphp/desk-store/blob/main/docs/develop/02-app-directory.md)、[校验工具](https://github.com/xyzphp/desk-store/blob/main/docs/develop/06-appcheck.md) 和 [在自己的仓库发布](https://github.com/xyzphp/desk-store/blob/main/docs/develop/09-publish-own-repo.md)。
