@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider } from '@xyzos/desk-ui';
 import { backendJSON, currentContext, onHostEvent, requestInitIfNeeded, type InitContext } from '../shared/sdk/bridge';
-import { backendUploadJSON } from '../shared/sdk/platform';
+import { backendUploadJSON, refreshDesktopMode } from '../shared/sdk/platform';
 import { currentLocale, subscribeLocale } from '../shared/i18n/current';
 import type { OsHost, RequestOptions, SessionState } from './types';
 
@@ -68,7 +68,16 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const target = params.size ? `${rest}?${params}` : rest;
     return backendUploadJSON<T>(target, file, file instanceof File ? file.name : 'bookmarks.html', options.signal, options.fallbackError);
   }
-  return backendJSON<T>(query ? `${rest}?${query}` : rest, options);
+  const result = backendJSON<T>(query ? `${rest}?${query}` : rest, options);
+  // 原版保存「桌面导航」开关后由宿主直接读到新设置；商店版要请系统重新读取 state_route，
+  // 菜单栏的模式切换才会立即出现或收起「导航」入口（不必刷新页面）。
+  if (rest === '/settings' && options.method === 'PUT') {
+    return result.then(async (value) => {
+      await refreshDesktopMode().catch(() => undefined);
+      return value;
+    });
+  }
+  return result;
 }
 
 function saveFile(blob: Blob, filename: string) {
