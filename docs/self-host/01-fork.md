@@ -44,6 +44,8 @@ go run ./cmd/appcheck keygen
 
 安装包上传会核对生成文件的 SHA-256，并检查各应用当前版本的 Release 资源。重新执行工作流时，会补齐缺少的 Release 或安装包，已有同名资源保留。上传错误会使签名作业失败，避免目录上线后下载地址仍不可用。
 
+升级共享 SDK 或 `desk-ui` 子模块后，引用这些源码的应用可能生成不同的安装包。发布前以相同工具链、LF 源码检出执行 `appcheck build -previous <已发布的 api/v1 地址>`，为内容变化的应用更新清单版本及变更日志。具体处理见[校验与打包](../develop/06-appcheck.md#5-常见校验错误速查)。
+
 ## 容器部署
 
 `Publish` 的 `image` 作业下载签名完成的 `store-site-signed` 静态产物，使用 `Dockerfile` 构建 Linux/amd64 镜像并推送至 `ghcr.io/<owner>/<repo>`。镜像带提交号和 `latest` 标签，工作流摘要记录 digest，部署时使用该 digest 锁定版本。GitHub Pages 与容器使用同一份签名数据，现有安装包下载地址随该数据一起发布。
