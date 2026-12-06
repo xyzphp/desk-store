@@ -11,6 +11,6 @@
     }
   ],
   "name": "Desk Store",
-  "removedApps": ["hello-world"],
+  "removedApps": ["chatgpt-monitor", "hello-world"],
   "repository": "https://github.com/xyzphp/desk-store"
 }

@@ -1,8 +1,0 @@
-{
-  "summary": "查看多个 ChatGPT 账号的剩余额度。",
-  "category": "monitoring",
-  "tags": ["监控", "桌面卡片", "ChatGPT"],
-  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
-  "license": "MIT",
-  "repository": "https://github.com/xyzphp/codexMeter"
-}
