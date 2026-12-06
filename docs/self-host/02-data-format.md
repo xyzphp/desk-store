@@ -54,6 +54,8 @@
 
 下架条目以 `withdrawn: true` 保留在索引。商店删除的条目从索引移除，对应的 `apps/{slug}.json` 返回 HTTP 404。
 
+索引和详情可带 `externalSource`，内容为 `{ repository, storeId, dataURL, keys }`，分别记录作者仓库、作者来源 ID、数据目录和经审核的公钥。这些展示与追溯字段随聚合目录发布，安装信任仍以当前商店固定公钥和版本签名为准。
+
 ### `apps/{slug}.json`
 
 包含应用展示字段与 `versions` 数组，每个版本对象包含：
@@ -68,6 +70,9 @@
 | `migrations` | 可选：按存储范围列出的历史迁移文件 `{ id, sha256 }` 列表 |
 | `permissions` | 结构化权限摘要（页面来源、`gatewayApi`、`proxies`、`desktopWidget`，以及格式 2 的 `access`、`surfaces`、`backend`、`platform`、`mcp`、`skills`） |
 | `signature` | `{ "keyId": "<公钥 id>", "value": "<base64 Ed25519 签名>" }` |
+| `publisherSignature` | 可选，外部应用的原作者签名，结构同 `signature`，载荷中的商店 ID 使用 `externalSource.storeId` |
+
+外部应用 ZIP 保持作者发布的原始字节。综合商店核验作者签名后，用自己的 ID 与密钥生成 `signature`，并保留原签名为 `publisherSignature`。签名作业再次核对登记与原签名，`verify` 同时检查两层签名。外部登记之前的旧版记录可只保留已有商店签名。以上可选字段兼容 v1 签名合同，详见[登记外部仓库应用](../develop/10-register-external-app.md)。
 
 ### `advisories.json` 与 `.sig`
 

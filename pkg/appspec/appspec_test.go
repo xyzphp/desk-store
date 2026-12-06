@@ -153,6 +153,9 @@ func TestParseGitHubRepositoryAndSingleAppStoreID(t *testing.T) {
 	if id := SingleAppStoreID(owner, repo); id != "gh-alice-weather" || !ValidSlug(id) {
 		t.Fatalf("store id = %q", id)
 	}
+	if _, _, _, root, err := ParseGitHubRepository("https://github.com/Alice/Alice.github.io"); err != nil || root != "https://alice.github.io/" {
+		t.Fatalf("personal Pages root = %q, %v", root, err)
+	}
 	longID := SingleAppStoreID("very-long-organization-name", "extremely-long-repository-name-for-app")
 	if !ValidSlug(longID) || len(longID) > 32 {
 		t.Fatalf("long store id invalid: %q", longID)

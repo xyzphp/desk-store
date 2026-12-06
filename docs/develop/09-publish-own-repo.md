@@ -1,6 +1,10 @@
 # 在自己的仓库发布
 
-如果不准备向官方商店提交 Pull Request，也可以直接在自己的 GitHub 仓库中发布单个应用。仓库通过可复用 GitHub Actions 工作流构建、签名并部署到 GitHub Pages，输出与标准商店相同的 `api/v1/` 静态数据与 Ed25519 签名；目标系统输入仓库地址后，按确定规则转换为 GitHub Pages 地址并核对指纹，全程不依赖 GitHub API。
+独立来源发布后，还可以只向综合商店提交仓库登记 PR。综合商店在构建时校验作者签名并原样收录安装包，用户通过综合商店源安装。见[登记外部仓库应用](10-register-external-app.md)。
+
+应用作者可以在自己的 GitHub 仓库中发布单个应用，由 CI 构建并签名，安装者在目标系统添加仓库地址并核对指纹。当前通用工具生成 GitHub Pages 发布流程，第 1–5 节介绍这一方式。GPT 监控使用专用的 GitHub Release 来源，第 6 节说明其接入与维护边界。
+
+仓库需要先发布可读取的签名目录和安装包，目标系统才可以安装。源码提交后，由配置好的 Actions 自动完成发布。
 
 ## 1. 目录准备
 
@@ -65,4 +69,44 @@ https://github.com/alice/weather
 
 系统会自动将其转换为 `https://alice.github.io/weather/`，校验 `store.json` 的 `scope: "app"` 与 `index.json` 仅含 1 个应用，并展示 Ed25519 公钥指纹。核对无误后确认添加，系统会直接进入该应用的安装确认流程；后续作者推送新版本后，系统照常检查同源更新。
 
-> **安全边界**：GitHub 单应用来源与标准自建商店共用同一套 Ed25519 公钥固定、版本签名核验、ZIP SHA-256 校验与本机包复检流程，不绕过任何安全步骤，也不调用 GitHub API。
+GitHub 单应用来源与标准自建商店共用 Ed25519 公钥固定、版本签名核验、ZIP SHA-256 校验与本机包复检流程。
+
+## 6. GPT 监控的 Release 来源
+
+[codexMeter](https://github.com/xyzphp/codexMeter) 中的 `apps/chatgpt-monitor/` 独立维护 GPT 监控。支持该来源的目标系统对这个仓库配置了专用的 Release 地址解析，管理员填写以下仓库地址即可接入。
+
+```text
+https://github.com/xyzphp/codexMeter
+```
+
+作者在该仓库维护以下发布流程。
+
+1. 修改 `apps/chatgpt-monitor/` 内的源码。安装包内容变化时，递增 `package/manifest.json` 的版本并补充 `CHANGELOG.md`。
+2. 本地使用工作流固定版本的 `appcheck` 执行校验，再推送到 `main`。变更涉及 `apps/chatgpt-monitor/**`、`store.config.json` 或 `.github/workflows/publish-app.yml` 时，自动触发 **Publish App Source**，也可在 Actions 手动运行。
+3. 工作流依次执行无密钥构建、受保护环境 `store-publish` 中的签名与核验、Release 附件上传。签名私钥保存在该环境的 `DESK_STORE_SIGNING_KEY`，公钥及指纹由仓库公开。
+4. 工作流自动创建或更新专用的 [`desk-store-source` Release](https://github.com/xyzphp/codexMeter/releases/tag/desk-store-source)，将目录、应用详情、图标和 ZIP 平铺为附件，并在更新时最后上传 `index.json`。
+5. 发布成功后，安装者添加仓库地址，核对仓库 README 公布的指纹，再确认安装。已安装用户刷新来源并确认更新。
+
+目标系统从以下地址读取来源元数据。
+
+```text
+https://github.com/xyzphp/codexMeter/releases/download/desk-store-source/store.json
+```
+
+其余附件包括 `index.json`、`chatgpt-monitor.json`、`icon.svg` 和带版本号的 `chatgpt-monitor-<version>.zip`。版本签名和安装包摘要继续按标准协议校验。
+
+Release 承担当前 GPT 监控来源的目录与安装包分发，安装读取可独立于 Pages 运行。已有来源保留原来源标识和公钥，支持该来源的宿主会将实际读取地址转到 Release。扩展包连接的额度服务仍需单独部署，连接参数在安装时填写。
+
+此 Release 解析目前仅适用于 GPT 监控。`appcheck init-app-source` 与通用 `publish-single-app.yml` 仍生成 Pages 流程，其他仓库需按第 1–5 节发布。为其他应用采用 Release 分发时，需要先完成目标系统的地址解析及相对资源路径适配，并维护对应发布工作流。
+
+## 7. 更新与失败排查
+
+| 情况 | 检查方式 |
+| --- | --- |
+| 已推送源码，添加来源仍失败 | 确认对应 Actions 已完成，来源元数据、索引、应用详情和 ZIP 均可读取。GPT 监控应检查 `Publish App Source` 和 `desk-store-source` 附件 |
+| 推送后没有触发 GPT 监控发布 | 核对分支和路径过滤。仅修改其他服务文件时，可按需要手动运行 `Publish App Source` |
+| 提示版本内容已变化 | 安装包内容变化后递增应用版本，保留已发布安装包和数据库迁移的原始内容，再重新发布 |
+| 提示签名或公钥不匹配 | 核对 `store.config.json` 的公钥和受保护环境中的签名密钥是否成对，按可信渠道重新核对指纹 |
+| 已从其他商店安装同名应用 | 在新来源详情使用「更换来源并安装」，核对权限与配置后确认。后续更新由所选来源负责 |
+
+工作流的触发条件、工具版本和构建参数以作者仓库中的实际配置为准。签名私钥、服务访问密钥和运行时配置应保存在各自的受保护位置。

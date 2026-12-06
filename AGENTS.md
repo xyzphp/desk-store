@@ -1,7 +1,7 @@
 # 协作规范
 
 - 公开仓库：不提交任何下游项目的业务文案、业务标识、内部地址、私有路径、密钥或运行配置；示例使用中性内容与 `example.com`。
-- 应用只以源码形式存在于 `apps/<slug>/`；不提交打包好的 ZIP，不手工创建 Release，不在本地签名后提交数据。
+- 商店内维护的应用以源码形式存在于 `apps/<slug>/`；作者独立维护的应用通过 `store.config.json` 的 `externalApps` 登记仓库、来源身份、数据目录与已核对公钥，规则见 `docs/develop/10-register-external-app.md`。不提交打包好的 ZIP，不手工创建 Release，不在本地签名后提交数据。
 - `pkg/appspec` 的规则必须与目标系统安装时的校验一致：只能比目标系统更严格，不能更宽松。改规则时同一改动里更新 `docs/develop/` 与测试。
 - 静态数据格式与签名内容是对外合同：修改 `pkg/appspec/catalog.go` 时同步 `web/src/api.ts` 与 `docs/self-host/02-data-format.md`；不兼容的变化使用新的数据目录。
 - 网站只使用 `@xyzos/desk-ui` 的组件和设计令牌：组件库是 git 子模块 `desk-ui/`，网站按 `workspace:*` 直接使用源码，不经 npm。卡片、详情布局、截图等通用界面先在 desk-ui 中找；缺少通用能力时先在 desk-ui 仓库补建并推送，再更新本仓库的子模块指针，不在网站里另写一套。站点样式只做外框与页面排版，不覆盖组件内部类名。文字不小于 12px，保留键盘操作、焦点与深浅色。

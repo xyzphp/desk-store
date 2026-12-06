@@ -18,7 +18,9 @@ https://github.com/alice/weather
 4. **人工核对指纹**：将页面展示的指纹与商店或作者公布的指纹核对一致后确认保存。GitHub 单应用来源确认后会直接进入该应用的安装确认流程。
 5. 若商店的 `access` 为 `token`，按提示填写访问令牌；令牌在服务端加密保存，仅用于请求该商店源。
 
-系统支持配置多个商店源并调整顺序；停用某个源不会影响已安装的应用，但会停止该源的浏览与更新检查。
+GPT 监控采用专用 Release 来源。支持该来源的目标系统在填写 `https://github.com/xyzphp/codexMeter` 后，直接读取 `desk-store-source` Release 的签名目录与安装包。作者的 Actions 发布成功后即可添加，指纹以仓库 README 公布的内容为准。该解析目前仅适用于 GPT 监控，通用 GitHub 单应用仓库仍使用 Pages。完整流程见[在自己的仓库发布](../develop/09-publish-own-repo.md)。
+
+系统支持配置多个商店源；停用某个源不会影响已安装的应用，但会停止该源的浏览与更新检查。
 
 ## 2. 浏览与安装
 

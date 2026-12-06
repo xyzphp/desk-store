@@ -35,6 +35,7 @@ export function StoreAppCard({
           <Tag shape="pill" color="blue">
             {categoryLabels[app.category] ?? app.category}
           </Tag>
+          {app.externalSource && <Tag shape="pill">外部仓库</Tag>}
           {type !== 'app' && (
             <Tag shape="pill" color="purple">
               {appTypeLabels[type]}

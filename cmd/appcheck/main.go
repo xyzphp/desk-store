@@ -92,8 +92,20 @@ func check(args []string) error {
 				targets = append(targets, filepath.Join("apps", entry.Name()))
 			}
 		}
-		if cfg, err := build.LoadConfig("store.config.json"); err == nil && cfg.Scope == appspec.StoreScopeApp && len(targets) != 1 {
+		cfg, err := build.LoadConfig("store.config.json")
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if cfg.Scope == appspec.StoreScopeApp && len(targets)+len(cfg.ExternalApps) != 1 {
 			return fmt.Errorf("单应用来源（scope=app）的 apps/ 必须恰好包含 1 个应用，当前为 %d 个", len(targets))
+		}
+		for _, source := range cfg.ExternalApps {
+			for _, target := range targets {
+				if filepath.Base(target) == source.Slug {
+					return fmt.Errorf("外部应用 %s 与本地应用重复", source.Slug)
+				}
+			}
+			fmt.Printf("✓ %s 外部登记（安装包在 build 时联网校验）\n", source.Slug)
 		}
 	}
 	failed := 0
@@ -280,6 +292,7 @@ func runBuild(args []string) error {
 func sign(args []string) error {
 	flags := flag.NewFlagSet("sign", flag.ExitOnError)
 	out := flags.String("out", "dist/public", "输出目录")
+	config := flags.String("config", "store.config.json", "商店配置与外部应用登记")
 	require := flags.Bool("require-configured", false, "要求签名公钥已写入 store.config.json")
 	devKey := flags.String("dev-key", "", "本地联调用的密钥文件：不存在时生成；只在未设置 "+signingKeyEnv+" 时使用，不能与 -require-configured 同用")
 	if err := flags.Parse(args); err != nil {
@@ -298,7 +311,7 @@ func sign(args []string) error {
 	if key == "" {
 		return errors.New("缺少环境变量 " + signingKeyEnv)
 	}
-	count, err := build.Sign(build.SignOptions{OutDir: *out, PrivateKey: key, RequireConfigured: *require})
+	count, err := build.Sign(build.SignOptions{OutDir: *out, PrivateKey: key, ConfigPath: *config, RequireConfigured: *require})
 	if err != nil {
 		return err
 	}

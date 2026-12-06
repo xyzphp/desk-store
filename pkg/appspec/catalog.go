@@ -74,6 +74,9 @@ func ParseGitHubRepository(raw string) (owner, repo, repoURL, pagesURL string, e
 	}
 	repoURL = "https://github.com/" + owner + "/" + repo
 	pagesURL = "https://" + strings.ToLower(owner) + ".github.io/" + repo + "/"
+	if strings.EqualFold(repo, owner+".github.io") {
+		pagesURL = "https://" + strings.ToLower(owner) + ".github.io/"
+	}
 	return owner, repo, repoURL, pagesURL, nil
 }
 
@@ -141,31 +144,41 @@ type IndexEntry struct {
 	Withdrawn    bool     `json:"withdrawn"`
 	UpdatedAt    string   `json:"updatedAt"`
 	// 最新版本的组件与要求；旧数据中可能缺失。
-	Components []string      `json:"components,omitempty"`
-	Requires   *Requirements `json:"requires,omitempty"`
+	Components     []string        `json:"components,omitempty"`
+	Requires       *Requirements   `json:"requires,omitempty"`
+	ExternalSource *ExternalSource `json:"externalSource,omitempty"`
+}
+
+// ExternalSource records the publisher of a package verified and distributed by this store.
+type ExternalSource struct {
+	Repository string      `json:"repository"`
+	StoreID    string      `json:"storeId"`
+	DataURL    string      `json:"dataURL"`
+	Keys       []PublicKey `json:"keys"`
 }
 
 // AppDetail 是 api/v1/apps/{slug}.json。
 type AppDetail struct {
-	Schema        int       `json:"schema"`
-	Slug          string    `json:"slug"`
-	Name          string    `json:"name"`
-	Summary       string    `json:"summary"`
-	Description   string    `json:"description"` // Markdown
-	Category      string    `json:"category"`
-	Tags          []string  `json:"tags"`
-	Authors       []Author  `json:"authors"`
-	License       string    `json:"license"`
-	Homepage      string    `json:"homepage,omitempty"`
-	Repository    string    `json:"repository,omitempty"`
-	Source        string    `json:"source,omitempty"` // 商店仓库中的应用目录
-	Pricing       string    `json:"pricing"`
-	PricingURL    string    `json:"pricingUrl,omitempty"`
-	Icon          string    `json:"icon"`
-	Screenshots   []string  `json:"screenshots"`
-	Withdrawn     bool      `json:"withdrawn"`
-	LatestVersion string    `json:"latestVersion"`
-	Versions      []Version `json:"versions"`
+	Schema         int             `json:"schema"`
+	Slug           string          `json:"slug"`
+	Name           string          `json:"name"`
+	Summary        string          `json:"summary"`
+	Description    string          `json:"description"` // Markdown
+	Category       string          `json:"category"`
+	Tags           []string        `json:"tags"`
+	Authors        []Author        `json:"authors"`
+	License        string          `json:"license"`
+	Homepage       string          `json:"homepage,omitempty"`
+	Repository     string          `json:"repository,omitempty"`
+	Source         string          `json:"source,omitempty"` // 本地应用目录或外部作者仓库
+	Pricing        string          `json:"pricing"`
+	PricingURL     string          `json:"pricingUrl,omitempty"`
+	Icon           string          `json:"icon"`
+	Screenshots    []string        `json:"screenshots"`
+	Withdrawn      bool            `json:"withdrawn"`
+	LatestVersion  string          `json:"latestVersion"`
+	Versions       []Version       `json:"versions"`
+	ExternalSource *ExternalSource `json:"externalSource,omitempty"`
 }
 
 // Version 是一个已发布版本；发布后除 yanked 外不再改变。
@@ -186,7 +199,8 @@ type Version struct {
 	Capabilities []string                     `json:"capabilities,omitempty"`
 	Migrations   map[string][]MigrationDigest `json:"migrations,omitempty"`
 	// Entitlement 为空或 "none" 表示无需安装包授权；"required" 表示下载安装包需要商店授权。
-	Entitlement string `json:"entitlement,omitempty"`
+	Entitlement        string     `json:"entitlement,omitempty"`
+	PublisherSignature *Signature `json:"publisherSignature,omitempty"`
 }
 
 // Record 返回该版本的签名记录。

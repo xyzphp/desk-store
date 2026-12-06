@@ -2,7 +2,7 @@
 
 本页介绍如何从零创建一个可通过校验与打包的应用包，并说明格式 1 与格式 2 的选型边界。
 
-使用 AI 编程助手或在独立项目中开发时，可先安装 [开发 Skill](08-development-skill.md)，通过公开 `appcheck` 与 SDK 开发、校验和打包，再把应用源码提交给商店。
+使用 AI 编程助手或在独立项目中开发时，可先安装 [开发 Skill](08-development-skill.md)，通过公开 `appcheck` 与 SDK 开发、校验和打包。源码可在作者仓库维护，上架时只提交[外部仓库登记](10-register-external-app.md)。
 
 > **选型原则**：纯静态页面、声明式桌面卡片或轻量受控代理页面使用 **格式 1**；需要复用托管 `@xyzos/desk-ui`、Go Wasm 后端、隔离 SQLite 存储、平台接口 v1、MCP 工具或公开入口时使用 **格式 2**。
 
@@ -15,12 +15,12 @@
 
 ## 1. 创建应用目录
 
-克隆仓库并在 `apps/` 下创建应用目录（目录名即 `slug`，限 2–32 位小写字母、数字与连字符，不以连字符开头或结尾）：
+安装公开工具，在自己的工作目录创建应用（目录名即 `slug`，限 2–32 位小写字母、数字与连字符，不以连字符开头或结尾）。记录工具解析到的版本，后续构建固定该版本。
 
 ```sh
-git clone https://github.com/<你的账号>/desk-store.git
-cd desk-store
-mkdir -p apps/my-app/package
+go install github.com/xyzphp/desk-store/cmd/appcheck@main
+mkdir -p my-app-workspace/apps/my-app/package
+cd my-app-workspace
 ```
 
 ## 2. 编写应用清单
@@ -83,9 +83,9 @@ mkdir -p apps/my-app/package
 ## 5. 本地校验与联调
 
 ```sh
-go run ./cmd/appcheck check apps/my-app
-go run ./cmd/appcheck pack apps/my-app -o my-app.zip
-go run ./cmd/appcheck summary apps/my-app
+appcheck check apps/my-app
+appcheck pack apps/my-app -o my-app.zip
+appcheck summary apps/my-app
 ```
 
 将 `my-app.zip` 上传到目标系统的「应用管理 → 安装应用」即可联调；也可以通过本地商店预览环境验证完整签名安装流程，见 [校验与打包](06-appcheck.md)。
@@ -100,4 +100,4 @@ go run ./cmd/appcheck summary apps/my-app
 | AI 工具与纯文本技能 | `mcp` + `skills` | [MCP 与技能](../platform/05-mcp-and-skills.md) |
 | 独立页与公开站 SSR | `surfaces` + `/public/ssr` | [入口与公开页](../platform/06-surfaces-and-public.md) |
 
-完成后创建分支提交 Pull Request，规范见 [提交与评审](../site/03-submit.md)。
+完成后可在作者仓库[独立发布](09-publish-own-repo.md)，再提交[登记 PR](10-register-external-app.md)。也可 Fork 商店并提交源码，评审规则见[提交与评审](../site/03-submit.md)。

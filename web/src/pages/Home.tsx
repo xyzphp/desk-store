@@ -9,8 +9,8 @@ import { useData } from '../useData';
 const features: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'code-xml',
-    title: '源码即应用',
-    text: '每个应用都是仓库里的独立目录，通过 PR 提交并评审源码与版本差异。',
+    title: '独立仓库接入',
+    text: '源码可保留在作者仓库，通过登记 PR 接入商店，构建时核验签名与安装包。',
   },
   {
     icon: 'shield-check',
@@ -51,8 +51,7 @@ export function Home() {
             发现更好的应用。
           </h1>
           <p className="store-hero-lead">
-            Desk Store 收录以源码形式提交的开源应用。在系统中添加商店源，即可搜索、安装与一键更新；开发者按文档编写应用并提交
-            Pull Request 即可上架。
+            在系统中添加商店源，即可搜索、安装与更新开源应用。开发者可以提交源码，也可以登记独立仓库的签名来源。
           </p>
           <div className="store-hero-actions">
             <Button variant="primary" icon="layout-grid" onClick={() => navigate({ name: 'apps' })}>
@@ -161,8 +160,8 @@ export function Home() {
               <span>阅读开发指南</span>
               <Icon name="chevron-right" size={15} />
             </a>
-            <a className="store-inline-link" href={href({ name: 'docs', section: 'site', page: 'submit' })}>
-              <span>查看评审规范</span>
+            <a className="store-inline-link" href={href({ name: 'docs', section: 'develop', page: 'register-external-app' })}>
+              <span>登记独立仓库</span>
               <Icon name="chevron-right" size={15} />
             </a>
           </div>

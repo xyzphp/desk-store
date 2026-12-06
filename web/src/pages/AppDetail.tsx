@@ -109,7 +109,14 @@ function Facts({ app }: { app: AppDetail }) {
       {app.source && (
         <Property label="源码">
           <a href={app.source} target="_blank" rel="noopener noreferrer">
-            在商店仓库中查看
+            查看应用源码
+          </a>
+        </Property>
+      )}
+      {app.externalSource && (
+        <Property label="发布来源">
+          <a href={app.externalSource.repository} target="_blank" rel="noopener noreferrer">
+            {safeHost(app.externalSource.repository)}/{app.externalSource.repository.split('/').slice(-2).join('/')}
           </a>
         </Property>
       )}
@@ -142,6 +149,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
     );
   }
   const app = state.data;
+  const externalSource = app.externalSource;
   const latest = app.versions.find((version) => version.version === app.latestVersion) ?? app.versions[0];
   const type = appType(latest?.components);
   const advisories =
@@ -248,6 +256,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
             </a>
             {type !== 'app' && <Tag color="purple">{appTypeLabels[type]}</Tag>}
             <Tag tone={app.pricing === 'free' ? 'success' : 'warning'}>{pricingLabels[app.pricing]}</Tag>
+            {app.externalSource && <Tag>外部仓库</Tag>}
             {app.tags.map((tag) => (
               <Tag key={tag}>{tag}</Tag>
             ))}
@@ -269,7 +278,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
           <>
             <Panel title="安装到系统">
               <ol className="store-install-steps">
-                <li>在「应用管理 → 应用商店 → 商店源」添加商店地址：</li>
+                <li>在「应用管理 → 管理 → 商店源」添加商店地址：</li>
               </ol>
               <CodeBlock
                 code={storeAddress()}
@@ -281,6 +290,20 @@ export function AppDetailPage({ slug }: { slug: string }) {
                 <li>确认权限，按提示填写服务地址与凭据。</li>
                 <li>在账号或角色管理中把应用授权给需要的人。</li>
               </ol>
+              {externalSource && (
+                <PropertySheet density="compact">
+                  <Property label="分发签名">本商店</Property>
+                  <Property label="独立来源">
+                    <Button
+                      variant="quiet"
+                      icon="copy"
+                      onClick={() => copyText(externalSource.repository, '单应用来源已复制')}
+                    >
+                      复制单应用来源
+                    </Button>
+                  </Property>
+                </PropertySheet>
+              )}
               <p className="store-install-guide-link">
                 <a href={href({ name: 'docs', section: 'site', page: 'permissions-and-security' })}>
                   了解权限与安全说明 →

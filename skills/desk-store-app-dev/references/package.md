@@ -83,7 +83,7 @@ appcheck summary ./apps/my-app
 
 把 ZIP 上传到自己的测试系统完成安装确认、授权和联调。更新已发布包时提升版本号，补充 CHANGELOG，保留已发布数据库迁移的原始内容。只修改商店简介或 README 时可沿用包版本。
 
-联调完成后，将完整 `apps/my-app/` 源码交给商店维护者或提交 PR。由商店 CI 构建、打包和签名，发布所需的签名材料由维护者管理。
+联调完成后，可将完整 `apps/my-app/` 源码交给商店维护者，也可按下文在作者仓库发布签名来源，再只提交仓库登记 PR。
 
 ## 在自己的仓库发布
 
@@ -98,4 +98,14 @@ appcheck keygen
 2. 在 GitHub 仓库设置中将 Pages 来源设为 GitHub Actions；生成的工作流会调用 `xyzphp/desk-store/.github/workflows/publish-single-app.yml@main` 完成无密钥构建、受保护签名与部署。
 3. 推送到 `main` 后，安装者在目标系统直接输入 `https://github.com/<owner>/<repo>` 并核对公钥指纹即可安装和接收同源更新。
 
+GPT 监控的 `xyzphp/codexMeter` 仓库采用专用 Release 流程。修改扩展包后递增清单版本和变更日志，推送 `main` 且命中工作流路径过滤时，`Publish App Source` 自动构建、签名并更新 `desk-store-source` Release，更新时最后上传索引。也可手动触发该工作流。安装者在支持该来源的目标系统填写仓库地址并核对指纹。通用初始化命令仍生成 Pages 工作流，Release 地址解析目前仅对 GPT 监控适配，其他应用采用这一方式前需完成宿主地址及资源路径适配。详细发布步骤与排查见下方独立发布文档。
+
 完整目录、构建与独立发布合同见 [目录规范](https://github.com/xyzphp/desk-store/blob/main/docs/develop/02-app-directory.md)、[校验工具](https://github.com/xyzphp/desk-store/blob/main/docs/develop/06-appcheck.md) 和 [在自己的仓库发布](https://github.com/xyzphp/desk-store/blob/main/docs/develop/09-publish-own-repo.md)。
+
+## 登记到综合商店
+
+源码和发布工作流保留在作者的公开 GitHub 仓库。先发布有效的单应用签名来源，再向商店 `store.config.json` 的 `externalApps` 追加登记 PR，提供 `slug`、规范仓库地址 `repository`、作者来源 `storeId`、Pages 或 Release 的 `dataURL`，以及已核对指纹的 Ed25519 公钥 `keys`。
+
+综合商店构建时校验作者身份、签名、SHA-256 和包内清单，原样收录 ZIP，并以综合商店身份签署分发记录，同时保留作者签名。作者发新版后，综合商店下一次 `Publish` 构建核验并同步。首次登记、公钥或渠道调整均由维护者审核。已发布版本不可换包，迁移历史保持不可变。
+
+完整字段、审核材料、更新与退出规则见[登记外部仓库应用](https://github.com/xyzphp/desk-store/blob/main/docs/develop/10-register-external-app.md)。GPT 监控是独立 Release 来源登记到综合商店的示例。

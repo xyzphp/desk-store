@@ -2,6 +2,8 @@
 
 ## 提交应用
 
+支持提交 `apps/<slug>/` 源码，或只提交外部仓库登记。独立开发者可在自己的仓库维护源码、构建与签名发布，向商店提交 `store.config.json` 的 `externalApps` PR。字段、审核与更新规则见[登记外部仓库应用](docs/develop/10-register-external-app.md)。
+
 按[快速开始](docs/develop/01-quick-start.md)与[提交与评审](docs/site/03-submit.md)操作。PR 描述里请说明：
 
 - 应用的用途；

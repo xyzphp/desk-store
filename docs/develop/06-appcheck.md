@@ -15,13 +15,15 @@ go run ./cmd/appcheck <子命令> [参数]
 | `check [路径 ...]` | 校验应用目录、包目录或 ZIP；省略参数校验全部 `apps/` | `go run ./cmd/appcheck check apps/my-app` |
 | `pack <目录> [-o 文件]` | 按确定性规则打包为 ZIP | `go run ./cmd/appcheck pack apps/my-app -o my-app.zip` |
 | `summary <目录> [-base 源]` | 输出权限摘要；指定 `-base` 时对比线上版本高亮新增权限 | `go run ./cmd/appcheck summary apps/my-app` |
-| `build [-out dist/public]` | 从 `apps/` 与 `advisories/` 构建商店静态数据 | `go run ./cmd/appcheck build -out dist/public` |
-| `sign -out dist/public [-dev-key 文件]` | 使用发布密钥或本地联调密钥签名 | `go run ./cmd/appcheck sign -out dist/public -dev-key dist/dev-signing.key` |
+| `build [-out dist/public]` | 构建本地应用、核验 `externalApps`，生成商店数据 | `go run ./cmd/appcheck build -out dist/public` |
+| `sign -out dist/public [-config 文件] [-dev-key 文件]` | 核对外部登记及作者签名，使用商店发布密钥或本地联调密钥签名 | `go run ./cmd/appcheck sign -out dist/public -dev-key dist/dev-signing.key` |
 | `verify <目录>` | 离线核验商店静态目录的签名与安装包 SHA-256 | `go run ./cmd/appcheck verify dist/public` |
 | `keygen` | 生成新的 Ed25519 密钥对与公钥指纹 | `go run ./cmd/appcheck keygen` |
 | `init-app-source -repo <仓库>` | 在独立应用仓库生成单应用来源配置与发布工作流 | `appcheck init-app-source -repo https://github.com/alice/weather` |
 
 ## 2. 格式 2 自动构建与静态核验
+
+省略路径的 `check` 同时离线校验外部登记字段与标识冲突。`build` 联网核验登记来源与原始安装包。使用自定义 `build -config` 时，`sign -config` 指向同一份配置。外部登记流程见[登记外部仓库应用](10-register-external-app.md)。
 
 当应用存在 `build.json` 时，`check`、`pack`、`summary` 和 `build` 会自动在临时目录完成构建并校验：
 
@@ -56,6 +58,8 @@ pnpm start                    # 构建签名本地数据并启动 http://localho
 - 仅修改 `web/` 或 `docs/` 时可直接运行 `pnpm dev` 热重载；
 - 修改 `apps/` 后运行 `pnpm data` 刷新静态数据；
 - 本地开发密钥位于 `dist/dev-signing.key`（不入 Git），严禁用于正式发布。
+
+Windows 上若 Vite 占用数据目录而出现 `Access is denied`，先停止商店预览进程，再运行 `pnpm data` 并重新启动。生成失败会保留原数据，替换失败时终端会给出恢复材料所在目录。
 
 ## 5. 常见校验错误速查
 

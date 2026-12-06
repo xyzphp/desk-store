@@ -22,15 +22,16 @@ import (
 
 // Config 是仓库根目录 store.config.json 的内容。
 type Config struct {
-	ID          string              `json:"id"`
-	Name        string              `json:"name"`
-	Description string              `json:"description"`
-	Homepage    string              `json:"homepage,omitempty"`
-	Scope       string              `json:"scope,omitempty"`
-	Repository  string              `json:"repository,omitempty"`
-	Access      string              `json:"access"`
-	Keys        []appspec.PublicKey `json:"keys"`
-	RemovedApps []string            `json:"removedApps,omitempty"`
+	ID           string              `json:"id"`
+	Name         string              `json:"name"`
+	Description  string              `json:"description"`
+	Homepage     string              `json:"homepage,omitempty"`
+	Scope        string              `json:"scope,omitempty"`
+	Repository   string              `json:"repository,omitempty"`
+	Access       string              `json:"access"`
+	Keys         []appspec.PublicKey `json:"keys"`
+	RemovedApps  []string            `json:"removedApps,omitempty"`
+	ExternalApps []ExternalApp       `json:"externalApps,omitempty"`
 }
 
 // Options 控制一次构建。
@@ -62,8 +63,72 @@ type Result struct {
 // APIDir 返回输出目录中的数据目录。
 func APIDir(out string) string { return filepath.Join(out, "api", "v1") }
 
-// Run 执行构建。
+// Run 在临时目录完成构建，失败时保留上一次生成的数据。
 func Run(options Options) (Result, error) {
+	if options.OutDir == "" {
+		return Result{}, errors.New("需要输出目录")
+	}
+	if err := os.MkdirAll(filepath.Dir(options.OutDir), 0o755); err != nil {
+		return Result{}, err
+	}
+	stage, err := os.MkdirTemp(filepath.Dir(options.OutDir), ".store-build-")
+	if err != nil {
+		return Result{}, err
+	}
+	cleanup := true
+	defer func() {
+		if cleanup {
+			os.RemoveAll(stage)
+		}
+	}()
+	staged := options
+	staged.OutDir = stage
+	result, err := buildCatalog(staged)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := publishBuild(stage, options.OutDir); err != nil {
+		cleanup = false
+		return Result{}, fmt.Errorf("更新输出失败，恢复材料保留于 %s：%w", stage, err)
+	}
+	return result, nil
+}
+
+func publishBuild(stage, out string) error {
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
+	var moved, saved []string
+	rollback := func(cause error) error {
+		for i := len(moved) - 1; i >= 0; i-- {
+			name := moved[i]
+			cause = errors.Join(cause, os.Rename(filepath.Join(out, name), filepath.Join(stage, name)))
+		}
+		for i := len(saved) - 1; i >= 0; i-- {
+			name := saved[i]
+			cause = errors.Join(cause, os.Rename(filepath.Join(stage, "previous-"+name), filepath.Join(out, name)))
+		}
+		return cause
+	}
+	for _, name := range []string{"api", "skills", "new-versions.json"} {
+		target := filepath.Join(out, name)
+		if _, err := os.Lstat(target); err == nil {
+			if err := os.Rename(target, filepath.Join(stage, "previous-"+name)); err != nil {
+				return rollback(err)
+			}
+			saved = append(saved, name)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return rollback(err)
+		}
+		if err := os.Rename(filepath.Join(stage, name), target); err != nil {
+			return rollback(err)
+		}
+		moved = append(moved, name)
+	}
+	return nil
+}
+
+func buildCatalog(options Options) (Result, error) {
 	if options.AppsDir == "" {
 		options.AppsDir = "apps"
 	}
@@ -95,9 +160,6 @@ func Run(options Options) (Result, error) {
 		return Result{}, err
 	}
 	apiDir := APIDir(options.OutDir)
-	if err := os.RemoveAll(apiDir); err != nil {
-		return Result{}, err
-	}
 	for _, dir := range []string{"apps", "packages", "assets"} {
 		if err := os.MkdirAll(filepath.Join(apiDir, dir), 0o755); err != nil {
 			return Result{}, err
@@ -124,6 +186,23 @@ func Run(options Options) (Result, error) {
 		seen[app.Slug()] = true
 		index.Apps = append(index.Apps, indexEntry(detail, now))
 		if err := writeJSON(filepath.Join(apiDir, "apps", app.Slug()+".json"), detail); err != nil {
+			return Result{}, err
+		}
+	}
+	for _, source := range config.ExternalApps {
+		if seen[source.Slug] {
+			return Result{}, fmt.Errorf("外部应用 %s 与本地应用重复", source.Slug)
+		}
+		detail, created, err := buildExternalApp(source, previous[source.Slug], options, apiDir)
+		if err != nil {
+			return Result{}, fmt.Errorf("外部应用 %s：%w", source.Slug, err)
+		}
+		seen[source.Slug] = true
+		index.Apps = append(index.Apps, indexEntry(detail, now))
+		if created != nil {
+			result.NewVersions = append(result.NewVersions, *created)
+		}
+		if err := writeJSON(filepath.Join(apiDir, "apps", source.Slug+".json"), detail); err != nil {
 			return Result{}, err
 		}
 	}
@@ -320,6 +399,7 @@ func indexEntry(detail appspec.AppDetail, now string) appspec.IndexEntry {
 		Slug: detail.Slug, Name: detail.Name, Summary: detail.Summary, Category: detail.Category, Tags: detail.Tags,
 		Icon: detail.Icon, LatestVersion: detail.LatestVersion, Pricing: detail.Pricing,
 		Capabilities: []string{}, Withdrawn: detail.Withdrawn, UpdatedAt: now,
+		ExternalSource: detail.ExternalSource,
 	}
 	for _, version := range detail.Versions {
 		if version.Version == detail.LatestVersion {
@@ -404,6 +484,16 @@ func LoadConfig(file string) (Config, error) {
 	for _, key := range config.Keys {
 		if _, err := appspec.ParsePublicKey(key); err != nil {
 			return config, fmt.Errorf("store.config.json 的公钥 %s：%w", key.ID, err)
+		}
+	}
+	seenExternal := map[string]bool{}
+	for _, source := range config.ExternalApps {
+		if seenExternal[source.Slug] || slices.Contains(config.RemovedApps, source.Slug) {
+			return config, fmt.Errorf("外部应用 %s 重复或已列入 removedApps", source.Slug)
+		}
+		seenExternal[source.Slug] = true
+		if err := source.validate(); err != nil {
+			return config, fmt.Errorf("外部应用 %s：%w", source.Slug, err)
 		}
 	}
 	return config, nil

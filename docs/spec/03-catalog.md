@@ -21,6 +21,7 @@
 | `components` | `["ui", "backend", "mcp", "skills"]` 的子集，按[应用包格式 2](01-package-v2.md#1-组件模型)判定 |
 | `requires` | `{ "platform": 1 }`，最新版本的要求 |
 | `entitlement` | 可选：最新版本的下载授权要求，`none`（默认，可省略）或 `required`（需商店单独授权）；与用于页面展示的 `pricing` 分离 |
+| `externalSource` | 可选，索引与详情共用 `{ repository, storeId, dataURL, keys }`，用于外部仓库来源追溯，见[数据与校验](../self-host/02-data-format.md) |
 
 详情的每个版本新增：
 
@@ -31,6 +32,7 @@
 | `entitlement` | 可选：该版本是否需要商店单独授权（`none` / `required`）；未支持付费协议的客户端遇到 `required`（或未知非空值）时禁止安装与更新 |
 | `migrations` | 迁移摘要，见第 3 节 |
 | `permissions` | 权限摘要，在现有字段上扩展，见第 4 节 |
+| `publisherSignature` | 可选，原作者版本签名。按 `externalSource.storeId` 验签；分发 `signature` 继续按综合商店身份验签，原 ZIP 字节保持一致 |
 
 客户端判断能否安装：`format` 在自己支持的格式内、`requires.platform` 不高于自己支持的平台大版本、`capabilities` 都在自己支持的名单内。任一不满足时显示“当前系统不支持”，并列出缺少的项。
 

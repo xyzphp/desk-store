@@ -10,6 +10,13 @@ export type StoreScope = "catalog" | "app";
 export type StoreAccess = "public" | "token" | "license" | "account";
 export type StoreEntitlement = "none" | "required";
 
+export interface ExternalSource {
+  repository: string;
+  storeId: string;
+  dataURL: string;
+  keys: PublicKey[];
+}
+
 export interface StoreInfo {
   schema: number;
   id: string;
@@ -46,6 +53,7 @@ export interface IndexEntry {
   updatedAt: string;
   components?: Component[];
   requires?: { platform: number };
+  externalSource?: ExternalSource;
 }
 
 export interface StoreIndex {
@@ -153,6 +161,7 @@ export interface AppVersion {
   url: string;
   publishedAt: string;
   yanked: boolean;
+  publisherSignature?: { keyId: string; value: string };
   changelog?: string;
   permissions: PermissionSummary;
   signature?: { keyId: string; value: string };
@@ -183,6 +192,7 @@ export interface AppDetail {
   withdrawn: boolean;
   latestVersion: string;
   versions: AppVersion[];
+  externalSource?: ExternalSource;
 }
 
 const apiBase = new URL("api/v1/", document.baseURI);

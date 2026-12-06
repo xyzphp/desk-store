@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/xyzphp/desk-store/pkg/appspec"
@@ -16,6 +17,7 @@ import (
 type SignOptions struct {
 	OutDir     string
 	PrivateKey string // base64 编码的 32 字节种子
+	ConfigPath string // 外部应用登记配置，默认为 store.config.json
 	// RequireConfigured 要求签名公钥已写入 store.config.json；发布时开启，
 	// 本地联调时关闭，签名公钥会追加到输出的 store.json。
 	RequireConfigured bool
@@ -31,6 +33,13 @@ func Sign(options SignOptions) (int, error) {
 	apiDir := APIDir(options.OutDir)
 	var info appspec.StoreInfo
 	if err := readJSON(filepath.Join(apiDir, "store.json"), &info); err != nil {
+		return 0, err
+	}
+	if options.ConfigPath == "" {
+		options.ConfigPath = "store.config.json"
+	}
+	config, err := LoadConfig(options.ConfigPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return 0, err
 	}
 	keyID := appspec.KeyID(public)
@@ -59,8 +68,29 @@ func Sign(options SignOptions) (int, error) {
 		if err := readJSON(file, &detail); err != nil {
 			return 0, err
 		}
+		registered := false
+		for _, source := range config.ExternalApps {
+			if source.Slug != detail.Slug {
+				continue
+			}
+			origin := detail.ExternalSource
+			if origin == nil || source.Repository != origin.Repository || source.StoreID != origin.StoreID ||
+				source.DataURL != origin.DataURL || !slices.Equal(source.Keys, origin.Keys) {
+				return 0, fmt.Errorf("%s 的外部来源与当前登记不符", detail.Slug)
+			}
+			registered = true
+		}
+		if detail.ExternalSource != nil && !registered && !detail.Withdrawn {
+			return 0, fmt.Errorf("%s 缺少外部来源登记", detail.Slug)
+		}
 		for i := range detail.Versions {
 			version := &detail.Versions[i]
+			if err := verifyPublisher(detail, *version); err != nil {
+				return 0, err
+			}
+			if detail.ExternalSource != nil && !registered && version.Signature == nil {
+				return 0, fmt.Errorf("%s 已退出登记，不能签署新版本", detail.Slug)
+			}
 			record := version.Record(info.ID, detail.Slug)
 			if version.Signature == nil {
 				signature := appspec.Sign(private, record)
@@ -125,6 +155,9 @@ func VerifyOutput(outDir string) error {
 			return err
 		}
 		for _, version := range detail.Versions {
+			if err := verifyPublisher(detail, version); err != nil {
+				return err
+			}
 			if version.Signature == nil {
 				return fmt.Errorf("%s@%s 没有签名", detail.Slug, version.Version)
 			}
@@ -138,6 +171,26 @@ func VerifyOutput(outDir string) error {
 				}
 			}
 		}
+	}
+	return nil
+}
+
+func verifyPublisher(detail appspec.AppDetail, version appspec.Version) error {
+	if detail.ExternalSource == nil {
+		if version.PublisherSignature != nil {
+			return fmt.Errorf("%s 缺少外部发布方信息", detail.Slug)
+		}
+		return nil
+	}
+	if version.PublisherSignature == nil {
+		if version.Signature == nil {
+			return fmt.Errorf("%s@%s 缺少发布方签名", detail.Slug, version.Version)
+		}
+		return nil // 转为外部登记前的版本继续通过已有商店签名校验。
+	}
+	origin := detail.ExternalSource
+	if err := appspec.Verify(origin.Keys, version.Record(origin.StoreID, detail.Slug), *version.PublisherSignature); err != nil {
+		return fmt.Errorf("%s@%s 发布方签名无效：%w", detail.Slug, version.Version, err)
 	}
 	return nil
 }

@@ -1,6 +1,6 @@
 {
   "access": "public",
-  "description": "面向浏览器桌面的开源应用商店：应用以源码提交，由 CI 校验、打包并签名。",
+  "description": "面向浏览器桌面的开源应用商店，支持源码提交与独立仓库登记，由 CI 校验并签名分发。",
   "homepage": "https://xyzphp.github.io/desk-store/",
   "id": "desk-store",
   "keys": [
@@ -11,6 +11,21 @@
     }
   ],
   "name": "Desk Store",
-  "removedApps": ["chatgpt-monitor", "hello-world"],
+  "removedApps": ["hello-world"],
+  "externalApps": [
+    {
+      "slug": "chatgpt-monitor",
+      "repository": "https://github.com/xyzphp/codexMeter",
+      "storeId": "gh-xyzphp-codexmeter",
+      "dataURL": "https://github.com/xyzphp/codexMeter/releases/download/desk-store-source/",
+      "keys": [
+        {
+          "id": "9f2f03ca6c71e4b8",
+          "algorithm": "ed25519",
+          "key": "0zvkwqyO+fQlITZS2vXKM4OpeZfIiM9dYe5GXVL+YsM="
+        }
+      ]
+    }
+  ],
   "repository": "https://github.com/xyzphp/desk-store"
 }

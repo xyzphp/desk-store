@@ -58,7 +58,9 @@ appcheck pack ./apps/my-app -o ./my-app-1.0.0.zip
 appcheck summary ./apps/my-app
 ```
 
-将 ZIP 上传到兼容系统的「应用管理 → 安装应用」，确认权限和配置后联调。准备上架时，提交 `apps/<slug>/` 的完整源码给商店维护者或发起 PR，签名与商店发布由维护者的 CI 完成。
+将 ZIP 上传到兼容系统的「应用管理 → 安装应用」，确认权限和配置后联调。准备上架时，可提交 `apps/<slug>/` 源码，也可在作者仓库发布签名来源后，只向商店提交登记 PR，详见[登记外部仓库应用](10-register-external-app.md)。综合商店发布由维护者的 CI 完成。
+
+独立维护单应用来源时，按[在自己的仓库发布](09-publish-own-repo.md)准备配置、签名和 Actions。教程包含通用 Pages 流程，以及 GPT 监控专用的 Release 自动发布与更新排查，Skill 的打包参考同步说明了适用范围。
 
 ## 包含哪些内容
 
