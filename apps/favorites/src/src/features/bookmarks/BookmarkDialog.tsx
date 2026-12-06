@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
-import { Modal, WindowTitlebar } from '@xyzos/desk-ui';
+import { Modal } from '@xyzos/desk-ui';
+import { useHostAppearance } from '../../platform/appearance';
 
 export function BookmarkDialog({
   open,
@@ -20,18 +21,18 @@ export function BookmarkDialog({
   initialFocus?: RefObject<HTMLElement | null>;
   className?: string;
 }) {
+  const { chrome } = useHostAppearance();
   return (
     <Modal
       open={open}
       title={title}
       busy={busy}
       initialFocus={initialFocus}
-      closable={false}
+      titlebarPlatform={chrome}
       onCancel={onCancel}
       footer={footer}
       className={className ? `desk-bookmark-modal ${className}` : 'desk-bookmark-modal'}
     >
-      <WindowTitlebar className="desk-bookmark-modal-titlebar" title={title} controls={['close']} onClose={onCancel} />
       <div className="desk-bookmark-modal-body">{children}</div>
     </Modal>
   );

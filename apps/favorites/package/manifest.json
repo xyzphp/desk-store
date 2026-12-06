@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "favorites",
   "name": "收藏夹",
-  "version": "1.0.1",
+  "version": "1.0.4",
   "description": "导入浏览器书签、整理分组与图标，并在桌面导航模式中快速打开常用网站。",
   "entry": "index.html",
   "icon": "icon.svg",

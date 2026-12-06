@@ -17,13 +17,14 @@ try {
 
 await rm(distDir, { recursive: true, force: true });
 
-// 原组件中视口级弹窗（编辑、导入、网页预览）在窗口与桌面模式页中改由顶层浮层打开：
-// 构建时把这三个导入重定向到 overlay/proxies，原组件源码保持逐字节不变；浮层页仍使用原组件。
+// 窗口中的视口级弹窗改由宿主顶层浮层打开。桌面导航直接显示编辑表单，网页预览仍走宿主浮层。
 const overlayProxies = {
   name: 'overlay-proxies',
   setup(build) {
     build.onResolve({ filter: /^\.\/Bookmark(Editor|Import|Embed)$/ }, (args) => {
-      if (!['Bookmarks.tsx', 'BookmarkNavigation.tsx'].includes(basename(args.importer))) return undefined;
+      const importer = basename(args.importer);
+      if (importer !== 'Bookmarks.tsx' && !(importer === 'BookmarkNavigation.tsx' && args.path === './BookmarkEmbed'))
+        return undefined;
       return { path: join(root, 'src/overlay/proxies', `${args.path.slice(2)}.tsx`) };
     });
   },

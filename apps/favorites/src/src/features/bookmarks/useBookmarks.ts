@@ -26,14 +26,14 @@ import {
 const emptyView: BookmarkView = { folder: 0, query: '', scroll: 0, edit: null };
 const emptyNodes: BookmarkNode[] = [];
 
-export function useBookmarks() {
+export function useBookmarks(overlay?: { draft: BookmarkEdit; onSaved(): void }) {
   const host = useHost();
   const library = useBookmarkLibrary();
   const task = useBookmarkTask();
   const { refresh } = library;
   const dialogs = useDialogs(library.active);
   const launch = useAppLaunch();
-  const [view, setView] = useState(emptyView);
+  const [view, setView] = useState(() => (overlay ? { ...emptyView, edit: overlay.draft } : emptyView));
   const [transfer, setTransfer] = useState<{ file: File; preview: BookmarkPreview; root: number }>();
   const [message, setMessage] = useState('');
   const scroll = useRef<HTMLDivElement>(null);
@@ -69,8 +69,9 @@ export function useBookmarks() {
     scrollPending.current = null;
   }, [library.data, view]);
   const changed = useWorkspaceState('bookmarks', {
-    capture: () => (library.active ? { ...view, scroll: scroll.current?.scrollTop ?? view.scroll } : undefined),
+    capture: () => (!overlay && library.active ? { ...view, scroll: scroll.current?.scrollTop ?? view.scroll } : undefined),
     restore: async (value) => {
+      if (overlay) return;
       const version = editVersion.current;
       const data = await refresh();
       if (touched.current || editVersion.current !== version) return;
@@ -104,12 +105,12 @@ export function useBookmarks() {
     edit({ edit: createBookmarkEdit(kind, parent, node) });
   }
   useEffect(() => {
-    if (launch.params.create !== 'link' || !library.active) return;
+    if (overlay || launch.params.create !== 'link' || !library.active) return;
     if (launch.restored && touched.current) return;
     touched.current = !launch.restored;
     editVersion.current++;
     setView((previous) => ({ ...previous, edit: createBookmarkEdit('link', previous.folder) }));
-  }, [launch, library.active]);
+  }, [launch, library.active, overlay]);
 
   async function mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, committed?: () => void) {
     return task.run(async (signal, current) => {
@@ -122,7 +123,7 @@ export function useBookmarks() {
   }
   function saveEdit() {
     const draft = latest.current.edit;
-    if (!draft) return;
+    if (!draft || !library.data || !library.available()) return;
     void task.run(async (signal, current) => {
       const body = bookmarkEditBody(draft, nodes);
       // The original create endpoint accepts root/manual parents. Imported destinations use its move endpoint.
@@ -150,6 +151,10 @@ export function useBookmarks() {
         });
         if (!current()) return;
         if (moved.node) library.acceptNode(moved.node);
+      }
+      if (overlay) {
+        overlay.onSaved();
+        return;
       }
       edit({ edit: null });
       await refresh();

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Button,
   Checkbox,
@@ -134,14 +135,14 @@ export function BookmarkNavigation({
   const navigationError =
     task.error || (library.error instanceof Error ? library.error.message : library.error ? String(library.error) : '');
   useEffect(() => {
-    if (hidden || !library.active || !navigationError) {
+    if (hidden || view.edit || !library.active || !navigationError) {
       lastDialogError.current = '';
       return;
     }
     if (lastDialogError.current === navigationError) return;
     lastDialogError.current = navigationError;
     void dialogs.alert({ title: common.failed, message: navigationError }).catch(() => undefined);
-  }, [common.failed, dialogs, hidden, library.active, navigationError]);
+  }, [common.failed, dialogs, hidden, library.active, navigationError, view.edit]);
   const changed = useWorkspaceState('bookmark-navigation', {
     capture: () =>
       library.active && library.data?.desktopEnabled
@@ -219,6 +220,7 @@ export function BookmarkNavigation({
   function openEditor(kind: BookmarkKind, node?: BookmarkNode, parent = selectedFolder) {
     if (task.busy) return;
     const validParent = kind === 'folder' && index.byId.get(parent)?.origin !== 'manual' ? 0 : parent;
+    task.clearError();
     setMenu(null);
     edit({ edit: createBookmarkEdit(kind, validParent, node) });
   }
@@ -228,7 +230,9 @@ export function BookmarkNavigation({
   }
 
   function closeEditor() {
-    if (!task.busy) edit({ edit: null });
+    if (task.busy) return;
+    task.clearError();
+    edit({ edit: null });
   }
 
   function openLink(node: BookmarkNode) {
@@ -941,7 +945,13 @@ export function BookmarkNavigation({
     : [];
   const menuPosition = menuNode ? menuSiblings.findIndex((node) => node.id === menuNode.id) : -1;
   const contextMenu = menu && (
-    <ContextMenu x={menu.x} y={menu.y} aria-label={t.navigation.operationsAria} onClose={() => setMenu(null)}>
+    <ContextMenu
+      x={menu.x}
+      y={menu.y}
+      aria-label={t.navigation.operationsAria}
+      style={{ pointerEvents: 'auto' }}
+      onClose={() => setMenu(null)}
+    >
       {menu.kind === 'folder' ? (
         menu.id === 0 ? (
           <>
@@ -1214,17 +1224,19 @@ export function BookmarkNavigation({
       </section>
       {favoritePopover}
       {contextMenu}
-      <BookmarkEditor
-        draft={view.edit}
-        nodes={nodes}
-        busy={task.busy}
-        error={task.error}
-        showError={false}
-        task={task}
-        onChange={patchEditor}
-        onSave={saveEditor}
-        onClose={closeEditor}
-      />
+      {createPortal(
+        <BookmarkEditor
+          draft={hidden ? null : view.edit}
+          nodes={nodes}
+          busy={task.busy}
+          error={task.error}
+          task={task}
+          onChange={patchEditor}
+          onSave={saveEditor}
+          onClose={closeEditor}
+        />,
+        document.body,
+      )}
       {embedded && <BookmarkEmbed node={embedded} onClose={() => setEmbedded(undefined)} />}
     </section>
   );

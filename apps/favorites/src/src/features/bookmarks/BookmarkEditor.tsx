@@ -39,6 +39,7 @@ export function BookmarkEditor({
   draft,
   nodes,
   busy,
+  canSave = true,
   error,
   showError = true,
   task,
@@ -49,6 +50,7 @@ export function BookmarkEditor({
   draft: BookmarkEdit | null;
   nodes: readonly BookmarkNode[];
   busy: boolean;
+  canSave?: boolean;
   error: string;
   showError?: boolean;
   task: ReturnType<typeof useBookmarkTask>;
@@ -120,7 +122,7 @@ export function BookmarkEditor({
           <Button disabled={busy} onClick={onClose}>
             {common.cancel}
           </Button>
-          <Button variant="primary" disabled={busy} onClick={onSave}>
+          <Button variant="primary" disabled={busy || !canSave} onClick={onSave}>
             {common.save}
           </Button>
         </>
