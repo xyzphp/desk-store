@@ -13,7 +13,7 @@ on:
         type: string
         default: apps
       config:
-        description: 单应用来源配置文件路径（须含 "scope": "app"）
+        description: '单应用来源配置文件路径（须含 "scope": "app"）'
         type: string
         default: store.config.json
       environment:
@@ -26,7 +26,7 @@ on:
         default: main
     secrets:
       DESK_STORE_SIGNING_KEY:
-        description: Ed25519 签名私钥（base64 32 字节种子）；存放在受保护环境时，调用方使用 secrets: inherit 即可自动传给 sign 作业
+        description: 'Ed25519 签名私钥（base64 32 字节种子）；存放在受保护环境时，调用方使用 secrets: inherit 即可自动传给 sign 作业'
         required: false
 
 permissions:

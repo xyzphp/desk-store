@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "authenticator",
   "name": "动态口令",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "添加网站验证密钥或二维码，自动生成登录验证码，支持复制和桌面卡片。",
   "entry": "index.html",
   "icon": "icon.png",

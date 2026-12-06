@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.1.1
+
+- 使用更新后的 AppKit SDK 重新构建 Wasm 后端。
+
 ## 1.1.0
 
 - 支持 MySQL 与 PostgreSQL：管理员可以把文章数据放到服务器数据库，或在应用存储中迁移过去；`migrations-mysql/`、`migrations-postgres/` 提供与 SQLite 编号一致的迁移。

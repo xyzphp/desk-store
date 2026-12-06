@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "articles",
   "name": "文章管理",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "文章写作与公开阅读：支持三级分类与标签、封面裁剪、Markdown 可视化编辑、AI 辅助、站点配置与每日一言。",
   "entry": "index.html",
   "icon": "icon.svg",

@@ -65,6 +65,7 @@ pnpm start                    # 构建签名本地数据并启动 http://localho
 | `precompiled ... not allowed` | 将构建产物（如 `app.wasm`）直接提交进了 `package/`，应改由 `build.json` 构建 |
 | `imports undeclared host capability` | Wasm 后端调用了清单未声明的能力，补全声明或删除多余 SDK 调用 |
 | `migration ... modified` / `gap` | 修改了历史迁移文件或编号断层，只能追加新编号文件 |
+| `版本 ... 已发布，但安装包内容已改变` | 在与发布作业一致的工具链及 LF 源码检出中，使用 `appcheck build -previous <已发布的 api/v1 地址>` 核对。共享 SDK 更新也会改变引用它的 Wasm 安装包。为哈希变化的应用更新清单版本和变更日志，保留历史安装包 |
 | `skill ... references unknown tool` | `SKILL.md` 头部 `tools` 引用了未在 `mcp.tools` 定义的工具 |
 | `format must be 2` | 使用了格式 2 字段但 `format` 仍写为 `1` |
 | `单应用来源必须恰好包含 1 个应用` | `store.config.json` 设置了 `"scope": "app"` 但 `apps/` 下不是恰好 1 个应用 |
