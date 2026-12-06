@@ -400,6 +400,7 @@ func indexEntry(detail appspec.AppDetail, now string) appspec.IndexEntry {
 		Icon: detail.Icon, LatestVersion: detail.LatestVersion, Pricing: detail.Pricing,
 		Capabilities: []string{}, Withdrawn: detail.Withdrawn, UpdatedAt: now,
 		ExternalSource: detail.ExternalSource,
+		Authors:        detail.Authors,
 	}
 	for _, version := range detail.Versions {
 		if version.Version == detail.LatestVersion {

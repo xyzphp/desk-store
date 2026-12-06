@@ -66,7 +66,7 @@
 
 桌面窗口初始上下文的 `theme.windowPlatform` 和后续 `theme` 事件提供当前标题栏风格（`windows` 或 `macos`）。应用使用托管组件库时，可将其传给 `Modal.titlebarPlatform`，对话框随宿主外观设置更新。
 
-`theme.appearance` 是桌面外观快照：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为当前桌面卡片风格（`frosted` / `solid` 等组件库值），`chrome` 为任务栏风格，`skin` 是当前皮肤写在根元素上的设计令牌（只含组件库白名单变量，≤ 16 KB）。页面把这些值写到自己的根元素，即可与桌面卡片、菜单栏保持同一套配色、圆角与玻璃效果。
+`theme.appearance` 是桌面外观快照：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为当前玻璃材质（`frosted` / `liquid` / `clear`），`chrome` 为任务栏风格，`skin` 是皮肤白名单与系统壁纸蒙版令牌（总计 ≤ 16 KB）。页面在初始化与每次 `theme` 事件时把这些值写到自己的根元素，并清理已移除的变量，即可与桌面卡片、菜单栏保持同一套配色、圆角与玻璃效果。壁纸镜像直接使用系统下发的 `--ds-wallpaper-scrim-color`、`--ds-wallpaper-scrim` 与 `--ds-wallpaper-contrast-scrim`，强度由用户在系统外观中设置，应用无需为数值变化重新发版。
 
 **顶层浮层**：`openOverlay` 打开的页面铺满浏览器视口、背景透明，位于菜单栏、任务栏与全部窗口之上；目标系统不绘制遮罩，页面里组件库 `Modal` 的遮罩层本身铺满视口，效果与系统对话框一致。浮层页 `init.surface` 为 `overlay`，`init.params` 为传入的 `params`；页面根背景须保持透明。每个发起页面同时最多一个浮层；会话变化、锁屏或发起页面关闭时浮层随之关闭（不回传结果）。
 

@@ -1,12 +1,5 @@
-import { AppCard, Tag } from '@xyzos/desk-ui';
-import {
-  appType,
-  appTypeLabels,
-  categoryLabels,
-  pricingLabels,
-  resolveAsset,
-  type IndexEntry,
-} from '../api';
+import { AppCard, Tag, useLocale } from '@xyzos/desk-ui';
+import { appType, appTypeLabels, categoryLabels, pricingLabels, resolveAsset, type IndexEntry } from '../api';
 import { href } from '../router';
 
 /** 商店索引条目对应的应用卡片：支持卡片视图与紧凑列表视图，整卡点击直达独立详情页。 */
@@ -20,6 +13,8 @@ export function StoreAppCard({
   layout?: 'grid' | 'list';
 }) {
   const type = appType(app.components);
+  const locale = useLocale();
+  const downloads = app.externalSource?.downloads;
   return (
     <AppCard
       className={layout === 'list' ? 'store-app-card store-app-card--list' : 'store-app-card'}
@@ -29,7 +24,15 @@ export function StoreAppCard({
       icon={{ image: resolveAsset(app.icon), transparent: true }}
       href={href({ name: 'app', slug: app.slug })}
       headingLevel={headingLevel}
-      meta={layout === 'list' ? `v${app.latestVersion}` : undefined}
+      meta={
+        [
+          layout === 'list' && `v${app.latestVersion}`,
+          app.authors?.map((author) => author.name).join('、'),
+          downloads && `源包下载 ${new Intl.NumberFormat(locale).format(downloads.count)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined
+      }
       tags={
         <>
           <Tag shape="pill" color="blue">

@@ -18,6 +18,7 @@ An open-source app store for browser desktops. Apps are submitted as source code
 - **权限透明**：PR 检查与详情页都会列出应用访问的外部服务与系统接口，更新时列出权限变化。
 - **静态、可自建**：没有服务器和数据库。Fork 仓库、配置签名密钥即可搭建团队自己的商店。
 - **外部仓库登记**：作者在自己的仓库维护源码与签名来源，向商店提交登记 PR，构建时校验并收录安装包。
+- **发布信息**：展示作者、外部仓库和源包下载快照，统计范围见[静态数据格式](docs/self-host/02-data-format.md)。
 
 「雨窗」让雨珠贴着玻璃滑落，提供三组昼夜场景、自定义亮暗背景、水滴开关与三档密度。制作同类应用可参照[壁纸清单](docs/develop/03-manifest.md#动态壁纸)与[应用源码](apps/rain-window/README.md)。
 
@@ -79,7 +80,7 @@ pnpm start     # 生成并用本地联调密钥签名商店数据，再启动网
 
 ## 在系统中使用
 
-管理员在「应用管理 → 管理 → 商店源」中添加商店地址或 GitHub 单应用仓库地址，并核对签名公钥指纹；之后即可搜索、安装和更新应用。见[在系统中安装应用](docs/site/02-install-in-xyzos.md)与[在自己的仓库发布](docs/develop/09-publish-own-repo.md)。对接的数据格式见[静态数据格式](docs/self-host/02-data-format.md)。
+管理员在「应用管理 → 商店源」中添加商店地址或 GitHub 单应用仓库地址，并核对签名公钥指纹；之后即可搜索、安装和更新应用。见[在系统中安装应用](docs/site/02-install-in-xyzos.md)与[在自己的仓库发布](docs/develop/09-publish-own-repo.md)。对接的数据格式见[静态数据格式](docs/self-host/02-data-format.md)。
 
 独立发布教程包含通用 Pages 流程，以及 GPT 监控专用的 Release 自动发布、来源迁移和失败排查。网站中的入口为「文档 → 应用开发 → 在自己的仓库发布」。
 

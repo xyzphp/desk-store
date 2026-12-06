@@ -15,6 +15,7 @@ export interface ExternalSource {
   storeId: string;
   dataURL: string;
   keys: PublicKey[];
+  downloads?: { count: number; source: 'github-release-assets'; updatedAt: string };
 }
 
 export interface StoreInfo {
@@ -38,6 +39,7 @@ export interface StoreInfo {
 export type Component = "ui" | "backend" | "mcp" | "skills";
 
 export interface IndexEntry {
+  authors?: { name: string; url?: string }[];
   slug: string;
   name: string;
   summary: string;

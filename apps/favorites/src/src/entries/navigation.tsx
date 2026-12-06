@@ -30,6 +30,7 @@ function NavigationSurface() {
       dockAlign={appearance.dockAlign}
       cardStyle={appearance.cardStyle as never}
       wallpaper={wallpaper?.name}
+      wallpaperContrast="enhanced"
       wallpaperUrl={wallpaper?.imageUrl}
       wallpaperMedia={wallpaper?.media}
       wallpaperMotion={wallpaper?.motion ?? false}

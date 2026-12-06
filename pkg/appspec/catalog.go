@@ -147,14 +147,23 @@ type IndexEntry struct {
 	Components     []string        `json:"components,omitempty"`
 	Requires       *Requirements   `json:"requires,omitempty"`
 	ExternalSource *ExternalSource `json:"externalSource,omitempty"`
+	Authors        []Author        `json:"authors,omitempty"`
 }
 
 // ExternalSource records the publisher of a package verified and distributed by this store.
 type ExternalSource struct {
-	Repository string      `json:"repository"`
-	StoreID    string      `json:"storeId"`
-	DataURL    string      `json:"dataURL"`
-	Keys       []PublicKey `json:"keys"`
+	Repository string         `json:"repository"`
+	StoreID    string         `json:"storeId"`
+	DataURL    string         `json:"dataURL"`
+	Keys       []PublicKey    `json:"keys"`
+	Downloads  *DownloadStats `json:"downloads,omitempty"`
+}
+
+// DownloadStats is a build-time snapshot of publisher Release package downloads.
+type DownloadStats struct {
+	Count     int64  `json:"count"`
+	Source    string `json:"source"`
+	UpdatedAt string `json:"updatedAt"`
 }
 
 // AppDetail 是 api/v1/apps/{slug}.json。

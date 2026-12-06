@@ -56,13 +56,7 @@
     min-height: 0;
     overflow: auto;
     padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--bg-panel) 22%, transparent);
     border-radius: calc(16px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--bg-glass) 82%, var(--accent) 18%);
-    box-shadow:
-      0 8px 30px rgb(0 0 0 / calc(0.18 * var(--ds-shadow-strength))),
-      inset 0 1px color-mix(in srgb, var(--bg-panel) 25%, transparent);
-    backdrop-filter: blur(30px) saturate(160%);
     overscroll-behavior: contain;
   }
 
@@ -108,6 +102,7 @@
     border-color: var(--border);
     background: var(--bg-glass-strong);
     color: var(--accent);
+    text-shadow: none;
   }
 
   .desk-navigation-tree-folder.is-drop-before {
@@ -184,7 +179,7 @@
 
   .desk-navigation-tree-entry.is-selected {
     border-radius: calc(9px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--accent) 24%, var(--bg-glass-strong));
+    background: color-mix(in srgb, var(--accent) 24%, var(--ds-glass-chip-bg));
   }
 
   .desk-navigation-tree-select > span {
@@ -244,11 +239,7 @@
     gap: 7px;
     margin-bottom: 12px;
     padding: 8px 10px 10px;
-    border: 1px solid color-mix(in srgb, var(--accent) 19%, var(--border));
     border-radius: calc(13px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--bg-glass-strong) 67%, var(--accent) 6%);
-    box-shadow: 0 3px 12px rgb(0 0 0 / calc(0.055 * var(--ds-shadow-strength)));
-    backdrop-filter: blur(18px);
   }
 
   .desk-navigation-favorites-heading {
@@ -282,19 +273,14 @@
     border-color: var(--border);
     background: color-mix(in srgb, var(--bg-panel) 78%, transparent);
     color: var(--accent);
+    text-shadow: none;
   }
 
   .desk-navigation-group {
     min-width: 0;
     margin-bottom: 14px;
     padding: 12px;
-    border: 1px solid var(--border);
     border-radius: calc(14px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--bg-glass-strong) 54%, transparent);
-    box-shadow:
-      0 5px 18px rgb(0 0 0 / calc(0.08 * var(--ds-shadow-strength))),
-      inset 0 1px color-mix(in srgb, var(--bg-panel) 16%, transparent);
-    backdrop-filter: blur(22px) saturate(145%);
   }
 
   .desk-navigation-groups {
@@ -308,11 +294,7 @@
   .desk-navigation-group.is-nested {
     margin: 0;
     padding: 11px 12px;
-    border-color: color-mix(in srgb, var(--border) 85%, transparent);
     border-radius: calc(11px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--bg-glass-strong) 68%, var(--bg-panel) 32%);
-    box-shadow: 0 2px 9px rgb(0 0 0 / calc(0.04 * var(--ds-shadow-strength)));
-    backdrop-filter: none;
   }
 
   .desk-navigation-group-heading {
@@ -373,6 +355,7 @@
     border-color: var(--border);
     background: var(--bg-glass-strong);
     color: var(--accent);
+    text-shadow: none;
   }
 
   .desk-navigation-links,
@@ -404,6 +387,7 @@
     border-radius: calc(10px * var(--ds-radius-scale));
     background: color-mix(in srgb, var(--bg-win) 82%, var(--accent) 18%);
     color: var(--accent);
+    text-shadow: none;
     content: '松开，移动到此分组';
     font-size: 13px;
     font-weight: 700;
@@ -467,7 +451,7 @@
     padding: 9px 14px;
     border: 1px dashed color-mix(in srgb, var(--accent) 42%, var(--border));
     border-radius: calc(10px * var(--ds-radius-scale));
-    background: color-mix(in srgb, var(--bg-glass-strong) 46%, transparent);
+    background: var(--ds-glass-chip-bg);
     color: var(--text-2);
     font-size: 13px;
     font-weight: 650;
@@ -475,8 +459,9 @@
 
   .desk-navigation-add-link:hover:not(:disabled) {
     border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 9%, var(--bg-glass-strong));
+    background: color-mix(in srgb, var(--accent) 9%, var(--ds-glass-chip-bg));
     color: var(--accent);
+    text-shadow: none;
   }
 
   .desk-navigation-link {
@@ -490,10 +475,9 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--ds-glass-chip-border);
     border-radius: calc(12px * var(--ds-radius-scale));
-    background: var(--bg-glass-strong);
-    box-shadow: 0 3px 12px rgb(0 0 0 / calc(0.065 * var(--ds-shadow-strength)));
+    background: var(--ds-glass-chip-bg);
     transition:
       border-color 0.15s ease,
       box-shadow 0.15s ease,
@@ -601,6 +585,7 @@
 
   .desk-navigation-link-actions > .ds-button--icon[aria-pressed='true'] {
     color: var(--accent);
+    text-shadow: none;
   }
 
   .desk-navigation-link.has-pinned .desk-navigation-link-actions {
@@ -628,11 +613,9 @@
     justify-content: center;
     gap: 8px;
     padding: 30px 10px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--ds-glass-chip-border);
     border-radius: calc(10px * var(--ds-radius-scale));
-    background: var(--bg-glass-strong);
-    box-shadow: 0 3px 12px rgb(0 0 0 / calc(0.065 * var(--ds-shadow-strength)));
-    backdrop-filter: blur(18px);
+    background: var(--ds-glass-chip-bg);
     text-align: center;
     transition:
       transform 0.15s ease,
@@ -789,170 +772,4 @@
     }
   }
 
-  /* 玻璃材质使用公共壳层令牌，嵌套子分组避免叠加模糊。 */
-  :where(.ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']))
-    :where(.desk-navigation-search-input, .desk-navigation-tree, .desk-navigation-favorites, .desk-navigation-group) {
-    --text: var(--ds-shell-glass-text);
-    --text-2: var(--ds-shell-glass-text-2);
-    color: var(--text);
-    text-shadow: var(--ds-shell-glass-text-shadow, none);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-search-input {
-    position: relative;
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-bg);
-    box-shadow: var(--ds-shell-glass-shadow-sm);
-    backdrop-filter: var(--ds-shell-glass-backdrop-soft);
-    -webkit-backdrop-filter: var(--ds-shell-glass-backdrop-soft);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-search-input:focus-within {
-    border-color: var(--ds-input-border-focus);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-tree {
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-bg);
-    box-shadow: var(--ds-shell-glass-shadow);
-    backdrop-filter: var(--ds-shell-glass-backdrop);
-    -webkit-backdrop-filter: var(--ds-shell-glass-backdrop);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-tree-entry.is-selected {
-    background: color-mix(in srgb, var(--accent) 22%, var(--ds-shell-glass-chip-bg));
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-shell-glass-border) 75%, transparent);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-favorites {
-    position: relative;
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-bg);
-    box-shadow: var(--ds-shell-glass-shadow-sm);
-    backdrop-filter: var(--ds-shell-glass-backdrop-soft);
-    -webkit-backdrop-filter: var(--ds-shell-glass-backdrop-soft);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-group {
-    position: relative;
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-bg);
-    backdrop-filter: var(--ds-shell-glass-backdrop);
-    -webkit-backdrop-filter: var(--ds-shell-glass-backdrop);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    :is(.desk-navigation-search-input, .desk-navigation-favorites, .desk-navigation-group:not(.is-nested))::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--ds-shell-glass-rim);
-    background-size: 220% 220%;
-    background-position: 0% 0%;
-    transition: background-position 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-    -webkit-mask:
-      var(--ds-liquid-glass-rim-mask) content-box,
-      var(--ds-liquid-glass-rim-mask);
-    -webkit-mask-composite: xor;
-    mask:
-      var(--ds-liquid-glass-rim-mask) content-box,
-      var(--ds-liquid-glass-rim-mask);
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    :is(.desk-navigation-search-input, .desk-navigation-favorites, .desk-navigation-group:not(.is-nested)):where(
-      :hover,
-      :focus-within
-    )::before {
-    background-position: 100% 100%;
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    .desk-navigation-group:not(.is-drop-before):not(.is-drop-after) {
-    box-shadow: var(--ds-shell-glass-shadow);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-group.is-nested {
-    border-color: color-mix(in srgb, var(--ds-shell-glass-border) 78%, transparent);
-    background: var(--ds-shell-glass-bg-soft);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    .desk-navigation-group.is-nested:not(.is-drop-before):not(.is-drop-after) {
-    box-shadow: var(--ds-shell-glass-shadow-sm);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-add-link {
-    background: var(--ds-shell-glass-bg-soft);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-add-link:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, var(--ds-shell-glass-chip-bg));
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear']) .desk-navigation-link:not(.is-icon-mode) {
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-card);
-    box-shadow: var(--ds-shell-glass-shadow-sm);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    .desk-navigation-link:not(.is-icon-mode):where(:hover, :focus-within) {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--ds-shell-glass-border-hover));
-    box-shadow: var(--ds-shell-glass-shadow);
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    .desk-navigation-link.is-icon-mode
-    .desk-navigation-link-anchor {
-    border-color: var(--ds-shell-glass-border);
-    background: var(--ds-shell-glass-card);
-    box-shadow: var(--ds-shell-glass-shadow-sm);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-    .desk-navigation-link.is-icon-mode
-    .desk-navigation-link-anchor:where(:hover, :focus-visible) {
-    border-color: color-mix(in srgb, var(--accent) 60%, var(--ds-shell-glass-border-hover));
-    box-shadow: var(--ds-shell-glass-shadow);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-      :is(.desk-navigation-search-input, .desk-navigation-favorites, .desk-navigation-group:not(.is-nested))::before {
-      transition: none;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-      :is(
-        .desk-navigation-search-input,
-        .desk-navigation-tree,
-        .desk-navigation-favorites,
-        .desk-navigation-group,
-        .desk-navigation-link:not(.is-icon-mode),
-        .desk-navigation-link.is-icon-mode .desk-navigation-link-anchor
-      ) {
-      border-color: CanvasText;
-      background: Canvas;
-      box-shadow: none;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
-    .ds-desktop:is([data-card-style='liquid'], [data-card-style='clear'])
-      :is(.desk-navigation-search-input, .desk-navigation-favorites, .desk-navigation-group:not(.is-nested))::before {
-      content: none;
-    }
-  }
 }

@@ -30,7 +30,7 @@
 
 `permissions` 只供界面显示判断；目标系统对页面、接口与能力按同一授权独立检查。
 
-`appearance` 让页面与桌面使用同一套组件库外观：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为 `frosted` / `liquid` / `clear`（玻璃材质），`chrome` 为 `macos` / `windows`，`dockAlign` 为 `center` / `left`，`skin` 是当前皮肤输出的 CSS 自定义属性（目标系统按白名单过滤，只含 `--` 开头的设计令牌，值不含 `url(`、`expression` 与控制字符，合计 ≤ 16 KB）。减少透明度、增加对比度、强制颜色与减少动效是浏览器媒体查询，在沙箱页面中自动生效。
+`appearance` 让页面与桌面使用同一套组件库外观：`{ theme, accent, cardStyle, chrome, dockAlign, skin }`。`cardStyle` 为 `frosted` / `liquid` / `clear`（玻璃材质），`chrome` 为 `macos` / `windows`，`dockAlign` 为 `center` / `left`，`skin` 是当前皮肤与系统外观输出的 CSS 自定义属性（目标系统按白名单过滤，只含 `--` 开头的设计令牌，值不含 `url(`、`expression` 与控制字符，合计 ≤ 16 KB）。系统壁纸蒙版使用 `--ds-wallpaper-scrim-color`、`--ds-wallpaper-scrim` 与 `--ds-wallpaper-contrast-scrim`。页面在初始化和每次 `theme` 事件时写入这些变量，并清理快照中已移除的变量，即可实时跟随宿主强度；采用相同令牌的旧组件库可直接使用下发值。蒙版默认浅色 10%、暗色透明，范围由宿主校验为 0–100%。减少透明度、增加对比度、强制颜色与减少动效是浏览器媒体查询，在沙箱页面中自动生效。
 
 ### 方法
 

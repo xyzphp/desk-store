@@ -510,6 +510,7 @@ export function BookmarkNavigation({
         </a>
         <span className="desk-navigation-link-actions">
           <IconButton
+            variant="quiet"
             icon="pin"
             label={node.desktopPinned ? t.navigation.pinOffWith(node.title) : t.navigation.pinOnWith(node.title)}
             aria-pressed={node.desktopPinned}
@@ -551,6 +552,7 @@ export function BookmarkNavigation({
           folder && !needle ? (
             <Button
               className="desk-navigation-add-link"
+              variant="quiet"
               icon="plus"
               disabled={task.busy}
               onClick={() => openEditor('link', undefined, parentId)}
@@ -580,8 +582,8 @@ export function BookmarkNavigation({
         data-navigation-group-entry={folder?.kind === 'folder' ? folder.id : undefined}
         data-navigation-folder-parent={folder?.kind === 'folder' ? folder.parentId : undefined}
         className={[
-          'desk-navigation-group',
-          depth > 0 && !!folder?.parentId && 'is-nested',
+          'desk-navigation-group ds-glass-surface',
+          depth > 0 && !!folder?.parentId && 'is-nested ds-glass-surface--inset',
           dropHint?.kind === 'folder' && dropHint.id === folder?.id && `is-drop-${dropHint.position}`,
         ]
           .filter(Boolean)
@@ -597,6 +599,7 @@ export function BookmarkNavigation({
           </h2>
           {folder?.kind === 'folder' && (
             <IconButton
+              variant="quiet"
               icon="ellipsis"
               label={t.navigation.groupActions(folder.title)}
               aria-haspopup="menu"
@@ -667,6 +670,7 @@ export function BookmarkNavigation({
                 <span>{folder.title}</span>
               </button>
               <IconButton
+                variant="quiet"
                 className="desk-navigation-tree-menu"
                 icon="ellipsis"
                 label={t.navigation.groupActions(folder.title)}
@@ -1092,7 +1096,7 @@ export function BookmarkNavigation({
       }}
     >
       <SearchField
-        className="desk-navigation-search-input"
+        className="desk-navigation-search-input ds-glass-surface"
         label={t.searchLabel}
         variant="pill"
         placeholder={t.navigation.searchPlaceholder}
@@ -1120,7 +1124,7 @@ export function BookmarkNavigation({
       <header className="desk-navigation-header">{search}</header>
       <aside className="desk-navigation-sidebar">
         <nav
-          className="desk-navigation-tree ds-scrollable ds-scrollable-hidden"
+          className="desk-navigation-tree ds-glass-surface ds-scrollable ds-scrollable-hidden"
           aria-label={t.navigation.treeAria}
           tabIndex={0}
         >
@@ -1137,6 +1141,7 @@ export function BookmarkNavigation({
               <span>{t.allFavorites}</span>
             </button>
             <IconButton
+              variant="quiet"
               className="desk-navigation-tree-menu"
               icon="ellipsis"
               label={t.navigation.treeRootActions}
@@ -1158,10 +1163,11 @@ export function BookmarkNavigation({
           onScroll={() => changed()}
         >
           {favoritesList.length > 0 && (
-            <section className="desk-navigation-favorites" aria-label={t.navigation.favorites}>
+            <section className="desk-navigation-favorites ds-glass-surface" aria-label={t.navigation.favorites}>
               <header className="desk-navigation-favorites-heading">
                 <strong>{t.navigation.favorites}</strong>
                 <IconButton
+                  variant="quiet"
                   className="desk-navigation-favorites-settings"
                   ref={settings}
                   icon="ellipsis"

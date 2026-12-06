@@ -783,23 +783,9 @@
   font-weight: 650;
 }
 
-.store-detail-page .ds-detail-head {
-  padding: 24px 28px;
-  border: 1px solid var(--store-line);
-  border-radius: 18px;
-  background: var(--store-hero);
-  box-shadow: var(--store-shadow);
-}
-
 .store-install-steps {
   margin: 0;
   padding-left: 20px;
-}
-
-.store-install-guide-link {
-  margin: 12px 0 0;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .store-table-frame {
@@ -1405,10 +1391,6 @@
 
   .store-app-card--list.ds-app-card .ds-app-card-summary {
     -webkit-line-clamp: 2;
-  }
-
-  .store-detail-page .ds-detail-head {
-    padding: 20px;
   }
 
   .store-doc-title {

@@ -25,6 +25,8 @@ my-app-repo/
 
 ## 2. 生成配置与发布工作流
 
+在 `apps/<slug>/store.json` 的 `authors` 中填写作者个人或团队名称，`url` 指向作者主页。GitHub 作者可填写 `{ "name": "alice", "url": "https://github.com/alice" }`，应用源码仓库单独填写在 `repository`。
+
 安装 `appcheck` 后，在仓库根目录执行 `init-app-source`：
 
 ```sh
@@ -61,7 +63,7 @@ appcheck check
 
 ## 5. 在目标系统中添加并安装
 
-管理员在目标系统打开「应用管理 → 管理 → 商店源」，输入仓库地址：
+管理员在目标系统打开「应用管理 → 商店源」，输入仓库地址：
 
 ```text
 https://github.com/alice/weather

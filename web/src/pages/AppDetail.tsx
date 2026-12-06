@@ -3,6 +3,8 @@ import {
   Button,
   CodeBlock,
   DetailLayout,
+  Disclosure,
+  HelpTip,
   ImageGallery,
   Inline,
   MarkdownView,
@@ -11,10 +13,10 @@ import {
   Property,
   PropertySheet,
   Stack,
-  Tabs,
   Tag,
   Text,
   Timeline,
+  useLocale,
   type TabItem,
 } from '@xyzos/desk-ui';
 import {
@@ -86,6 +88,8 @@ function versionItems(app: AppDetail) {
 }
 
 function Facts({ app }: { app: AppDetail }) {
+  const locale = useLocale();
+  const downloads = app.externalSource?.downloads;
   return (
     <PropertySheet density="compact">
       <Property label="标识">
@@ -105,6 +109,29 @@ function Facts({ app }: { app: AppDetail }) {
           </span>
         ))}
       </Property>
+      {app.externalSource && (
+        <Property
+          label={
+            <Inline gap="xs">
+              源包下载量
+              <HelpTip
+                text={[
+                  'GitHub Release 中该应用安装包的累计下载次数，在商店构建时更新。',
+                  downloads &&
+                    `统计时间 ${new Intl.DateTimeFormat(locale, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(downloads.updatedAt))}`,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              />
+            </Inline>
+          }
+        >
+          {downloads ? new Intl.NumberFormat(locale).format(downloads.count) : '暂未统计'}
+        </Property>
+      )}
       <Property label="许可证">{app.license}</Property>
       {app.source && (
         <Property label="源码">
@@ -245,8 +272,11 @@ export function AppDetailPage({ slug }: { slug: string }) {
         <span className="store-detail-nav-current">{app.name}</span>
       </nav>
       <DetailLayout
+        key={app.slug}
         headingLevel={1}
-        media={<AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} transparent size={80} />}
+        media={
+          <AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} transparent size={80} />
+        }
         title={app.name}
         description={app.summary}
         meta={
@@ -257,9 +287,11 @@ export function AppDetailPage({ slug }: { slug: string }) {
             {type !== 'app' && <Tag color="purple">{appTypeLabels[type]}</Tag>}
             <Tag tone={app.pricing === 'free' ? 'success' : 'warning'}>{pricingLabels[app.pricing]}</Tag>
             {app.externalSource && <Tag>外部仓库</Tag>}
-            {app.tags.map((tag) => (
-              <Tag key={tag}>{tag}</Tag>
-            ))}
+            {app.tags
+              .filter((tag) => tag !== (categoryLabels[app.category] ?? app.category))
+              .map((tag) => (
+                <Tag key={tag}>{tag}</Tag>
+              ))}
           </>
         }
         actions={
@@ -274,45 +306,50 @@ export function AppDetailPage({ slug }: { slug: string }) {
             </Button>
           )
         }
+        tabs={{ 'aria-label': '应用详情分区', items: tabs }}
         aside={
           <>
-            <Panel title="安装到系统">
-              <ol className="store-install-steps">
-                <li>在「应用管理 → 管理 → 商店源」添加商店地址：</li>
-              </ol>
-              <CodeBlock
-                code={storeAddress()}
-                label="商店地址"
-                onCopy={(text) => copyText(text, '商店地址已复制')}
-              />
-              <ol className="store-install-steps" start={2}>
-                <li>在「应用商店」中找到「{app.name}」，点击安装。</li>
-                <li>确认权限，按提示填写服务地址与凭据。</li>
-                <li>在账号或角色管理中把应用授权给需要的人。</li>
-              </ol>
-              {externalSource && (
-                <PropertySheet density="compact">
-                  <Property label="分发签名">本商店</Property>
-                  <Property label="独立来源">
-                    <Button
-                      variant="quiet"
-                      icon="copy"
-                      onClick={() => copyText(externalSource.repository, '单应用来源已复制')}
-                    >
-                      复制单应用来源
-                    </Button>
-                  </Property>
-                </PropertySheet>
-              )}
-              <p className="store-install-guide-link">
-                <a href={href({ name: 'docs', section: 'site', page: 'permissions-and-security' })}>
-                  了解权限与安全说明 →
-                </a>
-              </p>
-            </Panel>
-            {latest && <CapabilitySummaryPanel version={latest} />}
             <Panel title="信息">
               <Facts app={app} />
+            </Panel>
+            {latest && <CapabilitySummaryPanel version={latest} />}
+            <Panel title="安装到系统">
+              <Stack gap="md">
+                <CodeBlock code={storeAddress()} label="商店地址" onCopy={(text) => copyText(text, '商店地址已复制')} />
+                {externalSource && (
+                  <PropertySheet density="compact">
+                    <Property label="分发签名">本商店</Property>
+                    <Property label="独立来源">
+                      <Button
+                        variant="quiet"
+                        icon="copy"
+                        onClick={() => copyText(externalSource.repository, '单应用来源已复制')}
+                      >
+                        复制单应用来源
+                      </Button>
+                    </Property>
+                  </PropertySheet>
+                )}
+                <Disclosure title="安装步骤">
+                  <Stack gap="md">
+                    <ol className="store-install-steps">
+                      <li>在「应用管理 → 商店源」添加商店地址。</li>
+                      <li>在「应用商店」中找到「{app.name}」，点击安装。</li>
+                      <li>确认权限，按提示填写服务地址与凭据。</li>
+                      <li>在账号或角色管理中把应用授权给需要的人。</li>
+                    </ol>
+                    <a
+                      href={href({
+                        name: 'docs',
+                        section: 'site',
+                        page: 'permissions-and-security',
+                      })}
+                    >
+                      权限与安全说明
+                    </a>
+                  </Stack>
+                </Disclosure>
+              </Stack>
             </Panel>
           </>
         }
@@ -320,7 +357,8 @@ export function AppDetailPage({ slug }: { slug: string }) {
         {advisories.map((advisory) => (
           <Notice key={advisory.id} tone={advisory.severity === 'low' ? 'info' : 'warning'}>
             <strong>
-              安全通告 {advisory.id}（{severityLabels[advisory.severity]}）：{advisory.title}
+              安全通告 {advisory.id}（{severityLabels[advisory.severity]}）：
+              {advisory.title}
             </strong>
             <br />
             受影响版本 <code>{advisory.versions}</code>
@@ -340,7 +378,6 @@ export function AppDetailPage({ slug }: { slug: string }) {
             </a>
           </Notice>
         )}
-        <Tabs key={app.slug} aria-label="应用详情分区" items={tabs} />
       </DetailLayout>
     </div>
   );

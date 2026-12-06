@@ -21,7 +21,8 @@
 | `components` | `["ui", "backend", "mcp", "skills"]` 的子集，按[应用包格式 2](01-package-v2.md#1-组件模型)判定 |
 | `requires` | `{ "platform": 1 }`，最新版本的要求 |
 | `entitlement` | 可选：最新版本的下载授权要求，`none`（默认，可省略）或 `required`（需商店单独授权）；与用于页面展示的 `pricing` 分离 |
-| `externalSource` | 可选，索引与详情共用 `{ repository, storeId, dataURL, keys }`，用于外部仓库来源追溯，见[数据与校验](../self-host/02-data-format.md) |
+| `authors` | 可选，索引沿用详情中的 `{ name, url? }` 数组，用于列表展示作者 |
+| `externalSource` | 可选，索引与详情共用 `{ repository, storeId, dataURL, keys, downloads? }`，用于外部仓库来源追溯；`downloads` 包含 GitHub 安装包下载计数、统计来源和快照时间，见[数据与校验](../self-host/02-data-format.md) |
 
 详情的每个版本新增：
 

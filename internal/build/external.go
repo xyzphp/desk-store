@@ -111,6 +111,14 @@ func (source ExternalApp) read(reference string, limit int) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	data, err := readExternalURL(ctx, target, limit)
+	if err != nil {
+		return nil, fmt.Errorf("读取外部来源 %s：%w", reference, err)
+	}
+	return data, nil
+}
+
+func readExternalURL(ctx context.Context, target *url.URL, limit int) ([]byte, error) {
 	if err := checkExternalTarget(ctx, target, target.Hostname()); err != nil {
 		return nil, err
 	}
@@ -127,20 +135,24 @@ func (source ExternalApp) read(reference string, limit int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if target.Hostname() == "api.github.com" {
+		request.Header.Set("Accept", "application/vnd.github+json")
+	}
+	request.Header.Set("User-Agent", "desk-store-catalog")
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("读取外部来源失败（%s）", reference)
+		return nil, errors.New("读取外部来源失败")
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("读取外部来源 %s 失败，HTTP %d", reference, response.StatusCode)
+		return nil, fmt.Errorf("读取外部来源失败，HTTP %d", response.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, int64(limit)+1))
 	if err != nil {
 		return nil, err
 	}
 	if len(data) > limit {
-		return nil, fmt.Errorf("外部来源 %s 超过大小限制", reference)
+		return nil, errors.New("外部来源超过大小限制")
 	}
 	return data, nil
 }
@@ -227,9 +239,17 @@ func buildExternalApp(source ExternalApp, prior *appspec.AppDetail, options Opti
 	if err != nil {
 		return detail, nil, err
 	}
+	detail.Authors = source.authors(detail.Authors)
 	if prior != nil && prior.ExternalSource != nil &&
 		(prior.ExternalSource.StoreID != source.StoreID || prior.ExternalSource.Repository != source.Repository) {
 		return detail, nil, errors.New("已收录应用的发布方身份已改变")
+	}
+	detail.ExternalSource = &appspec.ExternalSource{
+		Repository: source.Repository, StoreID: source.StoreID, DataURL: source.DataURL, Keys: source.Keys,
+		Downloads: source.downloads(detail.Versions),
+	}
+	if detail.ExternalSource.Downloads == nil && prior != nil && prior.ExternalSource != nil {
+		detail.ExternalSource.Downloads = prior.ExternalSource.Downloads
 	}
 	// 发布方的撤回标记同步到已收录的历史，不删除历史签名。
 	if prior != nil {
@@ -254,7 +274,6 @@ func buildExternalApp(source ExternalApp, prior *appspec.AppDetail, options Opti
 		detail.Versions = prior.Versions
 		detail.Withdrawn = true
 		detail.Icon, detail.Screenshots = "", []string{}
-		detail.ExternalSource = &appspec.ExternalSource{Repository: source.Repository, StoreID: source.StoreID, DataURL: source.DataURL, Keys: source.Keys}
 		return detail, nil, nil
 	}
 	var published *appspec.Version
@@ -331,9 +350,24 @@ func buildExternalApp(source ExternalApp, prior *appspec.AppDetail, options Opti
 	}
 	detail.Name = pkg.Manifest.Name
 	detail.Source = source.Repository
-	detail.ExternalSource = &appspec.ExternalSource{Repository: source.Repository, StoreID: source.StoreID, DataURL: source.DataURL, Keys: source.Keys}
 	detail.Versions = versions
 	return detail, created, nil
+}
+
+// Older sources used the repository name and URL as an author placeholder.
+func (source ExternalApp) authors(authors []appspec.Author) []appspec.Author {
+	owner, repo, repository, _, err := appspec.ParseGitHubRepository(source.Repository)
+	if err != nil {
+		return authors
+	}
+	result := slices.Clone(authors)
+	for i, author := range result {
+		_, _, authorRepository, _, err := appspec.ParseGitHubRepository(author.URL)
+		if err == nil && strings.EqualFold(authorRepository, repository) && strings.EqualFold(strings.TrimSpace(author.Name), repo) {
+			result[i] = appspec.Author{Name: owner, URL: "https://github.com/" + owner}
+		}
+	}
+	return result
 }
 
 func externalVersions(source ExternalApp, prior *appspec.AppDetail, published appspec.Version, pkg *appspec.Package, options Options) ([]appspec.Version, *NewVersion, error) {
