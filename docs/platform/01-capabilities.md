@@ -27,6 +27,7 @@
 | **声明式扩展点** | `provides.settings`、`provides.open_with`、`provides.builtin_import` | 宿主管理面集成 | [扩展点规范](04-extensions.md) |
 | **AI 工具与技能** | 顶层 `mcp` 与 `skills` 字段 | 宿主 AI 助手 | [MCP 与技能](05-mcp-and-skills.md) |
 | **多端与公开入口** | 顶层 `surfaces` 字段 | 窗口 / 独立页 / 公开页 | [入口与公开页](06-surfaces-and-public.md) |
+| **SSH 终端** | `terminal.ssh` | 指定应用窗口 | [SSH 终端](../../apps/ssh-terminal/README.md) |
 
 > **兼容性自动标记**：清单中声明的每一项都会自动生成 `uses.<能力名>` 或 `provides.<扩展点>` 能力标记；目标系统仅实现其中一部分时，安装前会自动提示缺少的能力。
 

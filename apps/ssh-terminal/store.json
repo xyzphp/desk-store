@@ -1,0 +1,9 @@
+{
+  "summary": "管理私有与共享 SSH 连接，使用网页终端并执行常用命令。",
+  "category": "tools",
+  "tags": ["SSH", "终端", "服务器"],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "repository": "https://github.com/xyzphp/desk-store"
+}

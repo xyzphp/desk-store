@@ -26,6 +26,7 @@
 | `wallpaper` | 仅声明 `wallpaper.mirror` 的 `desktop` 入口：当前壁纸 `{ name, motion, image?, media?, assets?, slideshow? }`：内置壁纸只有 `name`，上传底图为 `image`（Blob），商店壁纸为 `media` 与 `assets`（`{ 资源路径: Blob }`）；`motion` 为 `false` 时页面应停止动画（页面隐藏或用户关闭动态壁纸）；壁纸、主题或轮播变化时重发 |
 | `overlay:closed` | 本页面用 `ui.openOverlay` 打开的浮层关闭，`{ id, result }` |
 | `locale` | 界面语言变化 |
+| `help:open` | 声明 `ui.window-help` 的应用窗口收到此事件后，可在当前页打开使用引导。事件由宿主向目标窗口下发。 |
 | `app:params:{appId}` | 窗口已打开时再次以启动参数打开本应用，`data` 为新的 `params` |
 
 `permissions` 只供界面显示判断；目标系统对页面、接口与能力按同一授权独立检查。
@@ -69,6 +70,9 @@
 | `desktop.prefs` / `get`、`set` | `set` 传可 JSON 序列化的对象（≤ 16 KB） | 本应用按账号保存在**当前浏览器**的偏好（与桌面外观偏好同一存储），换浏览器不会同步；`get` 未设置时返回 `{}` |
 | `workspace.state` / `get`、`save` | `save` 传可 JSON 序列化的状态 | 窗口刷新后恢复的状态，按账号与窗口保存，目标系统可限制大小 |
 | `settings` / `get` | — | 应用设置的当前值（见 3.1），只需声明扩展点 `settings` |
+| `terminal.ssh` / `list`、`save`、`delete`、`open`、`input`、`poll`、`close`、`run` | 连接、会话或命令标识，具体字段由宿主的接口文档给出 | 为 `ssh-terminal` 窗口预留。宿主逐次检查会话、连接权限和目标地址，并校验主机密钥指纹。宿主可额外限制目标网段。其他应用不得声明该能力。 |
+| `terminal.ssh` / `probe`、`trust` | `{id, revision}`，确认时另带 `fingerprint` | 需要清单同时声明 `terminal.host-key`。仅所有者可读取或确认未信任目标的主机密钥。确认时重新读取并匹配后保存，每次正式连接继续校验。 |
+| `terminal.ssh` / `commands` | `{id, revision, before, commands}` | 需要清单同时声明 `terminal.commands`。所有者按连接修订与旧列表更新保存的命令，保留交互会话，返回 `{commands}`。 |
 
 文件读取地址（`files.pick` 与 `open_with`）：页面直接 `fetch(url)` 读取，不带 Cookie、允许跨源；地址绑定当前会话、应用与文件，**一次性**，在 `expiresAt`（毫秒时间戳）前有效，读取时重新检查授权。应用不能列出用户的文件或成员。
 

@@ -1,0 +1,3 @@
+{
+  "ui": { "toolchain": "node@22", "command": "build", "output": "dist" }
+}
