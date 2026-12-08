@@ -85,7 +85,7 @@ var PlatformCapabilities = map[string]bool{
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true,
 	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true,
 	"terminal.ssh": true, "terminal.host-key": true,
-	"ui.window-help": true, "terminal.commands": true,
+	"ui.window-help": true, "terminal.commands": true, "terminal.sharing": true, "terminal.password-commands": true, "terminal.files": true,
 }
 
 // ExtensionPoints 是扩展点名，值表示是否需要后端模块。
@@ -318,7 +318,7 @@ func (m *Manifest) validatePlatform() error {
 		if !PlatformCapabilities[name] {
 			return fmt.Errorf("platform.uses 中的 %q 不是平台接口 v1 的能力", name)
 		}
-		if (name == "terminal.ssh" || name == "terminal.host-key" || name == "terminal.commands") && m.Slug != "ssh-terminal" {
+		if (name == "terminal.ssh" || name == "terminal.host-key" || name == "terminal.commands" || name == "terminal.sharing" || name == "terminal.password-commands" || name == "terminal.files") && m.Slug != "ssh-terminal" {
 			return errors.New("terminal.ssh 仅供 SSH 终端使用")
 		}
 		if seen[name] {

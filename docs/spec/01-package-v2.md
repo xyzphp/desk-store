@@ -144,6 +144,8 @@ package/
 
 平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`desktop.prefs`、`wallpaper.mirror`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。`wallpaper.mirror` 只能在声明了 `surfaces.desktop` 时使用。
 
+SSH 终端专用能力为 `terminal.ssh`、`terminal.host-key`、`terminal.commands`、`terminal.password-commands`、`terminal.sharing`、`terminal.files`，仅 `ssh-terminal` 可声明。`terminal.password-commands` 标记宿主支持加密保存密码常用项并按编号填入会话，须同时声明 `terminal.commands`。`terminal.sharing` 标记宿主支持指定用户连接授权，应用另外声明 `directory.pick` 以复用系统选人窗口。`terminal.files` 标记宿主支持绑定 SSH 会话的 SFTP 文件传输，须同时声明 `terminal.ssh`。字段、权限和兼容规则见[平台接口合同](04-platform-v1.md)。
+
 扩展点：`settings`、`open_with`、`widget`、`lifecycle`、`account_deleted`、`health`、`search`、`notification_action`、`export`。界面页面可用的能力与声明式扩展点见[平台接口 v1](04-platform-v1.md)，其余细节由目标系统的平台接口文档定义；目标系统只支持其中一部分时，商店按第 10 节的能力标记显示“当前系统不支持”。
 
 ## 7. 源码与构建

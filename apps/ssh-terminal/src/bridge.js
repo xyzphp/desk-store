@@ -27,13 +27,13 @@ function receive(event) {
 
 window.addEventListener('message', receive);
 
-export function call(method, args) {
+export function call(method, args, timeoutMs = 28_000) {
   const id = ++sequence;
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
+    const timeout = timeoutMs ? setTimeout(() => {
       pending.delete(id);
       reject(new Error('请求超时 / Request timed out'));
-    }, 28_000);
+    }, timeoutMs) : undefined;
     pending.set(id, (value, error) => {
       clearTimeout(timeout);
       pending.delete(id);
@@ -51,7 +51,7 @@ export function connect(onContext) {
 }
 
 export function platform(capability, action, payload) {
-  return call('platform', { capability, action, payload });
+  return call('platform', { capability, action, payload }, capability === 'directory.pick' ? 0 : 28_000);
 }
 
 export function terminal(action, payload) {

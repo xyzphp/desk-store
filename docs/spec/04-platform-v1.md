@@ -49,7 +49,7 @@
 | --- | --- | --- |
 | `identity` / `me` | — | `{ id, displayName, avatarUrl? }`；不含用户名、邮箱、手机号 |
 | `notify` / `send` | `{ title, body? }` | 以应用名义给**调用者本人**发站内通知；标题 1–100 个字符、正文 ≤ 500 个字符；目标系统可限制频率 |
-| `directory.pick` / `pick` | `{ multiple? }` | 系统选人窗口，返回选中成员 `[{ id, displayName }]`，取消为 `null`；只能选到能使用本应用的成员 |
+| `directory.pick` / `pick` | `{ multiple? }` | 系统选人窗口默认展示第一页，每页 20 人，可翻页或按姓名、账号搜索，跨页保留选择。返回选中成员 `[{ id, displayName }]`，取消为 `null`；只能选到已启用且能使用本应用的成员。分页浏览和搜索由宿主完成，应用只接收确认的选择 |
 | `files.pick` / `pick` | — | 系统文件选择窗口，返回 `{ fileId, name, mediaType, size, url, expiresAt }`，取消为 `null` |
 | `files.reference` / `add`、`remove`、`list` | `add`/`remove`: `{ fileId, refKey? }` | 登记、解除或查询应用对已选管理文件的引用；被引用文件禁止回收或删除，应用卸载时自动释放 |
 | `files.save` / `save` | `{ name, file? \| dataBase64?, refKey? }` | 把新文件保存到**调用者本人**的文件管理根目录（需调用者有文件管理权限，≤ 20 MB；规则同文件管理上传：PNG / JPEG 校验并重新编码、配额、默认存储位置），同名时自动改为 `名称 (2).ext`；SDK 接受 `Blob` / `File` 并自动转成 Base64。返回 `{ fileId, name, mediaType, size, width?, height?, refKey? }`；`refKey` 非空且声明了 `files.reference` 时同时登记引用 |
@@ -73,8 +73,32 @@
 | `terminal.ssh` / `list`、`save`、`delete`、`open`、`input`、`poll`、`close`、`run` | 连接、会话或命令标识，具体字段由宿主的接口文档给出 | 为 `ssh-terminal` 窗口预留。宿主逐次检查会话、连接权限和目标地址，并校验主机密钥指纹。宿主可额外限制目标网段。其他应用不得声明该能力。 |
 | `terminal.ssh` / `probe`、`trust` | `{id, revision}`，确认时另带 `fingerprint` | 需要清单同时声明 `terminal.host-key`。仅所有者可读取或确认未信任目标的主机密钥。确认时重新读取并匹配后保存，每次正式连接继续校验。 |
 | `terminal.ssh` / `commands` | `{id, revision, before, commands}` | 需要清单同时声明 `terminal.commands`。所有者按连接修订与旧列表更新保存的命令，保留交互会话，返回 `{commands}`。 |
+| `terminal.ssh` / `commands`、`input`（密码常用项） | 新建项 `{name, kind: 'password', password}`；已有项另带 `id`，留空密码保留。填入使用 `{sessionId, commandId, commandRevision}` | 同时声明 `terminal.commands` 和 `terminal.password-commands`。密码最多 2048 字节，排除控制字符与换行。仅所有者维护，授权接收方可使用。宿主加密保存，响应只返回名称、`command: ''`、类型、编号、`hasPassword` 和 `passwordRevision`，`before` 使用原响应列表。填入时宿主复核当前会话及连接授权并解密写入，返回状态，不附加换行；禁止混传 data 或尺寸。过期密码修订返回 409。 |
+| `terminal.ssh` / `save`（指定用户共享） | 连接字段及 `shareScope: 'private'/'users'/'all'`、`sharedUserIds: number[]` | 需声明 `terminal.sharing`。`users` 需 1–100 个不重复的其他启用账号，具有本应用直接或角色授权，其他范围传空名单。选人复用 `directory.pick`。保存时由宿主复核资格，并在同一事务更新连接与授权关系。接收方只获得连接权，维护、删除、信任主机及修改常用命令均限定所有者。 |
+
+SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
+
+普通命令继续使用 `{name, command}`。密码常用项密文绑定应用安装、所有者、连接及常用项编号，宿主排除响应中的明文和密文。修改密码会更新修订标识，删除后旧编号失效。密码内容不进入安装包、恢复草稿或操作日志，终端回显由远端程序控制。带密码的常用项拒绝通过兼容的 `run` 接口执行。
 
 文件读取地址（`files.pick` 与 `open_with`）：页面直接 `fetch(url)` 读取，不带 Cookie、允许跨源；地址绑定当前会话、应用与文件，**一次性**，在 `expiresAt`（毫秒时间戳）前有效，读取时重新检查授权。应用不能列出用户的文件或成员。
+
+### 2.1 SSH SFTP 文件传输
+
+仅 `ssh-terminal` 窗口可使用 `terminal.files`，同时声明 `terminal.ssh`，兼容标记为 `uses.terminal.files`。应用通过标准 platform 桥调用以下动作，控制接口为 POST `/xyzos/api/platform/v1/apps/ssh-terminal/terminal/files/{action}`。
+
+| 动作 | 参数 | 结果 |
+| --- | --- | --- |
+| `list` | `{sessionId,path?}`，省略读取默认目录，其他为最多 4096 字节的绝对路径 | `{supported:true,path,items,truncated,maxFileSize}`，最多展示 2000 项，项目为 `{name,size,modified,directory,regular}`，modified 使用 Unix 毫秒。 |
+| `preview` | `{sessionId,path}`，必填绝对路径 | `{supported:true,name,content,encoding:"UTF-8",size}`，只读 UTF-8 普通文本，最大 1 MiB，支持空文件与 BOM，size 为读取字节数。413 超限、415 二进制 / 其他编码、422 非普通文件，404 不存在、403 无权限。20 秒超时，读取前后复核会话、清单与连接授权，响应 no-store，内容排除日志与工作区恢复。应用 1.4.0 使用，旧宿主返回 404。 |
+| `prepare` | `{sessionId,path,direction,size?,overwrite?}`，direction 为 upload/download，上传声明字节数 | 同名且未确认覆盖返回 `{exists:true}`，否则返回 `{supported:true,transfer,url}`。仅普通文件，单文件最多 1 GiB，覆盖需设备支持 `posix-rename@openssh.com`。 |
+| `status` | `{sessionId,transferId}` | `{transfer}`，含 `id,name,direction,size,bytes,state,error?,code?`，状态为 pending/running/completed/failed/cancelled/expired。 |
+| `cancel` | `{sessionId,transferId}` | 返回最新 transfer，撤销待开始任务或取消正在传输的任务。 |
+
+设备拒绝 SFTP 或初始化即关闭时，list / prepare 返回 `{supported:false,reason:"sftp_unavailable"}`，页面显示设备未启用或不允许 SFTP 并提供重新检查入口。传输中发生该错误时 transfer.code 为 sftp_unavailable。普通访问权限、文件不存在、网络错误独立显示。文件通道独立于交互终端。
+
+内容接口 `files/content/{sessionId}/{transferId}` 使用 prepare 返回的地址，下载 GET、上传 PUT、预检 OPTIONS。地址随机、90 秒内一次有效，绑定账号、应用安装、登录会话、SSH 会话与确定的路径、方向、大小，预检不消耗地址。上传不带浏览器凭据，原生下载仅凭该地址鉴权。控制接口保留 Origin / CSRF，内容请求及持续传输复核会话、锁屏、清单和连接授权。每会话同时一个文件操作，最多保留 8 个任务，单次最长 30 分钟。普通账号、角色与共享关系沿用终端授权，远端文件权限由 SSH 账号决定。个人令牌、MCP、Wasm 与其他应用排除该能力。
+
+上传流式写入同目录随机临时文件，成功后重命名；覆盖使用原子替换并继承原权限，新文件为 0600。取消或失败尝试清理，设备断线可能留下临时文件。下载使用 attachment、octet-stream、nosniff、no-store，完成表示已传输至浏览器。关闭窗口、锁屏、退出、断连或撤权终止任务。恢复状态仅记录页面与最近目录，排除传输地址、任务、本地文件和内容。
 
 ## 3. 声明式扩展点
 

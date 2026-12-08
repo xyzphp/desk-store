@@ -27,7 +27,7 @@
 | **声明式扩展点** | `provides.settings`、`provides.open_with`、`provides.builtin_import` | 宿主管理面集成 | [扩展点规范](04-extensions.md) |
 | **AI 工具与技能** | 顶层 `mcp` 与 `skills` 字段 | 宿主 AI 助手 | [MCP 与技能](05-mcp-and-skills.md) |
 | **多端与公开入口** | 顶层 `surfaces` 字段 | 窗口 / 独立页 / 公开页 | [入口与公开页](06-surfaces-and-public.md) |
-| **SSH 终端** | `terminal.ssh` | 指定应用窗口 | [SSH 终端](../../apps/ssh-terminal/README.md) |
+| **SSH 终端** | `terminal.ssh`、`terminal.host-key`、`terminal.commands`、`terminal.password-commands`、`terminal.sharing`、`terminal.files` | 指定应用窗口，支持用户共享、加密密码常用项、SFTP 文件传输与只读文本预览 | [SSH 终端](../../apps/ssh-terminal/README.md) |
 
 > **兼容性自动标记**：清单中声明的每一项都会自动生成 `uses.<能力名>` 或 `provides.<扩展点>` 能力标记；目标系统仅实现其中一部分时，安装前会自动提示缺少的能力。
 
@@ -43,6 +43,7 @@
 
 - **前端调用**：`{ capability: "directory.pick", action: "pick", payload: { multiple?: boolean } }`；
 - **返回结构**：选中成员数组 `[{ id, displayName }]`，用户取消时返回 `null`；
+- **选择体验**：宿主默认展示符合条件成员的第一页，每页 20 人，可翻页或按姓名、账号搜索，跨页与搜索保留本次选择；
 - **隔离边界**：应用无法主动枚举系统全量用户，且选人弹窗仅展示已获授本应用的成员。
 
 ## 3. 界面交互、通知与工作区恢复

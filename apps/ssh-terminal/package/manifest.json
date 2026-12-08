@@ -2,12 +2,12 @@
   "format": 2,
   "slug": "ssh-terminal",
   "name": "SSH 终端",
-  "version": "1.0.4",
-  "description": "管理连接，在交互终端中输入和执行常用命令。",
+  "version": "1.4.2",
+  "description": "管理 SSH 连接、交互终端与常用命令，通过 SFTP 预览文本、上传和下载文件。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": { "width": 1024, "height": 680, "min_width": 520, "min_height": 360 },
   "requires": { "platform": 1 },
-  "platform": { "uses": ["terminal.ssh", "terminal.host-key", "terminal.commands", "workspace.state", "ui", "ui.window-help"] },
+  "platform": { "uses": ["terminal.ssh", "terminal.host-key", "terminal.commands", "terminal.sharing", "terminal.password-commands", "terminal.files", "directory.pick", "workspace.state", "ui", "ui.window-help"] },
   "access": { "default_grant": "none" }
 }

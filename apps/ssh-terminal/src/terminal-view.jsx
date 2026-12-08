@@ -5,14 +5,42 @@ import '@xterm/xterm/css/xterm.css';
 import { call, reportActivity, terminal } from './bridge.js';
 
 const size = (term) => ({ cols: Math.min(400, term.cols), rows: Math.min(200, term.rows) });
+const scrollbarTheme = {
+  scrollbarSliderBackground: '#00000000', scrollbarSliderHoverBackground: '#00000000', scrollbarSliderActiveBackground: '#00000000',
+};
 
-export function TerminalView({ control, connection, onStatus, onError }) {
+export const terminalThemes = {
+  light: {
+    ...scrollbarTheme,
+    background: '#ffffff', foreground: '#202b38', cursor: '#202b38', cursorAccent: '#ffffff',
+    selectionBackground: '#c8dff5', selectionInactiveBackground: '#e3ebf3',
+    black: '#202b38', red: '#b42318', green: '#26723b', yellow: '#806000',
+    blue: '#1756a9', magenta: '#8839a6', cyan: '#076b78', white: '#697582',
+    brightBlack: '#596674', brightRed: '#c62924', brightGreen: '#28733c', brightYellow: '#886100',
+    brightBlue: '#175db6', brightMagenta: '#943aaf', brightCyan: '#087381', brightWhite: '#202b38',
+  },
+  dark: {
+    ...scrollbarTheme,
+    background: '#101820', foreground: '#e8f1fa', cursor: '#e8f1fa', cursorAccent: '#101820',
+    selectionBackground: '#365376', selectionInactiveBackground: '#293c52',
+    black: '#526070', red: '#ff8a82', green: '#8edb9f', yellow: '#edce79',
+    blue: '#8dbbfa', magenta: '#dca1ed', cyan: '#86d6e2', white: '#d0dce8',
+    brightBlack: '#899bad', brightRed: '#ffaaa4', brightGreen: '#aceabe', brightYellow: '#f4dfaa',
+    brightBlue: '#b4d2fc', brightMagenta: '#e9bdf6', brightCyan: '#ace7ed', brightWhite: '#ffffff',
+  },
+};
+
+export function TerminalView({ control, connection, theme, active, onStatus, onError, onSession }) {
   const element = useRef(null);
+  const instance = useRef(null);
+  const currentTheme = useRef(theme);
   const command = useRef(null);
+  useEffect(() => { currentTheme.current = theme; }, [theme]);
   useImperativeHandle(control, () => ({
     open: () => command.current?.open(),
     close: () => command.current?.close(),
     insert: (text) => command.current?.insert(text),
+    insertPassword: (id, revision) => command.current?.insertPassword(id, revision),
   }), []);
   useEffect(() => {
     const host = element.current;
@@ -21,29 +49,39 @@ export function TerminalView({ control, connection, onStatus, onError }) {
       fontSize: 14,
       cursorBlink: true,
       scrollback: 1000,
+      overviewRuler: {
+        width: parseFloat(getComputedStyle(host).getPropertyValue('--ds-scrollbar-size')) || 8,
+        showTopBorder: false, showBottomBorder: false,
+      },
       disableStdin: true,
       linkHandler: { activate: () => {} },
-      theme: { background: '#101820', foreground: '#e8f1fa', cursor: '#e8f1fa', selectionBackground: '#365376' },
+      minimumContrastRatio: 4.5,
+      theme: terminalThemes[currentTheme.current],
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
+    host.querySelector('.xterm-scrollable-element > .scrollbar > .slider')?.classList.add('ds-scrollbar-thumb');
+    instance.current = term;
 
     let live = true;
     let session = '';
     let generation = 0;
     let sending = false;
-    let pendingText = '';
+    let pendingInputs = [];
+    let pendingLength = 0;
     let pendingSize;
     let opening = false;
 
     function close(status = 'disconnected') {
       generation++;
       opening = false;
-      pendingText = '';
+      pendingInputs = [];
+      pendingLength = 0;
       pendingSize = undefined;
       const id = session;
       session = '';
+      onSession('');
       if (id) void terminal('close', { sessionId: id }).catch(() => {});
       if (live) {
         term.options.disableStdin = true;
@@ -63,14 +101,19 @@ export function TerminalView({ control, connection, onStatus, onError }) {
       sending = true;
       const version = generation;
       try {
-        while (session && version === generation && (pendingText || pendingSize)) {
+        while (session && version === generation && (pendingInputs.length || pendingSize)) {
           let input;
-          if (pendingText) {
-            let end = Math.min(2000, pendingText.length);
-            const tail = pendingText.charCodeAt(end - 1);
-            if (end < pendingText.length && tail >= 0xd800 && tail <= 0xdbff) end--;
-            input = { data: pendingText.slice(0, end) };
-            pendingText = pendingText.slice(end);
+          if (pendingInputs.length) {
+            input = pendingInputs.shift();
+            if (input.data) {
+              let end = Math.min(2000, input.data.length);
+              const tail = input.data.charCodeAt(end - 1);
+              if (end < input.data.length && tail >= 0xd800 && tail <= 0xdbff) end--;
+              const remainder = input.data.slice(end);
+              if (remainder) pendingInputs.unshift({ data: remainder });
+              input = { data: input.data.slice(0, end) };
+              pendingLength -= input.data.length;
+            }
           } else {
             input = pendingSize;
             pendingSize = undefined;
@@ -81,7 +124,7 @@ export function TerminalView({ control, connection, onStatus, onError }) {
         fail(error, version);
       } finally {
         sending = false;
-        if (session && (pendingText || pendingSize)) void send();
+        if (session && (pendingInputs.length || pendingSize)) void send();
       }
     }
 
@@ -115,6 +158,7 @@ export function TerminalView({ control, connection, onStatus, onError }) {
           return;
         }
         session = reply.sessionId;
+        onSession(session);
         opening = false;
         term.options.disableStdin = false;
         term.focus();
@@ -127,7 +171,9 @@ export function TerminalView({ control, connection, onStatus, onError }) {
       }
     }
 
-    const resize = new ResizeObserver(() => fit.fit());
+    const resize = new ResizeObserver(() => {
+      if (host.clientWidth > 0 && host.clientHeight > 0) fit.fit();
+    });
     resize.observe(host);
     const sized = term.onResize(() => {
       if (!session) return;
@@ -136,11 +182,14 @@ export function TerminalView({ control, connection, onStatus, onError }) {
     });
     const data = term.onData((input) => {
       if (!session) return;
-      if (pendingText.length + input.length > 32768) {
+      if (pendingLength + input.length > 32768 || pendingInputs.length >= 100) {
         fail(new Error('终端输入过大 / Terminal input too large'), generation);
         return;
       }
-      pendingText += input;
+      const tail = pendingInputs.at(-1);
+      if (tail?.data) tail.data += input;
+      else pendingInputs.push({ data: input });
+      pendingLength += input.length;
       void send();
     });
     term.attachCustomKeyEventHandler((event) => {
@@ -158,6 +207,12 @@ export function TerminalView({ control, connection, onStatus, onError }) {
     command.current = {
       open,
       close,
+      insertPassword(id, revision) {
+        if (!session || !id || !revision || pendingInputs.length >= 100) return;
+        pendingInputs.push({ commandId: id, commandRevision: revision });
+        term.focus();
+        void send();
+      },
       insert(text) {
         // Paste into the remote line editor without sending a line terminator.
         if (!session || !text || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/u.test(text)) return;
@@ -175,8 +230,17 @@ export function TerminalView({ control, connection, onStatus, onError }) {
       data.dispose();
       clipboardControl.dispose();
       term.dispose();
+      instance.current = null;
     };
-  }, [connection?.id, connection?.revision, onStatus, onError]);
+  }, [connection?.id, connection?.revision, onStatus, onError, onSession]);
 
-  return <div ref={element} className="ssh-terminal-view" onKeyDown={reportActivity} onPointerDown={reportActivity} />;
+  useEffect(() => {
+    if (instance.current) instance.current.options.theme = terminalThemes[theme];
+  }, [theme]);
+  useEffect(() => {
+    if (active) instance.current?.focus();
+  }, [active]);
+
+  return <div ref={element} className="ssh-terminal-view" style={{ visibility: active ? 'visible' : 'hidden' }}
+    aria-hidden={!active} inert={!active} onKeyDown={reportActivity} onPointerDown={reportActivity} />;
 }

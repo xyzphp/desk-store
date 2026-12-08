@@ -28,7 +28,7 @@ An open-source app store for browser desktops. Apps are submitted as source code
 
 「每日风景」支持必应和自建 HTTPS 图片清单，提供每日定时、间隔、手动换图及最近 10 张幻灯片轮播，见[应用源码](apps/daily-scenery/README.md)与[自建图片源指南](docs/site/06-wallpaper-sources.md)。
 
-「SSH 终端」支持私有和共享连接、交互终端及左侧常用命令，见[应用说明](apps/ssh-terminal/README.md)。
+「SSH 终端」支持私有和共享连接、交互终端、常用命令、SFTP 文件上传下载与只读文本预览，见[应用说明](apps/ssh-terminal/README.md)。
 
 ## 仓库结构
 
