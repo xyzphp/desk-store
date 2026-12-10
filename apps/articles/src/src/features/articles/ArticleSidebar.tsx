@@ -208,36 +208,38 @@ function TaxonomyRow({
             </span>
             <span className="ar-cat-count">{count}</span>
           </button>
-          <span className="ar-tax-item-actions">
-            <button
-              type="button"
-              aria-label={t.sidebar.renameCategory(node.name)}
-              title={t.common.rename}
-              onClick={() => inline.edit(node)}
-            >
-              <Icon className="xyz-icon lucide" name="pencil" />
-            </button>
-            {depth < 3 && (
+          {node.canManage !== false && (
+            <span className="ar-tax-item-actions">
               <button
                 type="button"
-                aria-label={t.sidebar.addChildTo(node.name)}
-                title={t.sidebar.addChild}
-                disabled={state.busy || taxonomyBusy}
-                onClick={() => onAddChild(node.id)}
+                aria-label={t.sidebar.renameCategory(node.name)}
+                title={t.common.rename}
+                onClick={() => inline.edit(node)}
               >
-                <Icon className="xyz-icon lucide" name="plus" />
+                <Icon className="xyz-icon lucide" name="pencil" />
               </button>
-            )}
-            <button
-              type="button"
-              className="ar-danger"
-              aria-label={t.sidebar.deleteCategory(node.name)}
-              title={t.common.delete}
-              onClick={() => inline.remove(node)}
-            >
-              <Icon className="xyz-icon lucide" name="trash-2" />
-            </button>
-          </span>
+              {depth < 3 && (
+                <button
+                  type="button"
+                  aria-label={t.sidebar.addChildTo(node.name)}
+                  title={t.sidebar.addChild}
+                  disabled={state.busy || taxonomyBusy}
+                  onClick={() => onAddChild(node.id)}
+                >
+                  <Icon className="xyz-icon lucide" name="plus" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="ar-danger"
+                aria-label={t.sidebar.deleteCategory(node.name)}
+                title={t.common.delete}
+                onClick={() => inline.remove(node)}
+              >
+                <Icon className="xyz-icon lucide" name="trash-2" />
+              </button>
+            </span>
+          )}
         </div>
       )}
       {addingChildParentId === node.id && (
@@ -540,25 +542,27 @@ export function ArticleSidebar({ state, fluid = false }: { state: ArticleState; 
                   <span className="ar-cat-name">{item.name}</span>
                   <span className="ar-cat-count">{count}</span>
                 </button>
-                <span className="ar-tax-item-actions">
-                  <button
-                    type="button"
-                    aria-label={t.sidebar.renameTag(item.name)}
-                    title={t.common.rename}
-                    onClick={() => inline.edit(item)}
-                  >
-                    <Icon className="xyz-icon lucide" name="pencil" />
-                  </button>
-                  <button
-                    type="button"
-                    className="ar-danger"
-                    aria-label={t.sidebar.deleteTag(item.name)}
-                    title={t.common.delete}
-                    onClick={() => inline.remove(item)}
-                  >
-                    <Icon className="xyz-icon lucide" name="trash-2" />
-                  </button>
-                </span>
+                {item.canManage !== false && (
+                  <span className="ar-tax-item-actions">
+                    <button
+                      type="button"
+                      aria-label={t.sidebar.renameTag(item.name)}
+                      title={t.common.rename}
+                      onClick={() => inline.edit(item)}
+                    >
+                      <Icon className="xyz-icon lucide" name="pencil" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ar-danger"
+                      aria-label={t.sidebar.deleteTag(item.name)}
+                      title={t.common.delete}
+                      onClick={() => inline.remove(item)}
+                    >
+                      <Icon className="xyz-icon lucide" name="trash-2" />
+                    </button>
+                  </span>
+                )}
               </div>
             );
           })

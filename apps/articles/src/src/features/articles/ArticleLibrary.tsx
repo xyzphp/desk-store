@@ -61,6 +61,7 @@ function ArticleRow({ item, state }: { item: ArticleItem; state: ArticleState })
           <strong className="ar-article-title">{item.title || t.library.untitled}</strong>
           <div className="ar-article-meta">
             <span className="ar-article-meta-left">
+              {item.canDelete === false && <span>{item.authorName}</span>}
               {taxonomy && (
                 <span className="ar-article-category" title={categoryPath(taxonomy, taxonomies)}>
                   <Icon className="xyz-icon lucide" name={hasChildren ? 'folder-open' : 'folder'} />
@@ -121,6 +122,7 @@ function ArticleCard({ item, state }: { item: ArticleItem; state: ArticleState }
           </strong>
           <div className="ar-mp-meta">
             <span className="ar-mp-meta-left">
+              {item.canDelete === false && <span>{item.authorName}</span>}
               {taxonomy && (
                 <span className="ar-mp-category" title={categoryPath(taxonomy, state.catalog?.taxonomies ?? [])}>
                   <Icon className="xyz-icon lucide" name="folder" />

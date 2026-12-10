@@ -13,7 +13,7 @@ func handleToolListArticles(c *appkit.Context) {
 	if !ok {
 		return
 	}
-	catalog, err := buildArticleCatalog(user.ID)
+	catalog, err := buildArticleCatalog(user)
 	if err != nil {
 		articleAPIError(c, err)
 		return
@@ -36,7 +36,7 @@ func handleToolGetArticle(c *appkit.Context) {
 		articleAPIError(c, errArticleInvalid)
 		return
 	}
-	detail, err := getArticleDetail(user.ID, req.ID)
+	detail, err := getArticleDetail(user, req.ID)
 	if err != nil {
 		articleAPIError(c, err)
 		return
@@ -172,7 +172,7 @@ func handleResourceRecent(c *appkit.Context) {
 		return
 	}
 	db := appkit.OpenDB("shared")
-	articles, err := listOwnerArticles(db, user.ID)
+	articles, err := listAccessibleArticles(db, user)
 	if err != nil {
 		articleAPIError(c, err)
 		return
@@ -201,7 +201,7 @@ func handleResourceTaxonomies(c *appkit.Context) {
 		return
 	}
 	db := appkit.OpenDB("shared")
-	taxonomies, err := listOwnerTaxonomies(db, user.ID)
+	taxonomies, err := listAccessibleTaxonomies(db, user)
 	if err != nil {
 		articleAPIError(c, err)
 		return

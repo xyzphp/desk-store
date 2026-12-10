@@ -31,8 +31,9 @@ type articleDraft struct {
 
 type articleRecord struct {
 	ID          int64         `json:"id"`
-	UserID      int64         `json:"-"`
-	AuthorName  string        `json:"-"`
+	UserID      int64         `json:"authorId"`
+	AuthorName  string        `json:"authorName"`
+	CanDelete   bool          `json:"canDelete"`
 	Draft       articleDraft  `json:"draft"`
 	Published   *articleDraft `json:"published"`
 	Visibility  string        `json:"visibility"`
@@ -44,11 +45,13 @@ type articleRecord struct {
 }
 
 type articleTaxonomy struct {
-	ID       int64  `json:"id"`
-	Kind     string `json:"kind"`
-	Name     string `json:"name"`
-	ParentID int64  `json:"parentId"`
-	Revision int64  `json:"revision"`
+	UserID    int64  `json:"-"`
+	ID        int64  `json:"id"`
+	Kind      string `json:"kind"`
+	Name      string `json:"name"`
+	ParentID  int64  `json:"parentId"`
+	Revision  int64  `json:"revision"`
+	CanManage bool   `json:"canManage"`
 }
 
 type articleSaveRequest struct {
@@ -115,6 +118,9 @@ func articleSummary(record articleRecord) map[string]any {
 	published, _ := json.Marshal(record.Published)
 	return map[string]any{
 		"id":              record.ID,
+		"authorId":        record.UserID,
+		"authorName":      record.AuthorName,
+		"canDelete":       record.CanDelete,
 		"title":           record.Draft.Title,
 		"summary":         record.Draft.Summary,
 		"categoryId":      record.Draft.CategoryID,
@@ -144,13 +150,30 @@ func listOwnerTaxonomies(db *sql.DB, owner int64) ([]articleTaxonomy, error) {
 		if err := rows.Scan(&item.ID, &item.Kind, &item.Name, &item.ParentID, &item.Revision); err != nil {
 			return nil, err
 		}
+		item.CanManage = true
 		items = append(items, item)
 	}
 	return items, rows.Err()
 }
 
-func listOwnerArticles(db *sql.DB, owner int64) ([]articleRecord, error) {
-	rows, err := db.Query(`SELECT `+articleColumns+` FROM user_articles WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 500`, owner)
+// articleOwnerScope only uses the host-authenticated caller and live ownership
+// relationships. Request parameters can never extend this set.
+func articleOwnerScope(user *appkit.User) (string, []any) {
+	ids := []any{user.ID}
+	seen := map[int64]bool{user.ID: true}
+	for _, id := range user.OwnedAgentIDs {
+		if id > 0 && !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+	}
+	return strings.TrimSuffix(strings.Repeat("?,", len(ids)), ","), ids
+}
+
+func listAccessibleArticles(db *sql.DB, user *appkit.User) ([]articleRecord, error) {
+	placeholders, owners := articleOwnerScope(user)
+	args := append(owners, maxUserArticles*len(owners))
+	rows, err := db.Query(`SELECT `+articleColumns+` FROM user_articles WHERE user_id IN (`+placeholders+`) ORDER BY updated_at DESC, id DESC LIMIT ?`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -161,18 +184,51 @@ func listOwnerArticles(db *sql.DB, owner int64) ([]articleRecord, error) {
 		if err != nil {
 			return nil, err
 		}
+		rec.CanDelete = rec.UserID == user.ID
 		items = append(items, rec)
 	}
 	return items, rows.Err()
 }
 
-func buildArticleCatalog(owner int64) (map[string]any, error) {
-	db := appkit.OpenDB("shared")
-	articles, err := listOwnerArticles(db, owner)
+func listAccessibleTaxonomies(db *sql.DB, user *appkit.User) ([]articleTaxonomy, error) {
+	placeholders, owners := articleOwnerScope(user)
+	rows, err := db.Query(`SELECT id, kind, name, parent_id, revision, user_id FROM user_article_taxonomies WHERE user_id IN (`+placeholders+`) ORDER BY kind, id`, owners...)
 	if err != nil {
 		return nil, err
 	}
-	metas, _ := listOwnerFileMetaMap(db, owner)
+	defer rows.Close()
+	items := []articleTaxonomy{}
+	for rows.Next() {
+		var item articleTaxonomy
+		var owner int64
+		if err := rows.Scan(&item.ID, &item.Kind, &item.Name, &item.ParentID, &item.Revision, &owner); err != nil {
+			return nil, err
+		}
+		item.CanManage = owner == user.ID
+		item.UserID = owner
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+func accessibleArticle(db *sql.DB, user *appkit.User, id int64) (articleRecord, error) {
+	placeholders, owners := articleOwnerScope(user)
+	args := append([]any{id}, owners...)
+	record, err := scanArticle(db.QueryRow(`SELECT `+articleColumns+` FROM user_articles WHERE id = ? AND user_id IN (`+placeholders+`)`, args...))
+	record.CanDelete = record.UserID == user.ID
+	return record, err
+}
+
+func buildArticleCatalog(user *appkit.User) (map[string]any, error) {
+	db := appkit.OpenDB("shared")
+	articles, err := listAccessibleArticles(db, user)
+	if err != nil {
+		return nil, err
+	}
+	metas, err := listAccessibleFileMetaMap(db, user)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]map[string]any, 0, len(articles))
 	for _, rec := range articles {
 		summary := articleSummary(rec)
@@ -184,7 +240,7 @@ func buildArticleCatalog(owner int64) (map[string]any, error) {
 		}
 		items = append(items, summary)
 	}
-	taxonomies, err := listOwnerTaxonomies(db, owner)
+	taxonomies, err := listAccessibleTaxonomies(db, user)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +257,7 @@ func handleListArticles(c *appkit.Context) {
 	if !ok {
 		return
 	}
-	catalog, err := buildArticleCatalog(user.ID)
+	catalog, err := buildArticleCatalog(user)
 	if err != nil {
 		articleAPIError(c, err)
 		return
@@ -209,9 +265,9 @@ func handleListArticles(c *appkit.Context) {
 	c.JSON(http.StatusOK, catalog)
 }
 
-func getArticleDetail(owner, id int64) (map[string]any, error) {
+func getArticleDetail(user *appkit.User, id int64) (map[string]any, error) {
 	db := appkit.OpenDB("shared")
-	record, err := scanArticle(db.QueryRow(`SELECT `+articleColumns+` FROM user_articles WHERE id = ? AND user_id = ?`, id, owner))
+	record, err := accessibleArticle(db, user, id)
 	if err != nil {
 		return nil, err
 	}
@@ -228,11 +284,45 @@ func getArticleDetail(owner, id int64) (map[string]any, error) {
 			fileIDs = append(fileIDs, record.Draft.CoverFileID)
 		}
 	}
-	files, err := loadArticleFileViews(db, owner, fileIDs)
+	files, err := loadArticleFileViews(db, record.UserID, fileIDs)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true, "article": record, "files": files}, nil
+	taxonomies, err := articleReferenceTaxonomies(db, record.Draft)
+	if err != nil {
+		return nil, err
+	}
+	for i := range taxonomies {
+		taxonomies[i].CanManage = taxonomies[i].UserID == user.ID
+	}
+	return map[string]any{"ok": true, "article": record, "files": files, "taxonomies": taxonomies}, nil
+}
+
+// References are already part of the authorized article. Resolve only these
+// IDs and their category ancestors, including references added by its owner.
+func articleReferenceTaxonomies(db *sql.DB, draft articleDraft) ([]articleTaxonomy, error) {
+	ids := append([]int64{draft.CategoryID}, draft.TagIDs...)
+	items := []articleTaxonomy{}
+	seen := map[int64]bool{}
+	for len(ids) > 0 {
+		id := ids[0]
+		ids = ids[1:]
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		var item articleTaxonomy
+		err := db.QueryRow(`SELECT id, kind, name, parent_id, revision, user_id FROM user_article_taxonomies WHERE id = ?`, id).Scan(&item.ID, &item.Kind, &item.Name, &item.ParentID, &item.Revision, &item.UserID)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+		ids = append(ids, item.ParentID)
+	}
+	return items, nil
 }
 
 func handleGetArticle(c *appkit.Context) {
@@ -245,7 +335,7 @@ func handleGetArticle(c *appkit.Context) {
 		articleAPIError(c, sql.ErrNoRows)
 		return
 	}
-	detail, err := getArticleDetail(user.ID, id)
+	detail, err := getArticleDetail(user, id)
 	if err != nil {
 		articleAPIError(c, err)
 		return
@@ -352,7 +442,7 @@ func handleTokenRestoreArticle(c *appkit.Context) {
 	runArticleAction(c, user, id, articleActionRequest{Revision: req.Revision, Action: "restore"})
 }
 
-func validateArticleDraft(db *sql.DB, owner int64, d *articleDraft, publishing bool) error {
+func validateArticleDraft(db *sql.DB, user *appkit.User, authorID int64, previous articleDraft, d *articleDraft, publishing bool) error {
 	d.Title = strings.TrimSpace(d.Title)
 	d.Summary = strings.TrimSpace(d.Summary)
 	if d.Visibility == "" {
@@ -370,13 +460,19 @@ func validateArticleDraft(db *sql.DB, owner int64, d *articleDraft, publishing b
 		return errArticleInvalid
 	}
 
-	taxonomies, err := listOwnerTaxonomies(db, owner)
+	taxonomies, err := listAccessibleTaxonomies(db, user)
 	if err != nil {
 		return err
 	}
 	taxByID := make(map[int64]articleTaxonomy, len(taxonomies))
 	for _, t := range taxonomies {
 		taxByID[t.ID] = t
+	}
+	// Previously saved references remain usable by the article's author after
+	// their owner edits the article using the owner's own categories or files.
+	taxByID[previous.CategoryID] = articleTaxonomy{ID: previous.CategoryID, Kind: "category"}
+	for _, id := range previous.TagIDs {
+		taxByID[id] = articleTaxonomy{ID: id, Kind: "tag"}
 	}
 
 	seenTags := map[int64]bool{}
@@ -426,6 +522,17 @@ func validateArticleDraft(db *sql.DB, owner int64, d *articleDraft, publishing b
 		allFiles = append(allFiles, d.CoverFileID)
 	}
 	for _, fid := range allFiles {
+		owner := user.ID
+		if meta, err := loadFileMeta(db, fid); err == nil {
+			permitted := meta.UserID == user.ID || meta.UserID == authorID || fid == previous.CoverFileID
+			for _, id := range previous.FileIDs {
+				permitted = permitted || fid == id
+			}
+			if !permitted {
+				return errArticleInvalid
+			}
+			owner = meta.UserID
+		}
 		if _, err := ensureOwnedFileMeta(db, owner, fid); err != nil {
 			return errArticleInvalid
 		}
@@ -458,15 +565,18 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 		CreatedAt:  now,
 	}
 	if id != 0 {
-		existing, err := scanArticle(db.QueryRow(`SELECT `+articleColumns+` FROM user_articles WHERE id = ? AND user_id = ? AND trashed_at = 0`, id, user.ID))
+		existing, err := accessibleArticle(db, user, id)
 		if err != nil {
 			return articleRecord{}, 0, err
+		}
+		if existing.TrashedAt != 0 {
+			return articleRecord{}, 0, sql.ErrNoRows
 		}
 		if req.Revision != existing.Revision {
 			return articleRecord{}, http.StatusConflict, errArticleConflict
 		}
 		record = existing
-		if strings.TrimSpace(user.DisplayName) != "" {
+		if existing.UserID == user.ID && strings.TrimSpace(user.DisplayName) != "" {
 			record.AuthorName = strings.TrimSpace(user.DisplayName)
 		}
 	} else {
@@ -479,7 +589,7 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 		}
 	}
 
-	if err := validateArticleDraft(db, user.ID, &req.Draft, req.Action == "publish"); err != nil {
+	if err := validateArticleDraft(db, user, record.UserID, record.Draft, &req.Draft, req.Action == "publish"); err != nil {
 		return articleRecord{}, 0, err
 	}
 
@@ -512,7 +622,7 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 	} else {
 		res, err := db.Exec(
 			`UPDATE user_articles SET author_name = ?, draft_json = ?, published_json = ?, visibility = ?, published_at = ?, updated_at = ?, revision = revision + 1 WHERE id = ? AND user_id = ? AND revision = ? AND trashed_at = 0`,
-			record.AuthorName, string(draftBytes), string(publishedBytes), record.Visibility, record.PublishedAt, record.UpdatedAt, id, user.ID, req.Revision,
+			record.AuthorName, string(draftBytes), string(publishedBytes), record.Visibility, record.PublishedAt, record.UpdatedAt, id, record.UserID, req.Revision,
 		)
 		if err != nil {
 			return articleRecord{}, 0, err
@@ -527,7 +637,7 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 		record.Revision++
 	}
 
-	if err := syncArticleReferences(db, record, prevFiles); err != nil {
+	if err := syncArticleReferences(db, user.ID, record, prevFiles); err != nil {
 		return articleRecord{}, 0, err
 	}
 	if record.Published != nil && record.TrashedAt == 0 {
@@ -539,6 +649,7 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 	if id == 0 {
 		status = http.StatusCreated
 	}
+	record.CanDelete = record.UserID == user.ID
 	return record, status, nil
 }
 
@@ -578,9 +689,12 @@ func handleArticleAction(c *appkit.Context) {
 
 func executeArticleAction(user *appkit.User, id int64, req articleActionRequest) (articleRecord, bool, error) {
 	db := appkit.OpenDB("shared")
-	record, err := scanArticle(db.QueryRow(`SELECT `+articleColumns+` FROM user_articles WHERE id = ? AND user_id = ?`, id, user.ID))
+	record, err := accessibleArticle(db, user, id)
 	if err != nil {
 		return articleRecord{}, false, err
+	}
+	if !record.CanDelete && req.Action != "unpublish" {
+		return articleRecord{}, false, sql.ErrNoRows
 	}
 	if req.Revision != record.Revision {
 		return articleRecord{}, false, errArticleConflict
@@ -621,14 +735,14 @@ func executeArticleAction(user *appkit.User, id int64, req articleActionRequest)
 		}
 		_, _ = db.Exec(`DELETE FROM user_article_files WHERE article_id = ?`, id)
 		_, _ = db.Exec(`DELETE FROM user_article_public_taxonomies WHERE article_id = ?`, id)
-		releaseArticleFileReferences(id, prevFiles)
+		releaseArticleFileReferences(db, user.ID, id, prevFiles)
 		_ = removePublicArticleProjection(id)
 		return record, true, nil
 	}
 
 	res, err := db.Exec(
 		`UPDATE user_articles SET published_json = '{}', visibility = 'private', published_at = 0, trashed_at = ?, updated_at = ?, revision = revision + 1 WHERE id = ? AND user_id = ? AND revision = ?`,
-		record.TrashedAt, now, id, user.ID, req.Revision,
+		record.TrashedAt, now, id, record.UserID, req.Revision,
 	)
 	if err != nil {
 		return articleRecord{}, false, err
@@ -646,7 +760,7 @@ func executeArticleAction(user *appkit.User, id int64, req articleActionRequest)
 	record.UpdatedAt = now
 	record.Revision++
 
-	if err := syncArticleReferences(db, record, prevFiles); err != nil {
+	if err := syncArticleReferences(db, user.ID, record, prevFiles); err != nil {
 		return articleRecord{}, false, err
 	}
 	if err := removePublicArticleProjection(id); err != nil {
@@ -707,6 +821,55 @@ func maxDescendantDepth(taxonomies []articleTaxonomy, categoryID int64) int {
 		}
 	}
 	return maxDepth
+}
+
+// Read one article at a time so large bodies cannot overflow a host query batch.
+func articleTaxonomyInUse(db *sql.DB, taxonomyID int64) (bool, error) {
+	var lastID int64
+	for {
+		rows, err := db.Query(`SELECT id FROM user_articles WHERE id > ? ORDER BY id LIMIT 100`, lastID)
+		if err != nil {
+			return false, err
+		}
+		ids := []int64{}
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return false, err
+			}
+			ids = append(ids, id)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil || len(ids) == 0 {
+			return false, err
+		}
+		for _, id := range ids {
+			record, err := scanArticle(db.QueryRow(`SELECT `+articleColumns+` FROM user_articles WHERE id = ?`, id))
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return false, err
+			}
+			drafts := []articleDraft{record.Draft}
+			if record.Published != nil {
+				drafts = append(drafts, *record.Published)
+			}
+			for _, draft := range drafts {
+				if draft.CategoryID == taxonomyID {
+					return true, nil
+				}
+				for _, tagID := range draft.TagIDs {
+					if tagID == taxonomyID {
+						return true, nil
+					}
+				}
+			}
+		}
+		lastID = ids[len(ids)-1]
+	}
 }
 
 func mutateTaxonomyCore(owner int64, req taxonomyMutateRequest) (int64, int, error) {
@@ -790,24 +953,14 @@ func mutateTaxonomyCore(owner int64, req taxonomyMutateRequest) (int64, int, err
 				return 0, http.StatusConflict, errors.New("该分类下包含子分类，请先删除或移动子分类")
 			}
 		}
-		articles, err := listOwnerArticles(db, owner)
+		// A category or tag can also be referenced by an agent's article edited
+		// by its owner. Check references across authors before deleting it.
+		inUse, err := articleTaxonomyInUse(db, req.ID)
 		if err != nil {
 			return 0, http.StatusInternalServerError, err
 		}
-		for _, rec := range articles {
-			for _, d := range []*articleDraft{&rec.Draft, rec.Published} {
-				if d == nil {
-					continue
-				}
-				if d.CategoryID == req.ID {
-					return 0, http.StatusConflict, errArticleInUse
-				}
-				for _, tid := range d.TagIDs {
-					if tid == req.ID {
-						return 0, http.StatusConflict, errArticleInUse
-					}
-				}
-			}
+		if inUse {
+			return 0, http.StatusConflict, errArticleInUse
 		}
 		if _, err := db.Exec(`DELETE FROM user_article_taxonomies WHERE id = ? AND user_id = ? AND revision = ?`, req.ID, owner, req.Revision); err != nil {
 			return 0, http.StatusInternalServerError, err
@@ -952,7 +1105,17 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 		return err
 	}
 
-	metas, _ := listOwnerFileMetaMap(sharedDB, record.UserID)
+	metas := map[int64]articleFileMeta{}
+	for _, fid := range append([]int64{record.Published.CoverFileID}, record.Published.FileIDs...) {
+		if fid <= 0 {
+			continue
+		}
+		meta, err := loadFileMeta(sharedDB, fid)
+		if err != nil {
+			return err
+		}
+		metas[fid] = meta
+	}
 	coverID, coverW, coverH := resolvePublishedCover(*record.Published, metas)
 
 	_, err = pubDB.Exec(
@@ -974,7 +1137,7 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 
 	// 同步文章分类/标签映射与涉及的分类树节点
 	_, _ = pubDB.Exec(`DELETE FROM public_article_taxonomies WHERE article_id = ?`, record.ID)
-	ownerTax, err := listOwnerTaxonomies(sharedDB, record.UserID)
+	ownerTax, err := articleReferenceTaxonomies(sharedDB, *record.Published)
 	if err == nil {
 		taxByID := make(map[int64]articleTaxonomy, len(ownerTax))
 		for _, t := range ownerTax {
@@ -1005,7 +1168,7 @@ func syncPublicArticleProjection(sharedDB *sql.DB, record articleRecord) error {
 			_, _ = pubDB.Exec(
 				portableSQL(`INSERT INTO public_taxonomies(id, user_id, kind, name, parent_id, revision) VALUES(?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET name = excluded.name, parent_id = excluded.parent_id, revision = excluded.revision`),
-				t.ID, record.UserID, t.Kind, t.Name, t.ParentID, t.Revision,
+				t.ID, t.UserID, t.Kind, t.Name, t.ParentID, t.Revision,
 			)
 		}
 	}

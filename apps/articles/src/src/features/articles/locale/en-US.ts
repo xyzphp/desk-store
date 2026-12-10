@@ -39,6 +39,7 @@ export const enUS: typeof zhCN = {
     generate: 'Generate',
   },
   hooks: {
+    taxonomyOwnerOnly: 'Manage this category or tag using its account',
     listFormatError: 'Invalid article list response format',
     detailFormatError: 'Invalid article detail response format',
     listLoadFailed: 'Failed to load the article list',
@@ -103,6 +104,7 @@ export const enUS: typeof zhCN = {
     libraryResizeTitle: 'Drag to resize the article list; double-click to reset',
   },
   editor: {
+    agentArticleHelp: 'This article was created by your agent. You can edit, save, publish or unpublish it while retaining the agent as author. Only the article account can move it to trash, restore or delete it.',
     formatLabels: {
       bold: 'Bold',
       italic: 'Italic',

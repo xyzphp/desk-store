@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon, useMessages } from '@xyzos/desk-ui';
 import type { ArticleTaxonomy, TaxonomyKind } from './api';
-import { categoryAndDescendantIDs, categoryDepth } from './model';
+import { buildCategoryTree, categoryAndDescendantIDs, categoryDepth } from './model';
 import type { useArticles } from './useArticles';
 import { articleMessages, articleText } from './locale';
 
@@ -141,7 +141,7 @@ async function remove(state: ArticleState, item: ArticleTaxonomy) {
 
 async function moveCategory(state: ArticleState, item: ArticleTaxonomy, parentId: number) {
   if (item.parentId === parentId || item.id === parentId) return;
-  const taxonomies = state.catalog?.taxonomies ?? [];
+  const taxonomies = (state.catalog?.taxonomies ?? []).filter((item) => item.canManage !== false);
   if (parentId && categoryAndDescendantIDs(item.id, taxonomies).has(parentId)) return;
   const parent = taxonomies.find((entry) => entry.id === parentId && entry.kind === 'category');
   if (parent && categoryDepth(parent, taxonomies) >= 3) return;
@@ -255,7 +255,8 @@ function CategoryNode({
 
 export function ArticleSiteTaxonomies({ state, kind }: { state: ArticleState; kind: TaxonomyKind }) {
   const t = useMessages(articleMessages);
-  const taxonomies = state.catalog?.taxonomies ?? [];
+  const taxonomies = (state.catalog?.taxonomies ?? []).filter((item) => item.canManage !== false);
+  const categoryTree = buildCategoryTree(taxonomies);
   const [adding, setAdding] = useState<SiteInline['adding']>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const inline: SiteInline = {
@@ -334,8 +335,8 @@ export function ArticleSiteTaxonomies({ state, kind }: { state: ArticleState; ki
               />
             </div>
           )}
-          {state.categoryTree.length ? (
-            state.categoryTree.map((item) => (
+          {categoryTree.length ? (
+            categoryTree.map((item) => (
               <CategoryNode key={item.id} state={state} item={item} depth={1} inline={inline} />
             ))
           ) : adding?.kind === 'category' ? null : (

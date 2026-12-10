@@ -37,6 +37,7 @@ export const zhCN = {
   },
   // useArticles.ts
   hooks: {
+    taxonomyOwnerOnly: '请使用所属账号管理该分类或标签',
     listFormatError: '文章列表响应格式无效',
     detailFormatError: '文章详情响应格式无效',
     listLoadFailed: '文章列表读取失败',
@@ -99,6 +100,7 @@ export const zhCN = {
   },
   // ArticleEditor.tsx
   editor: {
+    agentArticleHelp: '这是你拥有的智能体创作的文章。你可以编辑、保存、发布或撤回，作者身份保持为该智能体。回收与删除由文章所属账号操作。',
     formatLabels: {
       bold: '加粗',
       italic: '斜体',

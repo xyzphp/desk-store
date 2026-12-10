@@ -75,7 +75,7 @@
   "context": {
     "app_slug": "todo-collab",
     "entry": "window",
-    "user": { "id": 12, "display_name": "Alice" },
+    "user": { "id": 12, "display_name": "Alice", "owned_agent_ids": [25] },
     "permissions": ["task.write"],
     "locale": "zh-CN",
     "route": "/tasks/*",
@@ -98,6 +98,12 @@
 ```
 
 - 响应头白名单（键统一小写）：`content-type`、`cache-control`、`etag`、`last-modified`、`vary`、`content-disposition` 与 `x-app-*` 前缀自定义头；禁止设置 `set-cookie`、`content-security-policy`、`location`、`access-control-*` 等安全相关响应头。`send_file` 为可选的 `/data/...` 路径或已登记引用的用户文件 `file:<id>`，供目标系统直传下载（见第 3.7 节）。
+
+`context.user.owned_agent_ids` 是可选的受信任归属信息。私有 REST 与 MCP 请求中的普通账号可收到本人智能体编号列表，由宿主查询，客户端请求体和请求头不能指定。智能体账号和公开路由不携带此字段，匿名、回调及生命周期上下文保持原规则。SDK 对旧宿主省略字段的情况读取为空列表。业务模块必须自行限定允许的操作，平台鉴权、审计及宿主能力仍使用实际 `context.user.id`。账号存储默认使用实际调用者，显式主人数据委托采用下文的独立数据主体。此字段仅补充 ABI 1，应用可按需使用，缺省时维持原隔离范围。
+
+私有 account-rows MCP 委托调用可附带可选 `context.data_account`，结构为 `{ "id": 12, "read_only": true }`，表示宿主已授权的数据账号。`context.user` 与 `identity.me` 继续返回实际智能体，平台能力和审计同样按实际调用者校验。模块通过 `appkit.Me()` / account KV 访问的数据由宿主限定为该数据账号。此委托仅支持无 shared / public 存储的应用，不挂载数据账号的文件目录。
+
+宿主在符合条件的智能体 MCP 工具 schema 增加 `dataAccount` 枚举 `self` / `owner`，默认 `self`，从工具参数中消费后再校验原业务 schema。工具自身已定义同名字段时维持原语义。owner 账号由服务端归属关系确定，需要独立的应用读或写授权、对应工具范围及主人触发的有效运行令牌。只读工具的 rows / KV 写入由宿主拒绝，写入工具需写授权并可读取操作所需的数据。撤销或运行失效后拒绝后续存储操作和事务提交。普通 HTTP、其他账号触发的任务及旧宿主省略该字段时继续按原数据归属处理。此可选字段保持 ABI 1 兼容。
 
 ### 3.3 宿主函数（模块名 `host`）
 
@@ -185,7 +191,7 @@
 
   - `scope` 权限与只读规则同 `db_call`。`key` 为 1–128 字节有效 UTF-8（无控制字符），`value` 为任意 JSON 值（序列化后 ≤ 256 KB）。
   - `op` 支持 `get`（返回 `{ "found": bool, "value"?, "updated_at"? }`）、`set`（返回 `{ "ok": true, "updated_at": ms }`）、`delete`（返回 `{ "deleted": bool }`）、`list`（按 `prefix` 前缀列出最多 `limit` 条，默认 100、上限 500，返回 `{ "items": [{ "key", "value", "updated_at" }], "has_more": bool }`）。
-  - `account` 范围的键值同样只属于当前调用者：`account_mode: "rows"` 时目标系统按调用者区分同名键，旧模式下每个账号一个库。
+  - `account` 范围的键值默认属于当前调用者，显式授权的委托调用使用 `context.data_account.id` 对应的账号行。普通调用中，`account_mode: "rows"` 时目标系统按调用者区分同名键，旧模式下每个账号一个库。
 
 ### 3.5 `http_fetch`、`proxy_fetch`、`api_call` 与 `platform_call` 载荷协议
 
@@ -251,6 +257,7 @@
     - `identity.me`（需要 `platform.uses` 含 `identity` 且存在调用者）：返回 `{ "id": 12, "display_name": "Alice", "avatar_url": "..." }`。
     - `notify.send`（需要 `platform.uses` 含 `notify`）：`params` 为 `{ "title": "...", "body": "...", "user_id": 12 }`；存在调用者时 `user_id` 可省（默认为调用者本人），无调用者时必填；目标账号必须处于正常状态且已获授该应用，返回 `{ "ok": true }`。
     - `files.reference.add` / `files.reference.remove` / `files.reference.list`（需要 `platform.uses` 含 `files.reference` 且存在登录调用者）：按 `file_id`（`file:<id>`）与可选 `ref_key` 登记、解除或查询应用对用户管理文件的引用，防止文件在文件管理中被误删；应用卸载时由宿主自动释放。
+      私有后端的 add/remove 可选 `owner_id` 表示引用登记账号，仅支持本人智能体或其主人，宿主实时核对关系。跨账号维护必须提供非空 `ref_key`。新增还要求目标账号已为同一应用登记文件、文件未删除且非聊天附件，并校验调用者文件管理权限。解除仅作用于对应应用、账号、文件和标识，重复解除幂等。公开及回调入口拒绝跨账号维护，浏览器桥维持本人范围。SDK 提供 `FileReferenceAddForOwner` / `FileReferenceRemoveForOwner`，旧宿主不支持该可选参数。关系或文件引用不可用返回 `not_found`，参数错误返回 `invalid`，权限或入口不符返回 `denied`。业务模块仍需校验可编辑记录及其附件范围。
     - `files.reference.read`（需要 `platform.uses` 含 `files.reference`，任意入口可用，包括 `public`、`schedule`、`hook`）：`params` 为 `{ "file_id": "file:<id>", "meta_only"?: true }`；只要有任一账号为本应用登记了该文件的引用即可读取，返回 `{ "file_id", "name", "media_type", "size", "width", "height", "updated_at", "data_b64" }`（`meta_only` 时不含 `data_b64`）；内容超过 4 MB 返回限额错误，应改用 `send_file`。谁能看到文件由应用按自己的数据判断（如文章是否公开发布）；作者解除全部引用后应用即不能再读取。
     - `files.save`（需要 `platform.uses` 含 `files.save` 且存在登录调用者，`public` 入口禁止）：`params` 为 `{ "name": "cover.png", "source_path"?: "/data/...", "data_b64"?: "...", "ref_key"?: "..." }`（`source_path` 与 `data_b64` 二选一；`data_b64` 受调用载荷 64 KB 限制，较大的文件先写入应用存储再用 `source_path`），规则同[平台接口 v1](04-platform-v1.md#2-平台能力) 的 `files.save`，返回 `{ "file_id", "name", "media_type", "size", "width", "height", "ref_key" }`。
     - `ai.complete`（需要 `platform.uses` 含 `ai.complete`，`public` 与 `hook` 入口禁止）：`params` 为 `{ "system"?: "...", "messages": [{ "role": "user", "content": "..." }], "max_output"?: 800, "response_format"?: "text"|"json" }`，规则同[平台接口 v1](04-platform-v1.md#2-平台能力) 的 `ai.complete`，返回 `{ "text", "model", "usage": { "input_tokens", "output_tokens" } }`；调用阻塞当前执行并受 `limits.timeout_ms` 约束，耗时较长的生成应放在页面调用。`ai.image` 只能经页面调用，后端调用返回 `-2`。

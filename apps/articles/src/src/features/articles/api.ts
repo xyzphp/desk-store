@@ -19,6 +19,9 @@ export interface ArticleDraft {
 
 export interface ArticleSummary {
   id: number;
+  authorId?: number;
+  authorName?: string;
+  canDelete?: boolean;
   title: string;
   summary: string;
   categoryId: number;
@@ -37,6 +40,9 @@ export interface ArticleSummary {
 
 export interface ArticleRecord {
   id: number;
+  authorId?: number;
+  authorName?: string;
+  canDelete?: boolean;
   draft: ArticleDraft;
   published?: ArticleDraft;
   visibility: ArticleVisibility;
@@ -53,6 +59,7 @@ export interface ArticleTaxonomy {
   name: string;
   parentId: number;
   revision: number;
+  canManage?: boolean;
 }
 
 export interface ArticleFile {
@@ -79,6 +86,7 @@ export interface ArticleCatalog {
 export interface ArticleDetail {
   article: ArticleRecord;
   files: ArticleFile[];
+  taxonomies?: ArticleTaxonomy[];
 }
 
 export interface ArticleWorkspace {

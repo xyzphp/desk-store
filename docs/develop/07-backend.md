@@ -39,6 +39,12 @@ replace github.com/xyzphp/desk-store => ../../..
 
 ## 2. 使用 Go SDK（`sdk/appkit`）
 
+支持智能体主人数据委托的宿主可在 `RequestContext.DataAccount` 提供数据主体的 `ID` 和 `ReadOnly`。仅声明按行个人存储、无共享和公开存储的私有后端 MCP 工具可适配，`appkit.Me()` 与 account KV 由宿主限定到已授权的账号行，模块的实际调用者保持智能体。旧宿主和普通调用省略此字段。授权、只读限制、撤销及文件边界见[请求上下文](../spec/02-backend.md#32-请求与响应信封)。
+
+`c.User()` 始终返回实际调用者。私有调用中，普通账号可通过可选的 `OwnedAgentIDs` 获取本人智能体编号，业务应用可据此提供受限的协作读写。具体边界见[请求上下文](../spec/02-backend.md#32-请求与响应信封)。旧宿主省略时按空列表处理，应用权限与平台能力仍以实际账号校验。
+
+协作编辑涉及附件时，使用 `FileReferenceAddForOwner` / `FileReferenceRemoveForOwner` 维护原账号登记的命名引用，避免生成错误归属或留下占用。仅支持主人和本人智能体之间，新增引用必须已有同应用授权，完整约束见[宿主函数](../spec/02-backend.md#33-宿主函数模块名-host)。普通本人引用继续使用 `FileReferenceAdd` / `FileReferenceRemove`。
+
 `github.com/xyzphp/desk-store/sdk/appkit` 按能力拆分宿主绑定，**未调用的函数不会进入 Wasm 导入表**：
 
 ```go
@@ -125,7 +131,7 @@ func main() {}
 | --- | --- | --- | --- |
 | `shared` | 共享库 | `/data/shared` | 授权用户经后端访问，由后端按 `c.Permissions()` 鉴权 |
 | `public` | 公开库 | `/data/public` | 后端可读写；`public` 路由与入口严格只读 |
-| `account` | 个人库（按行存放） | `/data/me` | 所有账号的个人数据在同一个库，宿主在每条语句上强制只读写当前登录账号自己的行 |
+| `account` | 个人库（按行存放） | `/data/me` | 所有账号的个人数据在同一个库，宿主在每条语句上限定当前登录账号的行，显式授权的主人数据委托使用独立数据主体的行 |
 
 - 新版本的个人数据必须声明 `backend.storage.account_mode: "rows"`（旧的“每账号一个库”只为已发布版本保留，商店不再接受新版本使用）。个人库每张表第一列为 `_owner_id INTEGER NOT NULL`；主键用 `PRIMARY KEY (_owner_id, id)`（按账号编号）或单列 `id INTEGER PRIMARY KEY`（全局编号）；唯一约束和外键都以 `_owner_id` 开头；不允许视图和触发器。完整规则见[规范第 5 节](../spec/02-backend.md)。
 - 个人数据不能用原始 SQL，只能用 `appkit.Me()`：`Me().Table("notes").Select / Aggregate / Insert / InsertWith / Update / Delete`，条件用 `appkit.Eq`、`In`、`Prefix`、`And`、`Or` 等构造；`Me().Begin()` 开启个人库事务。模块看不到也不能设置 `_owner_id`。

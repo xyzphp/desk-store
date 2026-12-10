@@ -63,7 +63,14 @@ function readDetail(value: unknown): ArticleDetail {
   if (!isRecord(value) || value.ok !== true || !isRecord(value.article) || !Array.isArray(value.files)) {
     throw new Error(articleText().hooks.detailFormatError);
   }
-  return { article: value.article as unknown as ArticleRecord, files: value.files as ArticleFile[] };
+  if (value.taxonomies !== undefined && (!Array.isArray(value.taxonomies) || !value.taxonomies.every(validTaxonomy))) {
+    throw new Error(articleText().hooks.detailFormatError);
+  }
+  return {
+    article: value.article as unknown as ArticleRecord,
+    files: value.files as ArticleFile[],
+    taxonomies: value.taxonomies as ArticleTaxonomy[] | undefined,
+  };
 }
 
 function readWorkspace(value: unknown): ArticleWorkspace | undefined {
@@ -260,6 +267,20 @@ export function useArticles() {
         );
         if (controller.signal.aborted || requestGeneration !== generation.current) return;
         setRecord(result.article);
+        const references = result.taxonomies ?? [];
+        if (references.length) {
+          setCatalog((current) =>
+            current
+              ? {
+                  ...current,
+                  taxonomies: [
+                    ...current.taxonomies,
+                    ...references.filter((item) => !current.taxonomies.some((existing) => existing.id === item.id)),
+                  ],
+                }
+              : current,
+          );
+        }
         setDraft(copyDraft(result.article.draft));
         setEditorInitialContent(result.article.draft.content);
         setEditorResetKey((value) => value + 1);
@@ -383,6 +404,7 @@ export function useArticles() {
   const articleAction = useCallback(
     async (action: 'trash' | 'delete' | 'unpublish' | 'restore') => {
       if (!record || busy) return;
+      if (record.canDelete === false && action !== 'unpublish') return;
       const labels = {
         trash: articleText().hooks.trashConfirmTitle,
         delete: articleText().hooks.deleteConfirmTitle,
@@ -453,6 +475,13 @@ export function useArticles() {
       revision: number;
       action: 'save' | 'delete';
     }) => {
+      if (
+        catalog?.taxonomies.some(
+          (item) => item.canManage === false && (item.id === input.id || item.id === input.parentId),
+        )
+      ) {
+        throw new Error(articleText().hooks.taxonomyOwnerOnly);
+      }
       const initialIds = new Set(catalog?.taxonomies.map((item) => item.id) ?? []);
       const reconcile = async () => {
         const latest = await loadCatalog();
@@ -655,9 +684,7 @@ export function useArticles() {
         if (!fid) throw new Error(articleText().hooks.uploadIdInvalid);
         setFiles((current) => [...current.filter((item) => item.id !== registered.id), registered]);
         if (attachToDraft) {
-          setDraft((current) =>
-            current ? { ...current, fileIds: [...new Set([...current.fileIds, fid])] } : current,
-          );
+          setDraft((current) => (current ? { ...current, fileIds: [...new Set([...current.fileIds, fid])] } : current));
         }
         return { file: registered, tempUrl: picked.url };
       } catch (failure) {
@@ -815,7 +842,14 @@ export function useArticles() {
   ]);
 
   const setFilter = useCallback(
-    (next: Partial<{ view: ArticleView; query: string; category: number; tag: number }>) => {
+    (
+      next: Partial<{
+        view: ArticleView;
+        query: string;
+        category: number;
+        tag: number;
+      }>,
+    ) => {
       if (next.view !== undefined) setView(next.view);
       if (next.query !== undefined) setQuery(next.query.slice(0, 100));
       if (next.category !== undefined) setCategory(next.category);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnchorPopover, Icon, useMessages } from '@xyzos/desk-ui';
+import { AnchorPopover, HelpTip, Icon, useMessages } from '@xyzos/desk-ui';
 import { MarkdownVisualEditor, type MarkdownVisualEditorHandle } from '../../shared/markdown/MarkdownVisualEditor';
 import { TextAIEditor } from '../../shared/ai/TextAIEditor';
 import { FilePickerDialog } from '../../shared/files/FilePickerDialog';
@@ -259,7 +259,13 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
         end: node?.selectionEnd ?? selection[1],
       };
     }
-    return visualEditor.current?.selection() ?? { value: draft?.content ?? '', start: selection[0], end: selection[1] };
+    return (
+      visualEditor.current?.selection() ?? {
+        value: draft?.content ?? '',
+        start: selection[0],
+        end: selection[1],
+      }
+    );
   }, [draft?.content, mode, selection]);
 
   const updateContent = useCallback(
@@ -488,6 +494,12 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
               <Icon className="xyz-icon lucide" name={state.libraryCollapsed ? 'minimize-2' : 'maximize-2'} />
             </button>
           </div>
+          {state.record?.canDelete === false && (
+            <span className="ar-save-state">
+              {state.record.authorName}
+              <HelpTip text={t.editor.agentArticleHelp} />
+            </span>
+          )}
           <span className="ar-save-state" data-ar-save-state>
             {trashed
               ? t.editor.trashedBadge
@@ -499,7 +511,7 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
           </span>
         </div>
         <div className="ar-editor-actions-right">
-          {state.record && !trashed && (
+          {state.record && state.record.canDelete !== false && !trashed && (
             <button
               type="button"
               className="ar-danger"
@@ -523,27 +535,29 @@ export function ArticleEditor({ state }: { state: ArticleState }) {
             </button>
           )}
           {trashed ? (
-            <>
-              <button
-                type="button"
-                data-ar-action="restore"
-                disabled={state.busy}
-                onClick={() => void state.articleAction('restore')}
-              >
-                <Icon className="xyz-icon lucide" name="rotate-ccw" />
-                {t.editor.restore}
-              </button>
-              <button
-                type="button"
-                className="ar-danger"
-                data-ar-action="delete"
-                disabled={state.busy}
-                onClick={() => void state.articleAction('delete')}
-              >
-                <Icon className="xyz-icon lucide" name="trash-2" />
-                {t.editor.deleteForever}
-              </button>
-            </>
+            state.record?.canDelete !== false && (
+              <>
+                <button
+                  type="button"
+                  data-ar-action="restore"
+                  disabled={state.busy}
+                  onClick={() => void state.articleAction('restore')}
+                >
+                  <Icon className="xyz-icon lucide" name="rotate-ccw" />
+                  {t.editor.restore}
+                </button>
+                <button
+                  type="button"
+                  className="ar-danger"
+                  data-ar-action="delete"
+                  disabled={state.busy}
+                  onClick={() => void state.articleAction('delete')}
+                >
+                  <Icon className="xyz-icon lucide" name="trash-2" />
+                  {t.editor.deleteForever}
+                </button>
+              </>
+            )
           ) : (
             <>
               <button type="button" data-ar-save disabled={state.busy || !isDirty} onClick={() => void state.save()}>

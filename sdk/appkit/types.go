@@ -62,19 +62,31 @@ type RequestEnvelope struct {
 
 // RequestContext 由宿主填写，模块只读。
 type RequestContext struct {
-	AppSlug     string   `json:"app_slug"`
-	Entry       string   `json:"entry"`
-	User        *User    `json:"user,omitempty"`
-	Permissions []string `json:"permissions"`
-	Locale      string   `json:"locale"`
-	Route       string   `json:"route"`
-	Visibility  string   `json:"visibility"`
+	AppSlug     string       `json:"app_slug"`
+	Entry       string       `json:"entry"`
+	User        *User        `json:"user,omitempty"`
+	Permissions []string     `json:"permissions"`
+	Locale      string       `json:"locale"`
+	Route       string       `json:"route"`
+	Visibility  string       `json:"visibility"`
+	DataAccount *DataAccount `json:"data_account,omitempty"`
+}
+
+// DataAccount identifies the separately authorized account storage subject.
+// User and identity.me continue to identify the actual calling Agent.
+type DataAccount struct {
+	ID       int64 `json:"id"`
+	ReadOnly bool  `json:"read_only"`
 }
 
 // User 是已认证调用者的最小身份信息。
 type User struct {
 	ID          int64  `json:"id"`
 	DisplayName string `json:"display_name"`
+	// OwnedAgentIDs is supplied by the host on private authenticated entries.
+	// It describes a person's own agent accounts without changing the caller.
+	// Applications must still authorize each business operation explicitly.
+	OwnedAgentIDs []int64 `json:"owned_agent_ids,omitempty"`
 }
 
 // ResponseEnvelope 是模块经 host.response_write 写出的响应信封。

@@ -89,10 +89,11 @@ func loadFileMeta(db *sql.DB, fileID int64) (articleFileMeta, error) {
 	return m, err
 }
 
-func listOwnerFileMetaMap(db *sql.DB, owner int64) (map[int64]articleFileMeta, error) {
+func listAccessibleFileMetaMap(db *sql.DB, user *appkit.User) (map[int64]articleFileMeta, error) {
+	placeholders, owners := articleOwnerScope(user)
 	rows, err := db.Query(
-		`SELECT file_id, user_id, name, media_type, size_bytes, width, height, updated_at FROM article_file_meta WHERE user_id = ? ORDER BY updated_at DESC`,
-		owner,
+		`SELECT file_id, user_id, name, media_type, size_bytes, width, height, updated_at FROM article_file_meta WHERE user_id IN (`+placeholders+`) ORDER BY updated_at DESC`,
+		owners...,
 	)
 	if err != nil {
 		return nil, err
@@ -254,10 +255,24 @@ func listArticleFileIDs(db *sql.DB, articleID int64) ([]int64, error) {
 	return ids, rows.Err()
 }
 
-func syncArticleReferences(db *sql.DB, record articleRecord, prevFiles []int64) error {
-	if _, err := db.Exec(`DELETE FROM user_article_files WHERE article_id = ?`, record.ID); err != nil {
+func updateArticleFileReference(db *sql.DB, callerID, fileID int64, refKey string, add bool) error {
+	meta, err := loadFileMeta(db, fileID)
+	if err != nil {
 		return err
 	}
+	if meta.UserID != callerID {
+		if add {
+			return appkit.FileReferenceAddForOwner(formatFileID(fileID), refKey, meta.UserID)
+		}
+		return appkit.FileReferenceRemoveForOwner(formatFileID(fileID), refKey, meta.UserID)
+	}
+	if add {
+		return appkit.FileReferenceAdd(formatFileID(fileID), refKey)
+	}
+	return appkit.FileReferenceRemove(formatFileID(fileID), refKey)
+}
+
+func syncArticleReferences(db *sql.DB, callerID int64, record articleRecord, prevFiles []int64) error {
 	draftFiles, publicFiles := map[int64]bool{}, map[int64]bool{}
 	for _, id := range record.Draft.FileIDs {
 		draftFiles[id] = true
@@ -282,27 +297,37 @@ func syncArticleReferences(db *sql.DB, record articleRecord, prevFiles []int64) 
 	}
 	now := time.Now().UnixMilli()
 	refKey := articleRefKey(record.ID)
+	previous := make(map[int64]bool, len(prevFiles))
+	for _, id := range prevFiles {
+		previous[id] = true
+	}
 	for id := range all {
-		if _, err := db.Exec(
+		if !previous[id] {
+			if err := updateArticleFileReference(db, callerID, id, refKey, true); err != nil {
+				return err
+			}
+			if err := updateArticleFileReference(db, callerID, id, tempFileRefKey, false); err != nil {
+				return err
+			}
+		}
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM user_article_files WHERE article_id = ?`, record.ID); err != nil {
+		return err
+	}
+	for id := range all {
+		if _, err := tx.Exec(
 			`INSERT INTO user_article_files(article_id, file_id, draft_ref, published_ref, created_at) VALUES(?, ?, ?, ?, ?)`,
 			record.ID, id, boolInt(draftFiles[id]), boolInt(publicFiles[id]), now,
 		); err != nil {
 			return err
 		}
-		fidStr := formatFileID(id)
-		_ = appkit.FileReferenceAdd(fidStr, refKey)
-		_ = appkit.FileReferenceRemove(fidStr, tempFileRefKey)
 	}
-	// 释放本文章不再引用的文件
-	for _, oldID := range prevFiles {
-		if !all[oldID] {
-			fidStr := formatFileID(oldID)
-			_ = appkit.FileReferenceRemove(fidStr, refKey)
-			_ = appkit.FileReferenceRemove(fidStr, tempFileRefKey)
-		}
-	}
-
-	if _, err := db.Exec(`DELETE FROM user_article_public_taxonomies WHERE article_id = ?`, record.ID); err != nil {
+	if _, err := tx.Exec(`DELETE FROM user_article_public_taxonomies WHERE article_id = ?`, record.ID); err != nil {
 		return err
 	}
 	if record.Published != nil {
@@ -311,7 +336,21 @@ func syncArticleReferences(db *sql.DB, record articleRecord, prevFiles []int64) 
 			ids = append(ids, record.Published.CategoryID)
 		}
 		for _, tid := range ids {
-			if _, err := db.Exec(portableSQL(`INSERT OR IGNORE INTO user_article_public_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`), record.ID, tid); err != nil {
+			if _, err := tx.Exec(portableSQL(`INSERT OR IGNORE INTO user_article_public_taxonomies(article_id, taxonomy_id) VALUES(?, ?)`), record.ID, tid); err != nil {
+				return err
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// Release obsolete host references after committing the app's reference index.
+	for _, oldID := range prevFiles {
+		if !all[oldID] {
+			if err := updateArticleFileReference(db, callerID, oldID, tempFileRefKey, false); err != nil {
+				return err
+			}
+			if err := updateArticleFileReference(db, callerID, oldID, refKey, false); err != nil {
 				return err
 			}
 		}
@@ -319,12 +358,11 @@ func syncArticleReferences(db *sql.DB, record articleRecord, prevFiles []int64) 
 	return nil
 }
 
-func releaseArticleFileReferences(articleID int64, fileIDs []int64) {
+func releaseArticleFileReferences(db *sql.DB, callerID, articleID int64, fileIDs []int64) {
 	refKey := articleRefKey(articleID)
 	for _, fid := range fileIDs {
-		fidStr := formatFileID(fid)
-		_ = appkit.FileReferenceRemove(fidStr, refKey)
-		_ = appkit.FileReferenceRemove(fidStr, tempFileRefKey)
+		_ = updateArticleFileReference(db, callerID, fid, tempFileRefKey, false)
+		_ = updateArticleFileReference(db, callerID, fid, refKey, false)
 	}
 }
 
@@ -480,6 +518,9 @@ func handleFileContent(c *appkit.Context) {
 	db := appkit.OpenDB("shared")
 	meta, err := loadFileMeta(db, fid)
 	allowed := err == nil && meta.UserID == user.ID
+	if !allowed {
+		allowed = canReadArticleFile(db, user, fid)
+	}
 	if !allowed && c.HasPermission("site.settings") {
 		var siteFile int64
 		if db.QueryRow(`SELECT file_id FROM article_site_files WHERE site_id = 1 AND file_id = ?`, fid).Scan(&siteFile) == nil {
@@ -499,6 +540,14 @@ func handleFileContent(c *appkit.Context) {
 	sendArticleFileResponse(c, fid, mediaType)
 }
 
+func canReadArticleFile(db *sql.DB, user *appkit.User, fid int64) bool {
+	placeholders, owners := articleOwnerScope(user)
+	args := append([]any{fid}, owners...)
+	var id int64
+	err := db.QueryRow(`SELECT f.file_id FROM user_article_files f JOIN user_articles a ON a.id = f.article_id WHERE f.file_id = ? AND a.user_id IN (`+placeholders+`) AND (f.draft_ref = 1 OR f.published_ref = 1) LIMIT 1`, args...).Scan(&id)
+	return err == nil
+}
+
 func handleArticleDraftFile(c *appkit.Context) {
 	user, ok := requireUser(c)
 	if !ok {
@@ -515,8 +564,8 @@ func handleArticleDraftFile(c *appkit.Context) {
 		return
 	}
 	db := appkit.OpenDB("shared")
-	var owner int64
-	if err := db.QueryRow(`SELECT user_id FROM user_articles WHERE id = ? AND user_id = ? AND trashed_at = 0`, articleID, user.ID).Scan(&owner); err != nil {
+	record, err := accessibleArticle(db, user, articleID)
+	if err != nil || record.TrashedAt != 0 {
 		articleAPIError(c, sql.ErrNoRows)
 		return
 	}

@@ -345,6 +345,26 @@ func FileReferenceRemove(fileID, refKey string) error {
 	}, nil)
 }
 
+// FileReferenceAddForOwner extends an existing app reference belonging to the
+// caller's agent or that agent's owner. Private backend entries only.
+func FileReferenceAddForOwner(fileID, refKey string, ownerID int64) error {
+	return PlatformCall("files.reference.add", map[string]any{
+		"file_id":  fileID,
+		"ref_key":  refKey,
+		"owner_id": ownerID,
+	}, nil)
+}
+
+// FileReferenceRemoveForOwner removes one named reference belonging to the
+// caller's agent or that agent's owner. Cross-account calls require a refKey.
+func FileReferenceRemoveForOwner(fileID, refKey string, ownerID int64) error {
+	return PlatformCall("files.reference.remove", map[string]any{
+		"file_id":  fileID,
+		"ref_key":  refKey,
+		"owner_id": ownerID,
+	}, nil)
+}
+
 // ReferencedFile 是 platform_call("files.reference.read") 的返回：已被本应用登记引用的用户文件。
 type ReferencedFile struct {
 	FileID    string `json:"file_id"`
