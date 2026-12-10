@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.0.3
+
+- 使用更新后的 AppKit SDK 重新构建 Wasm 后端。
+
 ## 1.0.2
 
 - 声明支持 MySQL 与 PostgreSQL，`migrations-mysql/`、`migrations-postgres/` 提供与 SQLite 编号一致的共享库与公开库迁移。

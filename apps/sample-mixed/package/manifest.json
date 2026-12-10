@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "sample-mixed",
   "name": "混合示例",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "格式 2 的示例：界面、后端、迁移、AI 工具与技能。",
   "entry": "index.html",
   "icon": "icon.svg",
