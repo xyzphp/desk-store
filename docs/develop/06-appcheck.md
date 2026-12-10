@@ -27,7 +27,7 @@ go run ./cmd/appcheck <子命令> [参数]
 
 当应用存在 `build.json` 时，`check`、`pack`、`summary` 和 `build` 会自动在临时目录完成构建并校验：
 
-1. 使用登记工具链（Node 22 + `pnpm` / Go 1.26）构建界面与 Wasm 后端；本地版本差异仅提示，CI 严格校验；
+1. 使用登记工具链（Node 22 + `pnpm` / Go 1.27）构建界面与 Wasm 后端；本地版本差异仅提示，CI 严格校验；
 2. 静态扫描 `backend/app.wasm`：核验导出了 `memory`、`_initialize`、`handle`（可选 `migrate`），且仅从 `wasi_snapshot_preview1` 和 `host` 导入清单已声明的能力函数；
 3. 校验迁移文件编号连续性、SQL 白名单及历史摘要不可变；
 4. 校验 MCP `input_schema` 子集与 `skills/*/SKILL.md` Frontmatter 及引用工具存在性。

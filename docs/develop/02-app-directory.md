@@ -60,7 +60,7 @@ apps/<slug>/
 | ZIP 本体大小 | ≤ 2 MB | ≤ 18 MB |
 | 文件总数（含 `manifest.json`） | ≤ 32 个 | ≤ 500 个 |
 | `manifest.json` 大小 | ≤ 32 KB | ≤ 64 KB |
-| 单文件上限 | ≤ 1 MB | ≤ 2 MB（`backend/app.wasm` 8 MB） |
+| 单文件上限 | ≤ 1 MB | ≤ 2 MB（`backend/app.wasm` 12 MB） |
 | 图标文件 | 根目录 SVG / PNG / JPEG / WebP，≤ 64 KB | 同左 |
 | 允许扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 以上全部，另加 `.md .sql .wasm .map` 与声明的壁纸 `.mp4` |
 | 路径安全 | 禁止符号链接、反斜杠、绝对路径和 `..` | 同左 |
@@ -85,13 +85,13 @@ apps/<slug>/
     "output": "dist"
   },
   "backend": {
-    "toolchain": "go@1.26",
+    "toolchain": "go@1.27",
     "abi": 1
   }
 }
 ```
 
-- 仅使用商店登记的固定工具链版本（当前为 `node@22`、`go@1.26`）；
+- 仅使用商店登记的固定工具链版本（当前为 `node@22`、`go@1.27`）；
 - 前端在隔离环境中执行 `pnpm install --frozen-lockfile` 与 `pnpm run <command>` 并复制 `output`；
 - 后端以固定参数编译为 WASI preview 1 reactor 模块，CI 连续构建两次比对摘要确保可复现。
 

@@ -36,7 +36,7 @@ var formatTwoExtensions = func() map[string]bool {
 var formatLimits = map[int]FormatLimits{
 	1: {PackageSize: 1 << 20, CompressedSize: 2 << 20, SingleFile: 1 << 20, FileCount: 32, EntryCount: 64, Extensions: formatOneExtensions},
 	2: {
-		PackageSize: 16 << 20, CompressedSize: 18 << 20, SingleFile: 2 << 20, ModuleSize: 8 << 20,
+		PackageSize: 16 << 20, CompressedSize: 18 << 20, SingleFile: 2 << 20, ModuleSize: 12 << 20,
 		FileCount: 500, EntryCount: 1000, Extensions: formatTwoExtensions,
 	},
 }

@@ -42,7 +42,7 @@ Skill 源码位于 [skills/desk-store-app-dev](https://github.com/xyzphp/desk-st
 完成源码、清单、权限说明和 ZIP，先在本地测试系统安装联调。
 ```
 
-开发工具可以通过 Go 模块下载，独立应用无需准备商店网站工程。需要 Go 1.26.10 或兼容版本，有前端构建时使用商店登记的 Node 22 与 pnpm。
+开发工具可以通过 Go 模块下载，独立应用无需准备商店网站工程。需要 Go 1.27.3 或兼容版本，有前端构建时使用商店登记的 Node 22 与 pnpm。
 
 ```sh
 go install github.com/xyzphp/desk-store/cmd/appcheck@main

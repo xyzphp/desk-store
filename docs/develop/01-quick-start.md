@@ -8,7 +8,7 @@
 
 ## 准备环境
 
-- [Go](https://go.dev/dl/) `1.26` 或更新版本：运行校验与打包工具 `appcheck`，并编译格式 2 Wasm 后端；
+- [Go](https://go.dev/dl/) `1.27` 或更新版本：运行校验与打包工具 `appcheck`，并编译格式 2 Wasm 后端；
 - Node.js `22` + `pnpm`（开发需要构建前端的格式 2 应用或预览商店站点时使用）；
 - 一套兼容 Desk Store 的目标系统用于本地实机联调；
 - GitHub 账号，用于提交 Pull Request。

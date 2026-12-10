@@ -12,7 +12,7 @@
 
 ```json
 {
-  "backend": { "toolchain": "go@1.26", "abi": 1 }
+  "backend": { "toolchain": "go@1.27", "abi": 1 }
 }
 ```
 
@@ -30,7 +30,7 @@ GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 GOFLAGS=-mod=readonly \
 ```text
 module example.com/my-app/backend
 
-go 1.26.10
+go 1.27.3
 
 require github.com/xyzphp/desk-store v0.0.0
 

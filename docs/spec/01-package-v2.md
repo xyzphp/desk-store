@@ -36,7 +36,7 @@ package/
 | ZIP 本体 | 2 MB | 18 MB |
 | 文件数（含 manifest.json） | 32 | 500 |
 | manifest.json | 32 KB | 64 KB |
-| 单文件 | 1 MB | 2 MB（`backend/app.wasm` 8 MB） |
+| 单文件 | 1 MB | 2 MB（`backend/app.wasm` 12 MB） |
 | 扩展名 | `.html .css .js .json .svg .png .jpg .jpeg .webp .woff2 .txt` | 另加 `.md .sql .wasm .map`，声明的壁纸视频可用 `.mp4` |
 
 新增扩展名只能出现在固定位置：`.wasm` 只能是 `backend/app.wasm`，`.sql` 只能在 `backend/migrations/`、`backend/migrations-mysql/` 或 `backend/migrations-postgres/` 下，`.md` 只能在 `skills/` 或 `mcp/prompts/` 下；`skills/` 下只允许 `.md`、`.txt`、`.json`；`backend/` 下只允许模块与上述迁移目录。

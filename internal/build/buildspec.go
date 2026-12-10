@@ -41,7 +41,7 @@ type BackendBuild struct {
 // 商店登记的固定工具链：界面为 Node 主版本，后端为 Go 版本前缀。
 var (
 	uiToolchains      = map[string]int{"node@22": 22}
-	backendToolchains = map[string]string{"go@1.26": "go1.26"}
+	backendToolchains = map[string]string{"go@1.26": "go1.26", "go@1.27": "go1.27"}
 	buildCommand      = regexp.MustCompile(`^[a-z][a-z0-9:-]{0,31}$`)
 )
 

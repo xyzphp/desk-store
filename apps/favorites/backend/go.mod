@@ -1,6 +1,6 @@
 module example.com/favorites/backend
 
-go 1.26.10
+go 1.27.3
 
 require (
 	github.com/xyzphp/desk-store v0.0.0
