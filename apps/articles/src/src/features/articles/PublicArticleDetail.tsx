@@ -113,7 +113,7 @@ export function PublicArticleDetail({
       <div className={`reader-detail-layout${noHero ? ' no-hero' : ''}`}>
         <article className="reader-detail" aria-labelledby="readerArticleTitle">
           {coverPath && !coverFailed && !square ? (
-            <div className="article-img reader-detail-banner is-banner">
+            <div className="reader-detail-banner is-banner">
               <img
                 className="reader-detail-banner-img"
                 src={coverPath}
