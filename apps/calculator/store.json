@@ -1,0 +1,8 @@
+{
+  "summary": "桌面与窗口计算器：支持四则运算、百分比、键盘输入与历史记录，提供 2×2、2×3、3×3 玻璃桌面小组件。",
+  "category": "tools",
+  "tags": ["小组件", "计算器", "工具"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

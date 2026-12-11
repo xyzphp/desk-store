@@ -1,0 +1,8 @@
+{
+  "summary": "桌面视频播放器：直接从文件管理选取视频文件流式播放，支持倍速、循环、全屏与 2×2、3×2、3×3 玻璃桌面小组件。",
+  "category": "tools",
+  "tags": ["小组件", "视频", "播放器", "影音"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

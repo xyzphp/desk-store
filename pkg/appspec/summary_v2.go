@@ -176,6 +176,9 @@ func (m Manifest) formatTwoCapabilities() []string {
 		if s.Desktop != nil {
 			marks = append(marks, "surface.desktop")
 		}
+		if len(s.Widgets) > 0 {
+			marks = append(marks, "surface.widgets")
+		}
 		if s.Public != nil {
 			marks = append(marks, "surface.public")
 			if s.Public.Session == "optional" {

@@ -1,0 +1,38 @@
+{
+  "format": 2,
+  "slug": "music-player",
+  "name": "音乐播放器",
+  "version": "1.0.1",
+  "description": "从文件管理选取并播放音频文件，支持播放列表、进度拖动与多尺寸玻璃桌面小组件。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "width": 680, "height": 460, "min_width": 420, "min_height": 340 },
+  "requires": { "platform": 1 },
+  "access": {
+    "default_grant": "all_accounts_and_new"
+  },
+  "surfaces": {
+    "home": "/",
+    "widgets": [
+      {
+        "id": "default",
+        "title": "音乐播放器",
+        "title_en": "Music Player",
+        "description": "从文件管理选取并播放音频",
+        "entry": "widget.html",
+        "sizes": ["2x1", "2x2", "3x2"],
+        "default_size": "2x2",
+        "allow_rail": true,
+        "transparent": true
+      }
+    ]
+  },
+  "platform": {
+    "uses": ["files.pick", "ui"],
+    "provides": {
+      "open_with": {
+        "types": ["audio/*", ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".weba"]
+      }
+    }
+  }
+}

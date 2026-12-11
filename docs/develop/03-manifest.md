@@ -281,6 +281,7 @@
 | `access.permissions` / `access.default_grant` | 应用内权限 / 默认授予 |
 | `surface.standalone` / `surface.public` / `surface.public.session` | 独立页 / 公开页 / 公开页可选登录态 |
 | `surface.desktop` | 桌面模式入口（`surfaces.desktop`） |
+| `surface.widgets` | 交互式桌面网格小组件（`surfaces.widgets`），见[小组件入口](../platform/06-surfaces-and-public.md#6-桌面小组件-surfaceswidgets) |
 | `backend.http.public` | 后端声明 `"host": "*"`：只读访问任意公网网站 |
 | `uses.<能力>` / `provides.<扩展点>` | `platform` 声明 |
 | `mcp.tools` / `mcp.declarative` / `mcp.remote` / `mcp.resources` / `mcp.prompts` / `skills` | MCP 与技能组件 |

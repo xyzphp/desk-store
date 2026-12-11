@@ -6,7 +6,7 @@
   }
 
   .desk-bookmark-split {
-    grid-template-columns: 184px minmax(0, 1fr);
+    grid-template-columns: var(--ds-sidebar-width, 248px) minmax(0, 1fr);
   }
 
   .desk-bookmark-sidebar {
@@ -739,7 +739,7 @@
 
   @container ds-workspace (max-width: 850px) {
     .desk-bookmark-split {
-      grid-template-columns: 175px minmax(0, 1fr);
+      grid-template-columns: var(--ds-sidebar-width-compact, 210px) minmax(0, 1fr);
     }
 
     .desk-bookmark-toolbar {

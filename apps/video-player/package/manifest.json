@@ -1,0 +1,38 @@
+{
+  "format": 2,
+  "slug": "video-player",
+  "name": "视频播放器",
+  "version": "1.0.1",
+  "description": "从文件管理选取并播放视频文件，支持倍速、循环、全屏与多尺寸玻璃桌面小组件。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "width": 860, "height": 560, "min_width": 480, "min_height": 340 },
+  "requires": { "platform": 1 },
+  "access": {
+    "default_grant": "all_accounts_and_new"
+  },
+  "surfaces": {
+    "home": "/",
+    "widgets": [
+      {
+        "id": "default",
+        "title": "视频播放器",
+        "title_en": "Video Player",
+        "description": "从文件管理选取并播放视频",
+        "entry": "widget.html",
+        "sizes": ["2x2", "3x2", "3x3"],
+        "default_size": "3x2",
+        "allow_rail": false,
+        "transparent": true
+      }
+    ]
+  },
+  "platform": {
+    "uses": ["files.pick", "ui"],
+    "provides": {
+      "open_with": {
+        "types": ["video/*", ".mp4", ".m4v", ".webm", ".ogv", ".mov"]
+      }
+    }
+  }
+}

@@ -106,7 +106,7 @@ export default function Articles() {
     onPointerMove: moveResize,
     onPointerUp: stopResize,
     onPointerCancel: stopResize,
-    onDoubleClick: () => (side === 'sidebar' ? state.setSidebarWidth(224) : state.setLibraryWidth(292)),
+    onDoubleClick: () => (side === 'sidebar' ? state.setSidebarWidth(248) : state.setLibraryWidth(292)),
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       const delta = event.shiftKey ? 40 : 12;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

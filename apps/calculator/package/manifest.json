@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "slug": "calculator",
+  "name": "计算器",
+  "version": "1.0.1",
+  "description": "简洁高效的桌面计算器，支持四则运算、键盘输入、历史记录以及多尺寸玻璃桌面小组件。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "width": 360, "height": 540, "min_width": 320, "min_height": 420 },
+  "requires": { "platform": 1 },
+  "access": {
+    "default_grant": "all_accounts_and_new"
+  },
+  "surfaces": {
+    "home": "/",
+    "widgets": [
+      {
+        "id": "default",
+        "title": "计算器",
+        "title_en": "Calculator",
+        "description": "快捷四则运算与连续计算",
+        "entry": "widget.html",
+        "sizes": ["2x2", "2x3", "3x3"],
+        "default_size": "2x2",
+        "allow_rail": true,
+        "transparent": true
+      }
+    ]
+  },
+  "platform": {
+    "uses": ["ui"]
+  }
+}

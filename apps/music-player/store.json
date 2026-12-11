@@ -1,0 +1,8 @@
+{
+  "summary": "桌面音乐播放器：直接从文件管理选取音频文件播放，支持播放列表、拖动进度、循环与 2×1、2×2、3×2 玻璃桌面小组件。",
+  "category": "tools",
+  "tags": ["小组件", "音乐", "音频", "播放器"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

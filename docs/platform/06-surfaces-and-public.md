@@ -113,3 +113,36 @@ await invoke('platform', {
 - 右键菜单、弹出层位于页面内，会被系统卡片列与菜单栏盖住，应按 `insets` 留出安全区。需要盖住整个桌面的对话框使用 `ui.openOverlay`。
 - `workspaceState` 在本次登录内跨模式切换保留，刷新后不恢复；需要长期保存的界面偏好用 `desktop.prefs`。
 - 页面调用 `closeWindow` 等同于切回“桌面”。
+
+## 6. 桌面小组件 `surfaces.widgets`
+
+格式 2 应用可声明 1–4 个包内小组件入口，供用户添加到桌面网格。小组件复用应用授权，不额外授予文件、网络或后端权限；不支持 `gateway_page`。应用仍须声明主界面 `entry`。
+
+```json
+{
+  "surfaces": {
+    "widgets": [{
+      "id": "overview",
+      "title": "概览",
+      "title_en": "Overview",
+      "entry": "widget.html",
+      "sizes": ["2x1", "2x2"],
+      "default_size": "2x2",
+      "allow_rail": true,
+      "transparent": true
+    }]
+  }
+}
+```
+
+| 字段 | 规则 |
+| --- | --- |
+| `id` | 应用内唯一，1–32 个小写字母、数字、连字符或下划线，首字符为字母或数字 |
+| `title` / `title_en` / `description` | 标题必填且最多 24 字；英文标题可选且最多 32 字；说明可选且最多 80 字；均不得有首尾空白或控制字符 |
+| `entry` | 指向包内存在的相对 HTML 文件，不得含 `..`、反斜杠、查询或片段 |
+| `sizes` | 1–12 个不重复的 `WxH` 网格尺寸，单边范围 1–6 |
+| `default_size` | 必须出现在 `sizes` 中 |
+| `allow_rail` | 是否允许放入右侧卡片栏，默认 `false` |
+| `transparent` | 是否使用透明底色，默认 `true` |
+
+页面以 `sandbox="allow-scripts"` 加载，保持无同源权限。壳传入当前主题、强调色与尺寸，初始尺寸可从查询参数 `size` 读取，变化时接收 `xyzos:widget:size` 消息。应用必须核对父窗口和既有桥接协议；锁屏后页面卸载。清单生成能力标记 `surface.widgets`，安装目标须支持该标记。

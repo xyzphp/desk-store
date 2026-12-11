@@ -1,5 +1,5 @@
 html, body, #root { height: 100%; margin: 0; }
-.tc-app { height: 100%; display: grid; grid-template-columns: 220px 1fr; overflow: hidden; }
+.tc-app { height: 100%; display: grid; grid-template-columns: var(--ds-sidebar-width, 248px) 1fr; overflow: hidden; }
 .tc-sidebar { border-right: 1px solid var(--ds-border-subtle); padding: var(--ds-space-md); display: flex; flex-direction: column; gap: var(--ds-space-sm); overflow: auto; }
 .tc-main { padding: var(--ds-space-lg); overflow: auto; display: flex; flex-direction: column; gap: var(--ds-space-md); }
 .tc-board-row { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-xs); border-radius: var(--ds-radius-md); }

@@ -48,6 +48,8 @@ type Surfaces struct {
 	Public     *PublicSurface `json:"public,omitempty"`
 	// Desktop 是桌面模式入口（见 desktop_surface.go）。
 	Desktop *DesktopSurface `json:"desktop,omitempty"`
+	// Widgets 是可放置到桌面网格的交互式小组件（见 widget_surface.go）。
+	Widgets []WidgetSurface `json:"widgets,omitempty"`
 }
 
 // SurfacePages 是一个入口的页面规则。
@@ -163,6 +165,9 @@ func (m *Manifest) validateFormatTwo(files []File) error {
 		return err
 	}
 	if err := m.validateDesktopSurface(files); err != nil {
+		return err
+	}
+	if err := m.validateWidgetSurfaces(files); err != nil {
 		return err
 	}
 	if err := m.validateMCP(files); err != nil {

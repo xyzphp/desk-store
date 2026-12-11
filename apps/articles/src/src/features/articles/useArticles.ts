@@ -112,7 +112,7 @@ function readWorkspace(value: unknown): ArticleWorkspace | undefined {
     ...(Number.isSafeInteger(value.revision) ? { revision: Number(value.revision) } : {}),
     layout,
     libraryCollapsed: value.libraryCollapsed === true,
-    sidebarWidth: Number.isFinite(value.sidebarWidth) ? Math.max(150, Math.min(420, Number(value.sidebarWidth))) : 224,
+    sidebarWidth: Number.isFinite(value.sidebarWidth) ? Math.max(150, Math.min(420, Number(value.sidebarWidth))) : 248,
     libraryWidth: Number.isFinite(value.libraryWidth) ? Math.max(200, Math.min(520, Number(value.libraryWidth))) : 292,
     categoriesCollapsed: value.categoriesCollapsed === true,
     tagsCollapsed: value.tagsCollapsed === true,
@@ -164,7 +164,7 @@ export function useArticles() {
   const [layout, setLayout] = useState<'card' | 'list'>('card');
   const [editorMode, setEditorMode] = useState<'edit' | 'split' | 'preview'>('edit');
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(224);
+  const [sidebarWidth, setSidebarWidth] = useState(248);
   const [libraryWidth, setLibraryWidth] = useState(292);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -774,7 +774,7 @@ export function useArticles() {
       setEditorMode(snapshot.editorMode ?? 'edit');
       setLibraryCollapsed(snapshot.libraryCollapsed);
       setSidebarWidth(
-        Number.isFinite(snapshot.sidebarWidth) ? Math.max(150, Math.min(420, Number(snapshot.sidebarWidth))) : 224,
+        Number.isFinite(snapshot.sidebarWidth) ? Math.max(150, Math.min(420, Number(snapshot.sidebarWidth))) : 248,
       );
       setLibraryWidth(
         Number.isFinite(snapshot.libraryWidth) ? Math.max(200, Math.min(520, Number(snapshot.libraryWidth))) : 292,

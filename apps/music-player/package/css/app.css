@@ -1,0 +1,336 @@
+:root {
+  color-scheme: light dark;
+  --accent: #ec4899;
+  --text: #111827;
+  --text-2: rgba(17, 24, 39, 0.68);
+  --surface: #f7f8fc;
+  --card: rgba(255, 255, 255, 0.72);
+  --chip: rgba(17, 24, 39, 0.08);
+  --chip-hover: rgba(17, 24, 39, 0.14);
+  --border: rgba(17, 24, 39, 0.12);
+  --text-shadow: none;
+}
+
+html[data-theme='dark'] {
+  --text: #f9fafb;
+  --text-2: rgba(249, 250, 251, 0.72);
+  --surface: #14171f;
+  --card: rgba(255, 255, 255, 0.08);
+  --chip: rgba(255, 255, 255, 0.12);
+  --chip-hover: rgba(255, 255, 255, 0.2);
+  --border: rgba(255, 255, 255, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: var(--surface);
+  text-shadow: var(--text-shadow);
+  user-select: none;
+}
+
+body[data-mode='widget'] {
+  background: transparent;
+}
+
+.mp-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+}
+
+body[data-mode='widget'] .mp-root {
+  padding: 2px;
+  gap: 6px;
+}
+
+.mp-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.mp-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+body[data-size='2x1'] .mp-main {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mp-disc {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #6366f1));
+  color: #ffffff;
+  text-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.mp-disc.is-playing {
+  animation: mp-spin 12s linear infinite;
+}
+
+@keyframes mp-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+body[data-size='2x1'] .mp-disc {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+body[data-size='2x2'] .mp-disc {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+}
+
+.mp-track-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-track-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-track-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-size='2x1'] .mp-track-sub {
+  display: none;
+}
+
+.mp-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body[data-size='2x1'] .mp-progress-wrap {
+  display: none;
+}
+
+.mp-range {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.mp-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+body[data-size='2x1'] .mp-controls {
+  gap: 4px;
+}
+
+.mp-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--chip);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, transform 0.08s ease;
+}
+
+body[data-mode='widget'] .mp-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+}
+
+body[data-size='2x1'] .mp-btn-step,
+body[data-size='2x1'] .mp-btn-loop,
+body[data-size='2x2'] .mp-btn-loop {
+  display: none;
+}
+
+.mp-btn:hover {
+  background: var(--chip-hover);
+}
+
+.mp-btn:active {
+  transform: scale(0.95);
+}
+
+.mp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mp-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  text-shadow: none;
+  font-weight: 600;
+}
+
+.mp-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mp-playlist {
+  display: none;
+  width: 44%;
+  min-width: 112px;
+  flex-direction: column;
+  gap: 6px;
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
+  min-height: 0;
+}
+
+body[data-mode='window'] .mp-playlist,
+body[data-size='3x2'] .mp-playlist {
+  display: flex;
+}
+
+.mp-playlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.mp-playlist-items {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mp-playlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.mp-playlist-item:hover {
+  background: var(--chip);
+}
+
+.mp-playlist-item.is-current {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mp-playlist-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-2);
+  padding: 4px;
+}
+
+body[data-size='2x1'] .mp-empty {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+body[data-size='2x1'] .mp-empty-hint {
+  display: none;
+}
