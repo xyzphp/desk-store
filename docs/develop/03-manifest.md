@@ -1,5 +1,18 @@
 # 清单参考
 
+## 命令行工具与插件
+
+格式 2 的 `extensions.1` 扩展允许只有 CLI 的包，也可随业务应用分发插件。以下字段合并到清单中；`cli` 只接受 npm、Python 的精确三段数字版本。插件只能按键引用本包声明的组件。新声明随安装包验签，不自动执行或授权，管理员核对包名、版本后先启用软件，再启用插件。
+
+```json
+{
+  "cli": [{"key":"formatter","kind":"npm","package":"prettier","version":"3.5.3"}],
+  "plugins": [{"key":"formatting","cli":["formatter"]}]
+}
+```
+
+每类最多 16 项，键为小写字母开头、由小写字母、数字和连字符组成的 2 至 32 位标识。插件还可通过 `skills` 引用本包技能名称列表，或用 `mcp: true` 引用本包的 MCP。扩展包自身使用三段数字版本，更新时增加版本号。
+
 `package/manifest.json` 是应用包与目标系统之间的核心契约文件（UTF-8 JSON），解析时**拒绝未知字段**。商店展示信息写在 `store.json`，不要写入清单。
 
 > **格式判定**：格式 1 的全部字段在格式 2 中保留；只要使用了 `requires`、`access`、`surfaces`、`platform`、`backend`、`mcp`、`skills` 中的任一字段，`format` 必须为 `2`。
@@ -227,7 +240,7 @@
 | `key` / `title` | `key` 应用内唯一（规则同 `slug`）；`title` 1–64 字符 |
 | `upstream` | `http` / `https` 地址，≤ 2048 字符，不含账号、查询串或片段 |
 | `base_url_editable` | 设为 `true` 允许管理员安装时替换为自部署服务地址 |
-| `auth_type` / `auth_header` | `none`、`bearer`、`basic`、`header`（选 `header` 时必填合法头名）；凭据由管理员安装时填写 |
+| `auth_type` / `auth_header` | `none`、`bearer`、`bearer_optional`、`basic`、`header`（选 `header` 时必填合法头名）、`music_account`。`bearer_optional` 可不填令牌；`music_account` 可不填邮箱和密码，由宿主通过同站 `POST /api/auth/login` 登录，应用仅能 GET `/api/tracks`、`/api/library/albums`、`/api/favorites/tracks` 与 `/static` 前缀。两者未配置时拒绝调用，配置后由网关注入 Bearer。保存后留空沿用原值，换站或扩大访问范围需重新填写 |
 | `paths` / `methods` | 1–12 个以 `/` 开头的路径前缀（≤ 256 字符，无 `..`）；方法为 `GET HEAD POST PUT DELETE` 子集，默认 `["GET"]` |
 | `pass_query` | 是否转发查询串，默认 `false` |
 | `timeout_ms` / `max_response_bytes` | 超时 `1000–30000`（默认 `5000`）；响应体 `1024–1048576`（默认 `262144`） |

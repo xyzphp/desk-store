@@ -45,6 +45,7 @@ function callProxy(name, path, options = {}) {
         query: options.query || '',
         body: options.body || '',
         contentType: options.contentType || '',
+        mediaOffset: options.mediaOffset,
       },
       hostOrigin,
     );
@@ -52,6 +53,14 @@ function callProxy(name, path, options = {}) {
 }
 // 返回：{ type, id, ok, status, contentType, body, error? }
 ```
+
+支持媒体代理的宿主允许无请求体 GET 指定 `mediaOffset`（从 0 开始的字节偏移）。网关按 `max_response_bytes` 请求 Range，每段最多 1 MiB。成功返回 `encoding: "base64"`、`body`、`contentType`、`mediaSize`（总字节数，最多 96 MiB）。按解码字节数累加偏移；只有首段容得下整个文件时才接受 HTTP 200，否则需 206 与匹配的 `Content-Range`。只接受音频、JPEG、PNG、WebP、AVIF 或 `application/octet-stream`。失败时先检查 `ok` 和 `status`，不尝试解码。省略 `mediaOffset` 沿用文本响应。
+
+### 窗口与小组件同步（`xyzos:widget:sync`）
+
+声明 `background_audio: true` 的小组件固定后，支持该能力的桌面为同时声明 `ui` 和 `audio/*` 打开方式的应用保留一个首页实例。后台只接收同步消息并可通过已授权的代理发起无请求体的 GET，不提供窗口 SDK。打开窗口后接收 `init`，不可因此自动播放或重置已有进度。移除最后一个小组件且窗口已关闭、锁屏或失去授权时释放页面。
+
+声明 `ui` 和 `surfaces.widgets` 后，可向宿主发送 `{type: 'xyzos:widget:sync', data: JSON.stringify(message)}`，同一桌面、同一账号会话中该应用另一侧的窗口或小组件接收相同结构。收发均校验来源和当前授权，`data` 限 65536 个 UTF-16 代码单元。只传必要状态和操作，不传凭据、临时文件链接或原始音频。宿主不保存历史，卡片初始化时应主动请求状态。
 
 ### 系统接口（`xyzos:api`）
 

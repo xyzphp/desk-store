@@ -327,9 +327,13 @@ export function ApiIntegrationTab({ summary }: { summary: PermissionSummary }) {
                 <Inline gap="xs">
                   <strong>{proxy.title}</strong>
                   <Tag tone={proxy.needsCredential ? "warning" : "muted"}>
-                    {proxy.needsCredential
+                    {proxy.authType === "music_account"
+                      ? "可选音乐库邮箱和密码"
+                      : proxy.needsCredential
                       ? `需填写凭据（${proxy.authType}）`
-                      : "无需凭据"}
+                      : proxy.authType === "bearer_optional"
+                        ? "可选 Bearer 令牌"
+                        : "无需凭据"}
                   </Tag>
                   {proxy.baseUrlEditable && (
                     <Tag tone="info">安装时可修改地址</Tag>
@@ -688,9 +692,13 @@ export function PermissionsSecurityTab({
                       </Text>
                     </Inline>
                     <Text tone="muted" size="sm">
-                      {proxy.needsCredential
+                      {proxy.authType === "music_account"
+                        ? "可选音乐库邮箱和密码"
+                        : proxy.needsCredential
                         ? `需要管理员填写凭据（${proxy.authType}）`
-                        : "无需凭据"}
+                        : proxy.authType === "bearer_optional"
+                          ? "可选 Bearer 令牌"
+                          : "无需凭据"}
                     </Text>
                   </Stack>
                 ))}

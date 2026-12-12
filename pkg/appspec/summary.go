@@ -62,7 +62,7 @@ func (m Manifest) Summarize() Summary {
 	for _, proxy := range m.Proxies {
 		summary.Proxies = append(summary.Proxies, ProxySummary{
 			Key: proxy.Key, Title: proxy.Title, Upstream: proxy.Upstream, BaseURLEditable: proxy.BaseURLEditable,
-			AuthType: proxy.AuthType, NeedsCredential: proxy.AuthType != "none",
+			AuthType: proxy.AuthType, NeedsCredential: proxy.AuthType != "none" && proxy.AuthType != "bearer_optional" && proxy.AuthType != "music_account",
 			Methods: append([]string{}, proxy.Methods...), Paths: append([]string{}, proxy.Paths...), PassQuery: proxy.PassQuery,
 		})
 	}
@@ -188,6 +188,12 @@ func (s Summary) Markdown() string {
 	}
 	for _, proxy := range s.Proxies {
 		credential := "无需凭据"
+		if proxy.AuthType == "music_account" {
+			credential = "可选音乐库邮箱与密码，由网关登录 /api/auth/login"
+		}
+		if proxy.AuthType == "bearer_optional" {
+			credential = "可选 Bearer 凭据，留空时代理停用"
+		}
 		if proxy.NeedsCredential {
 			credential = "需要凭据（" + proxy.AuthType + "）"
 		}

@@ -2,14 +2,29 @@
   "format": 2,
   "slug": "music-player",
   "name": "音乐播放器",
-  "version": "1.0.1",
-  "description": "从文件管理选取并播放音频文件，支持播放列表、进度拖动与多尺寸玻璃桌面小组件。",
+  "version": "1.5.2",
+  "description": "播放本地音频或道理鱼收藏，搜索歌曲与专辑，在桌面卡片上继续播放和查看同步歌词。",
   "entry": "index.html",
   "icon": "icon.svg",
-  "window": { "width": 680, "height": 460, "min_width": 420, "min_height": 340 },
+  "window": { "width": 840, "height": 560, "min_width": 420, "min_height": 340 },
+  "permissions": ["proxy.library"],
+  "proxies": [
+    {
+      "key": "library",
+      "title": "道理鱼站点根地址（音乐库由获授权账号共享）",
+      "upstream": "https://music.example.com",
+      "base_url_editable": true,
+      "auth_type": "music_account",
+      "paths": ["/api/tracks", "/api/library/albums", "/api/favorites/tracks", "/static"],
+      "methods": ["GET"],
+      "pass_query": true,
+      "timeout_ms": 20000,
+      "max_response_bytes": 1048576
+    }
+  ],
   "requires": { "platform": 1 },
   "access": {
-    "default_grant": "all_accounts_and_new"
+    "default_grant": "none"
   },
   "surfaces": {
     "home": "/",
@@ -18,17 +33,18 @@
         "id": "default",
         "title": "音乐播放器",
         "title_en": "Music Player",
-        "description": "从文件管理选取并播放音频",
+        "description": "显示专辑封面与当前歌词，控制播放、切歌和进度",
         "entry": "widget.html",
         "sizes": ["2x1", "2x2", "3x2"],
         "default_size": "2x2",
         "allow_rail": true,
+        "background_audio": true,
         "transparent": true
       }
     ]
   },
   "platform": {
-    "uses": ["files.pick", "ui"],
+    "uses": ["files.pick", "ui", "workspace.state"],
     "provides": {
       "open_with": {
         "types": ["audio/*", ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".weba"]

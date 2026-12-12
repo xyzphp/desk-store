@@ -72,6 +72,7 @@ func buildRouter() *appkit.Router {
 	r.Post("/tools/list-articles", handleToolListArticles)
 	r.Post("/tools/get-article", handleToolGetArticle)
 	r.Post("/tools/create-article", handleToolCreateArticle)
+	r.Post("/tools/write-draft", handleToolWriteDraft)
 	r.Post("/tools/save-article", handleToolSaveArticle)
 	r.Post("/tools/article-action", handleToolArticleAction)
 	r.Post("/tools/save-article-taxonomy", handleToolSaveArticleTaxonomy)

@@ -45,7 +45,7 @@ export function AppList({ category = 'all' }: { category?: string }) {
   );
   const typeOptions = [
     { value: 'all', label: '全部类型' },
-    ...(['app', 'mixed', 'mcp', 'skills'] as const)
+    ...(['app', 'mixed', 'mcp', 'skills', 'cli', 'plugins'] as const)
       .filter((value) => types.includes(value))
       .map((value) => ({ value, label: appTypeLabels[value] })),
   ];

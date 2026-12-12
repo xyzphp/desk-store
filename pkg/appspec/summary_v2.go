@@ -128,6 +128,12 @@ func (m Manifest) Components() []string {
 	if len(m.Skills) > 0 {
 		components = append(components, "skills")
 	}
+	if len(m.CLI) > 0 {
+		components = append(components, "cli")
+	}
+	if len(m.Plugins) > 0 {
+		components = append(components, "plugins")
+	}
 	return components
 }
 
@@ -137,6 +143,9 @@ func (m Manifest) formatTwoCapabilities() []string {
 		return nil
 	}
 	marks := []string{"format.2", fmt.Sprintf("platform.%d", m.RequiredPlatform())}
+	if len(m.CLI)+len(m.Plugins) > 0 {
+		marks = append(marks, "extensions.1")
+	}
 	if b := m.Backend; b != nil {
 		marks = append(marks, fmt.Sprintf("backend.%s.abi%d", b.Runtime, b.ABI))
 		for _, scope := range b.StorageScopes() {

@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "articles",
   "name": "文章管理",
-  "version": "1.1.7",
+  "version": "1.1.9",
   "description": "文章写作与公开阅读：支持三级分类与标签、封面裁剪、Markdown 可视化编辑、AI 辅助、站点配置与每日一言。",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -218,6 +218,22 @@
         "call": { "backend": "/tools/get-article" }
       },
       {
+        "name": "write_draft",
+        "title": "写入私有草稿",
+        "description": "新建私有草稿，或按原修订号更新草稿，不接受发布操作。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "integer", "minimum": 1 },
+            "revision": { "type": "integer", "minimum": 1 },
+            "title": { "type": "string", "maxLength": 160 },
+            "content": { "type": "string", "maxLength": 80000 }
+          },
+          "required": ["title", "content"]
+        },
+        "call": { "backend": "/tools/write-draft" }
+      },
+      {
         "name": "create_article",
         "title": "新建文章",
         "description": "创建本人文章草稿或发布新文章；未明确要求发布时请使用 action=save",
@@ -349,5 +365,6 @@
       }
     ]
   },
-  "skills": ["article-writing"]
+  "skills": ["article-writing", "article-drafting"],
+  "plugins": [{"key":"article-assistant","skills":["article-drafting"],"mcp":true}]
 }

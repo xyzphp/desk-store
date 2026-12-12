@@ -44,6 +44,33 @@ func handleToolGetArticle(c *appkit.Context) {
 	c.JSON(http.StatusOK, detail)
 }
 
+func handleToolWriteDraft(c *appkit.Context) {
+	user, ok := requireUser(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		ID       int64  `json:"id"`
+		Revision int64  `json:"revision"`
+		Title    string `json:"title"`
+		Content  string `json:"content"`
+	}
+	if !decodeStrictJSON(c, &req, articleBodyMaxBytes) {
+		return
+	}
+	if req.ID < 0 || req.Revision < 0 || (req.ID == 0) != (req.Revision == 0) {
+		articleAPIError(c, errArticleInvalid)
+		return
+	}
+	draft := articleDraft{Title: req.Title, Content: req.Content, Visibility: "private"}
+	record, status, err := saveArticleCore(user, req.ID, articleSaveRequest{Action: "save", Revision: req.Revision, Draft: draft, textOnly: true})
+	if err != nil {
+		articleAPIError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, map[string]any{"ok": true, "article": record, "status": status})
+}
+
 func handleToolCreateArticle(c *appkit.Context) {
 	user, ok := requireUser(c)
 	if !ok {

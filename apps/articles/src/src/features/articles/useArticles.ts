@@ -657,7 +657,7 @@ export function useArticles() {
     async (options: { attachToDraft?: boolean; imagesOnly?: boolean } = {}) => {
       if (!allowed || busy) return null;
       const attachToDraft = options.attachToDraft === true;
-      const picked = await host.pickPlatformFile();
+      const picked = await host.pickPlatformFile(options.imagesOnly ? 'image/*' : undefined);
       if (!picked || !picked.fileId) return null;
       if (options.imagesOnly && !/^image\/(png|jpeg|webp)$/i.test(picked.mediaType || '')) {
         setError(articleText().cover.typeUnsupported);

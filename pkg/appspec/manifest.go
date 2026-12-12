@@ -80,13 +80,15 @@ type Manifest struct {
 	Proxies       []Proxy      `json:"proxies,omitempty"`
 
 	// 格式 2 新增，见 docs/spec/01-package-v2.md。
-	Requires *Requires `json:"requires,omitempty"`
-	Access   *Access   `json:"access,omitempty"`
-	Surfaces *Surfaces `json:"surfaces,omitempty"`
-	Platform *Platform `json:"platform,omitempty"`
-	Backend  *Backend  `json:"backend,omitempty"`
-	MCP      *MCP      `json:"mcp,omitempty"`
-	Skills   []string  `json:"skills,omitempty"`
+	Requires *Requires      `json:"requires,omitempty"`
+	Access   *Access        `json:"access,omitempty"`
+	Surfaces *Surfaces      `json:"surfaces,omitempty"`
+	Platform *Platform      `json:"platform,omitempty"`
+	Backend  *Backend       `json:"backend,omitempty"`
+	MCP      *MCP           `json:"mcp,omitempty"`
+	Skills   []string       `json:"skills,omitempty"`
+	CLI      []CLIExport    `json:"cli,omitempty"`
+	Plugins  []PluginExport `json:"plugins,omitempty"`
 
 	// skills 解析结果，供摘要使用，不出现在 JSON 中。
 	skillInfo []SkillInfo
@@ -263,13 +265,13 @@ func (p *Proxy) validate(index int, keys map[string]bool) error {
 	}
 	p.Upstream = upstream
 	switch p.AuthType {
-	case "none", "bearer", "basic":
+	case "none", "bearer", "bearer_optional", "basic", "music_account":
 	case "header":
 		if !validHeaderName(p.AuthHeader) {
 			return fmt.Errorf("代理 %q 使用 header 鉴权时必须提供合法的 auth_header", p.Key)
 		}
 	default:
-		return fmt.Errorf("代理 %q 的 auth_type 只支持 none、bearer、basic、header", p.Key)
+		return fmt.Errorf("代理 %q 的 auth_type 只支持 none、bearer、bearer_optional、basic、header、music_account", p.Key)
 	}
 	if len(p.Paths) == 0 || len(p.Paths) > 12 {
 		return fmt.Errorf("代理 %q 必须声明 1-12 个路径白名单", p.Key)
@@ -285,6 +287,9 @@ func (p *Proxy) validate(index int, keys map[string]bool) error {
 		}
 		seen[clean] = true
 		p.Paths[i] = clean
+		if p.AuthType == "music_account" && clean != "/api/tracks" && clean != "/api/library/albums" && clean != "/api/favorites/tracks" && clean != "/static" {
+			return fmt.Errorf("代理 %q 的音乐账号只允许曲目、专辑、收藏曲目和静态资源", p.Key)
+		}
 	}
 	if len(p.Methods) == 0 {
 		p.Methods = []string{http.MethodGet}
@@ -293,6 +298,9 @@ func (p *Proxy) validate(index int, keys map[string]bool) error {
 		return fmt.Errorf("代理 %q 的方法白名单过多", p.Key)
 	}
 	for _, method := range p.Methods {
+		if p.AuthType == "music_account" && method != http.MethodGet {
+			return fmt.Errorf("代理 %q 的音乐账号只允许 GET", p.Key)
+		}
 		switch method {
 		case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodDelete:
 		default:

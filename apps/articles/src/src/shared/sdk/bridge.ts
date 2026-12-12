@@ -290,8 +290,8 @@ export const platformOpenPublicSite = (path = '') =>
 export const platformWorkspaceGet = () => platformCall('workspace.state', 'get');
 export const platformWorkspaceSave = (state: unknown) => platformCall('workspace.state', 'save', state);
 
-export const platformFilesPick = () =>
-  platformCall('files.pick', 'pick') as Promise<PickedPlatformFile | null>;
+export const platformFilesPick = (accept?: string) =>
+  platformCall('files.pick', 'pick', { accept }) as Promise<PickedPlatformFile | null>;
 
 export async function platformFilesSave(
   file: Blob,

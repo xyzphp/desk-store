@@ -18,19 +18,16 @@ function applyTheme(theme, glass) {
   }
   if (glass && typeof glass === 'object' && document.body.dataset.mode === 'widget') {
     const s = document.documentElement.style;
-    if (glass.text) s.setProperty('--text', glass.text);
-    if (glass.text2) s.setProperty('--text-2', glass.text2);
-    if (glass.chipBg) {
-      s.setProperty('--key-bg', glass.chipBg);
-      s.setProperty('--key-fn', `color-mix(in srgb, ${glass.chipBg} 120%, rgba(128,128,128,0.16))`);
-    }
-    if (glass.chipBorder) s.setProperty('--key-border', glass.chipBorder);
-    if (glass.textShadow) s.setProperty('--text-shadow', glass.textShadow);
+    s.setProperty('--text', glass.text || '');
+    s.setProperty('--chip', glass.chipBg || '');
+    s.setProperty('--key-border', glass.chipBorder || '');
+    s.setProperty('--text-shadow', glass.textShadow || '');
     if (glass.accent) s.setProperty('--accent', glass.accent);
   }
 }
 
 window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || event.origin !== new URL(document.baseURI).origin) return;
   const msg = event.data;
   if (!msg || typeof msg !== 'object') return;
   if (msg.__xyzos === 1) {
@@ -51,9 +48,9 @@ let stored = null;
 let operator = null;
 let resetNext = false;
 let exprText = '';
-const history = [];
-
 const root = document.getElementById('app');
+export const calculator = new EventTarget();
+let changed = false;
 
 function formatNum(n) {
   if (!Number.isFinite(n)) return '错误';
@@ -109,8 +106,7 @@ function evaluate() {
   const res = compute(stored, right, operator);
   const label = `${formatNum(stored)} ${OP_SYMBOLS[operator]} ${formatNum(right)}`;
   const formatted = formatNum(res);
-  history.unshift({ expr: label, result: formatted });
-  if (history.length > 12) history.pop();
+  calculator.dispatchEvent(new CustomEvent('result', { detail: { expr: label, result: formatted } }));
   exprText = `${label} =`;
   current = formatted;
   stored = null;
@@ -172,58 +168,75 @@ const KEYS = [
   { label: '=', cls: 'is-eq', act: evaluate },
 ];
 
-function render() {
-  root.innerHTML = '';
-
-  const hist = document.createElement('div');
-  hist.className = 'calc-history';
-  if (history.length === 0) {
-    const empty = document.createElement('span');
-    empty.textContent = '暂无计算记录';
-    hist.appendChild(empty);
+export function recall(item) {
+  current = item.result;
+  if (operator && stored !== null) {
+    resetNext = false;
   } else {
-    for (const item of history) {
-      const row = document.createElement('div');
-      row.className = 'calc-history-item';
-      const left = document.createElement('span');
-      left.textContent = item.expr;
-      const right = document.createElement('strong');
-      right.textContent = item.result;
-      row.append(left, right);
-      row.addEventListener('click', () => {
-        current = item.result;
-        resetNext = false;
-        render();
-      });
-      hist.appendChild(row);
-    }
+    exprText = `${item.expr} =`;
+    resetNext = true;
   }
+  render();
+}
 
-  const display = document.createElement('div');
-  display.className = 'calc-display';
-  const expr = document.createElement('div');
-  expr.className = 'calc-expr';
+export function snapshot() {
+  return { current, stored, operator, resetNext, exprText };
+}
+
+export function restore(state) {
+  if (changed || !state || typeof state.current !== 'string' || state.current.length > 24 ||
+      !(state.current === '错误' || Number.isFinite(Number(state.current))) ||
+      !(state.operator === null || Object.hasOwn(OP_SYMBOLS, state.operator)) ||
+      !(state.stored === null || Number.isFinite(state.stored)) || typeof state.exprText !== 'string') return;
+  current = state.current;
+  stored = state.stored;
+  operator = state.operator;
+  resetNext = state.resetNext === true;
+  exprText = state.exprText.slice(0, 80);
+  render(false);
+}
+
+const display = document.createElement('div');
+display.className = 'calc-display';
+const expr = document.createElement('div');
+expr.className = 'calc-expr';
+const val = document.createElement('div');
+val.className = 'calc-value';
+val.setAttribute('aria-live', 'polite');
+display.append(expr, val);
+const keypad = document.createElement('div');
+keypad.className = 'calc-keys';
+const operators = new Map();
+for (const key of KEYS) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `calc-key ${key.cls ?? ''}`;
+  btn.textContent = key.label;
+  btn.addEventListener('click', key.act);
+  if (key.op) operators.set(key.op, btn);
+  keypad.appendChild(btn);
+}
+root.append(display, keypad);
+
+function render(notify = true) {
   expr.textContent = exprText;
-  const val = document.createElement('div');
-  val.className = 'calc-value';
+  expr.title = exprText;
   val.textContent = current;
-  display.append(expr, val);
-
-  const keypad = document.createElement('div');
-  keypad.className = 'calc-keys';
-  for (const key of KEYS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `calc-key ${key.cls ?? ''} ${key.op && key.op === operator && resetNext ? 'is-active' : ''}`;
-    btn.textContent = key.label;
-    btn.addEventListener('click', key.act);
-    keypad.appendChild(btn);
+  val.title = current;
+  val.classList.toggle('is-long', current.length > 10);
+  for (const [op, button] of operators) button.classList.toggle('is-active', op === operator && resetNext);
+  if (notify) {
+    changed = true;
+    calculator.dispatchEvent(new Event('change'));
   }
-
-  root.append(hist, display, keypad);
 }
 
 window.addEventListener('keydown', (event) => {
+  if (root.hidden || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.('#history')) {
+    if (event.key === 'Enter' || event.key === ' ') return;
+    if (/^[0-9.+*/%=-]$/.test(event.key)) event.target.blur();
+  }
   if (event.key >= '0' && event.key <= '9') {
     inputDigit(event.key);
   } else if (event.key === '.') {
@@ -242,4 +255,4 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-render();
+render(false);

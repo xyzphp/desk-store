@@ -120,6 +120,8 @@ func (m *Manifest) formatTwoField() string {
 		return "mcp"
 	case m.Skills != nil:
 		return "skills"
+	case m.CLI != nil || m.Plugins != nil:
+		return "extensions"
 	}
 	return ""
 }
@@ -136,7 +138,10 @@ func (m Manifest) RequiredPlatform() int {
 }
 
 func (m *Manifest) validateFormatTwo(files []File) error {
-	if !m.HasUI() && m.MCP == nil && len(m.Skills) == 0 {
+	if err := m.validateExports(); err != nil {
+		return err
+	}
+	if !m.HasUI() && m.MCP == nil && len(m.Skills) == 0 && len(m.CLI) == 0 {
 		return errors.New("格式 2 的应用至少要包含界面（entry / gateway_page）、mcp 或 skills 之一")
 	}
 	if !m.HasUI() {

@@ -39,7 +39,17 @@ export function applyTheme(theme, glass) {
 
 window.addEventListener('message', (event) => {
   const msg = event.data;
-  if (!msg || typeof msg !== 'object') return;
+  if (!host || event.source !== host || event.origin !== hostOrigin || !msg || typeof msg !== 'object') return;
+  if (msg.type === 'xyzos:widget:sync' && typeof msg.data === 'string') {
+    let update;
+    try { update = JSON.parse(msg.data); } catch { return; }
+    if (update && typeof update === 'object') emit('sync', update);
+    return;
+  }
+  if (msg.type === 'xyzos:proxy:response') {
+    pending.get(msg.id)?.resolve(msg);
+    return;
+  }
   if (msg.type === 'xyzos:widget:theme') {
     applyTheme(msg.theme, msg.glass);
     if (typeof msg.size === 'string') document.body.dataset.size = msg.size;
@@ -49,7 +59,7 @@ window.addEventListener('message', (event) => {
     document.body.dataset.size = msg.size;
     return;
   }
-  if (event.source !== host || (hostOrigin !== '*' && event.origin !== hostOrigin) || msg.__xyzos !== 1) return;
+  if (msg.__xyzos !== 1) return;
   if (msg.id !== undefined && pending.has(msg.id)) {
     const req = pending.get(msg.id);
     pending.delete(msg.id);
@@ -61,25 +71,51 @@ window.addEventListener('message', (event) => {
     context = msg.data;
     applyTheme(context?.theme);
     emit('init', context);
+    emit('launch', context?.params);
     if (context?.params?.openWith?.url) emit('openFile', context.params.openWith);
   } else if (context && msg.event === `app:params:${context.appId}`) {
+    emit('launch', msg.data);
     if (msg.data?.openWith?.url) emit('openFile', msg.data.openWith);
   } else if (msg.event === 'theme') {
     applyTheme(msg.data);
   }
 });
 
-export function call(method, args) {
-  if (!host) return Promise.reject(new Error('请在系统桌面中运行本应用'));
+function request(message, signal) {
+  if (!host || hostOrigin === '*') return Promise.reject(new Error('请在系统桌面中运行本应用'));
+  signal?.throwIfAborted();
+  const id = `r${++sequence}`;
+  let timer;
+  let abort;
   return new Promise((resolve, reject) => {
-    const id = `r${++sequence}`;
+    abort = () => reject(signal.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (message.type) timer = setTimeout(() => reject(new Error('音乐库请求超时')), 30000);
+    // Closing the window detaches its SDK while the pinned card can still play.
+    if (message.args?.capability === 'workspace.state') timer = setTimeout(() => reject(new Error('工作区未连接')), 5000);
     pending.set(id, { resolve, reject });
-    host.postMessage({ __xyzos: 1, id, method, args }, hostOrigin);
+    host.postMessage({ ...message, id }, hostOrigin);
+  }).finally(() => {
+    pending.delete(id);
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   });
 }
 
+export function libraryRequest(path, query, signal, mediaOffset) {
+  return request({ type: 'xyzos:proxy', proxy: 'library', method: 'GET', path, query, mediaOffset }, signal);
+}
+
 export function platform(capability, action, payload) {
-  return call('platform', { capability, action, payload });
+  return request({ __xyzos: 1, method: 'platform', args: { capability, action, payload } });
+}
+
+export function sync(message) {
+  if (host && hostOrigin !== '*') host.postMessage({ type: 'xyzos:widget:sync', data: JSON.stringify(message) }, hostOrigin);
+}
+
+export function openPlayer(view) {
+  return platform('ui', 'openApp', { id: context?.appId, params: { musicView: view, requested: Date.now() } });
 }
 
 export function on(event, fn) {

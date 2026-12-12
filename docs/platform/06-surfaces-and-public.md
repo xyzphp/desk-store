@@ -143,6 +143,9 @@ await invoke('platform', {
 | `sizes` | 1–12 个不重复的 `WxH` 网格尺寸，单边范围 1–6 |
 | `default_size` | 必须出现在 `sizes` 中 |
 | `allow_rail` | 是否允许放入右侧卡片栏，默认 `false` |
+| `background_audio` | 默认 `false`。同时声明 `ui` 和 `open_with.types` 中的 `audio/*` 时，可让已固定的卡片与窗口共用一个播放页。使用同一个首页作为音频入口，见[窗口与小组件同步](../develop/04-bridge.md#窗口与小组件同步xyzoswidgetsync) |
 | `transparent` | 是否使用透明底色，默认 `true` |
 
 页面以 `sandbox="allow-scripts"` 加载，保持无同源权限。壳传入当前主题、强调色与尺寸，初始尺寸可从查询参数 `size` 读取，变化时接收 `xyzos:widget:size` 消息。应用必须核对父窗口和既有桥接协议；锁屏后页面卸载。清单生成能力标记 `surface.widgets`，安装目标须支持该标记。
+
+小组件应能在没有标题栏的卡片内独立使用。宿主可保留卡片边缘用于拖动、右键用于显示系统菜单。应用内的主要操作应可通过可见控件和键盘完成，不依赖右键或宿主标题栏。

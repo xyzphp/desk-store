@@ -32,7 +32,7 @@ function App({ context }) {
   const [error, setError] = useState('');
   const [terminalError, setTerminalError] = useState('');
   const [checkingKey, setCheckingKey] = useState(false);
-  const [status, setStatus] = useState('disconnected');
+  const [terminalState, setTerminalState] = useState(null);
   const [sessionId, setSessionId] = useState('');
   const [pane, setPane] = useState(initial.pane === 'files' ? 'files' : 'terminal');
   const [fileLocation, setFileLocation] = useState(() => {
@@ -62,6 +62,8 @@ function App({ context }) {
   const selectedConnection = connections.find((item) => item.id === selected);
   const canConnect = !legacyUnconfigured && selectedConnection?.canConnect !== false;
   const activeView = selectedConnection && `${selectedConnection.id}:${selectedConnection.revision}`;
+  const onStatus = useCallback((status) => setTerminalState({ view: activeView, status }), [activeView]);
+  const status = terminalState && terminalState.view === activeView ? terminalState.status : 'disconnected';
   const connected = Boolean(selectedConnection) && status === 'connected';
   const connecting = Boolean(selectedConnection) && status === 'connecting';
   const systemTheme = context.theme?.theme === 'dark' ? 'dark' : 'light';
@@ -246,7 +248,7 @@ function App({ context }) {
   }).sort((left, right) => left.name.localeCompare(right.name, context.locale));
   const segments = [{ value: 'all', label: text.all }, { value: 'private', label: text.private }, { value: 'shared', label: text.shared }];
   const canEditCommands = canManage && selectedConnection?.owned && !checkingKey && !deletingCommand;
-  const showCommands = Boolean(selectedConnection) && !dialog && pane === 'terminal';
+  const showCommands = connected && !dialog && pane === 'terminal';
   const sharingPage = dialog?.draft?.editorTab === 'sharing';
   const tourSteps = [
     { title: text.connections, description: text.guideConnections, target: () => sidebar.current },
@@ -313,7 +315,7 @@ function App({ context }) {
               {selectedConnection.commands.map((item, index) => (
                 <ListItem key={item.id ?? index} icon={item.kind === 'password' ? 'key-round' : undefined}
                   title={<span title={item.kind === 'password' ? text.passwordCommandHint : item.command}>{item.name}</span>}
-                  disabled={!canConnect || status !== 'connected'}
+                  disabled={!canConnect}
                   onSelect={() => item.kind === 'password' ? control.current?.insertPassword(item.id, item.passwordRevision) : control.current?.insert(item.command)} actions={canEditCommands ? <>
                     <IconButton variant="quiet" icon="pencil" label={text.editNamedCommand(item.name)}
                       onClick={() => setCommandDialog({ connection: selectedConnection, index })} />
@@ -355,7 +357,7 @@ function App({ context }) {
             <div className="ssh-view" role="region" aria-label={text.shell}>
               <div className="ssh-shell-content" hidden={pane !== 'terminal'}>
                 {selectedConnection && <TerminalView control={control} key={activeView} connection={selectedConnection}
-                  theme={resolvedTheme} active={connected && pane === 'terminal'} onStatus={setStatus}
+                  theme={resolvedTheme} active={connected && pane === 'terminal'} onStatus={onStatus}
                   onError={setTerminalError} onSession={setSessionId} />}
               </div>
               {sessionId && connected && <div className="ssh-files-region" hidden={pane !== 'files'}>

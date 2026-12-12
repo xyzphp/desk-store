@@ -18,15 +18,16 @@ var (
 
 // WidgetSurface 声明可固定到桌面网格的交互式小组件页面。
 type WidgetSurface struct {
-	ID          string   `json:"id"`
-	Title       string   `json:"title"`
-	TitleEn     string   `json:"title_en,omitempty"`
-	Description string   `json:"description,omitempty"`
-	Entry       string   `json:"entry"`
-	Sizes       []string `json:"sizes"`
-	DefaultSize string   `json:"default_size"`
-	AllowRail   bool     `json:"allow_rail,omitempty"`
-	Transparent *bool    `json:"transparent,omitempty"`
+	ID              string   `json:"id"`
+	Title           string   `json:"title"`
+	TitleEn         string   `json:"title_en,omitempty"`
+	Description     string   `json:"description,omitempty"`
+	Entry           string   `json:"entry"`
+	Sizes           []string `json:"sizes"`
+	DefaultSize     string   `json:"default_size"`
+	AllowRail       bool     `json:"allow_rail,omitempty"`
+	BackgroundAudio bool     `json:"background_audio,omitempty"`
+	Transparent     *bool    `json:"transparent,omitempty"`
 }
 
 func validateWidgetSurfaceText(field, value string, required bool, maxRunes int) error {

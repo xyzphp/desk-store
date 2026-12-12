@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 // ../dist/public，开发与构建都把它作为静态目录；构建产物输出到 ../dist/site。
 export default defineConfig({
   plugins: [react()],
+  resolve: { dedupe: ['react', 'react-dom'] },
   base: './',
   publicDir: '../dist/public',
   server: { host: '0.0.0.0', port: 5180, strictPort: true, fs: { allow: ['..'] } },

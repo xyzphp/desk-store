@@ -52,7 +52,7 @@ export interface OsHost {
   uuid(): string;
   openApp(id: string, params?: Record<string, unknown>): boolean;
   openPublicSite(path?: string): Promise<void>;
-  pickPlatformFile(): Promise<PickedPlatformFile | null>;
+  pickPlatformFile(accept?: string): Promise<PickedPlatformFile | null>;
   savePlatformFile(file: File | Blob, name?: string, refKey?: string): Promise<SavedPlatformFile>;
   fileLibrary: {
     changed(): void;

@@ -22,6 +22,7 @@ import {
   type BookmarkNode,
 } from './model';
 import { useHost } from '../../host/HostProvider';
+import { platformFilesPick } from '../../shared/sdk/bridge';
 import { commonMessages } from '../../shared/i18n/locale';
 import { bookmarksMessages, bookmarksText, type BookmarkMessages } from './locale';
 import { prepareBookmarkIcon } from './icon';
@@ -62,7 +63,6 @@ export function BookmarkEditor({
   const common = useMessages(commonMessages);
   const t = useMessages(bookmarksMessages);
   const name = useRef<HTMLInputElement>(null);
-  const upload = useRef<HTMLInputElement>(null);
   const current = useRef(draft);
   useLayoutEffect(() => {
     current.current = draft;
@@ -85,10 +85,15 @@ export function BookmarkEditor({
     : draft?.kind === 'link'
       ? t.addLink
       : t.newFolder;
-  function processIcon(file?: File) {
-    if (!draft || !file) return;
+  function processIcon() {
+    if (!draft) return;
     const source = draft;
     void task.run(async (signal, live) => {
+      const picked = await platformFilesPick(signal);
+      if (!picked || !live()) return;
+      const response = await fetch(picked.url, { signal, credentials: 'omit', redirect: 'error' });
+      if (!response.ok) throw new Error(bookmarksText().iconUnavailable);
+      const file = new File([await response.blob()], picked.name, { type: picked.mediaType });
       const icon = await prepareBookmarkIcon(file, signal);
       if (live() && current.current?.id === source.id) onChange({ icon, iconChanged: true });
     });
@@ -173,24 +178,12 @@ export function BookmarkEditor({
                   <Button icon="globe-2" onClick={extract}>
                     {t.editor.extract}
                   </Button>
-                  <Button icon="upload" onClick={() => upload.current?.click()}>
+                  <Button icon="upload" onClick={processIcon}>
                     {t.editor.uploadIcon}
                   </Button>
                   <Button icon="rotate-ccw" onClick={() => onChange({ icon: '', iconChanged: true })}>
                     {common.reset}
                   </Button>
-                  <input
-                    ref={upload}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    hidden
-                    aria-label={t.editor.selectIcon}
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = '';
-                      processIcon(file);
-                    }}
-                  />
                 </Inline>
               </Field>
             </>

@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "calculator",
   "name": "计算器",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "简洁高效的桌面计算器，支持四则运算、键盘输入、历史记录以及多尺寸玻璃桌面小组件。",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -28,6 +28,6 @@
     ]
   },
   "platform": {
-    "uses": ["ui"]
+    "uses": ["ui", "workspace.state"]
   }
 }

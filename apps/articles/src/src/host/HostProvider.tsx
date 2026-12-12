@@ -158,7 +158,7 @@ export function AppHostProvider({ children }: { children: ReactNode }) {
       async openPublicSite(path = '') {
         await platformOpenPublicSite(path);
       },
-      pickPlatformFile: () => platformFilesPick(),
+      pickPlatformFile: (accept) => platformFilesPick(accept),
       savePlatformFile: (file, name, refKey) =>
         platformFilesSave(file, name || (file instanceof File ? file.name : `file-${Date.now()}`), refKey),
       fileLibrary: {

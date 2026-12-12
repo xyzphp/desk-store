@@ -55,6 +55,7 @@ type articleTaxonomy struct {
 }
 
 type articleSaveRequest struct {
+	textOnly bool
 	Revision int64        `json:"revision"`
 	Action   string       `json:"action"`
 	Draft    articleDraft `json:"draft"`
@@ -576,6 +577,11 @@ func saveArticleCore(user *appkit.User, id int64, req articleSaveRequest) (artic
 			return articleRecord{}, http.StatusConflict, errArticleConflict
 		}
 		record = existing
+		if req.textOnly {
+			title, content := req.Draft.Title, req.Draft.Content
+			req.Draft = existing.Draft
+			req.Draft.Title, req.Draft.Content = title, content
+		}
 		if existing.UserID == user.ID && strings.TrimSpace(user.DisplayName) != "" {
 			record.AuthorName = strings.TrimSpace(user.DisplayName)
 		}

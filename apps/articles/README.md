@@ -1,5 +1,9 @@
 # 文章管理
 
+1.1.9 提供 `article-assistant` 插件和 `article-drafting` 技能。写作助手只需授权 `list_articles`、`get_article` 和 `write_draft`。`write_draft` 只保存草稿，不接收发布动作；其他管理或发布工具须另行授权。
+
+从文件管理选择封面或站点图片时，支持图片选择器的宿主会打开系统图库，可在上传前选择压缩方案。文章引用仍由应用登记。
+
 ## 能做什么
 
 - 用 Markdown 写文章，添加图片和封面，边写边预览。

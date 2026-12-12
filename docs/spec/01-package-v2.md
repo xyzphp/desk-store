@@ -12,6 +12,10 @@
 | `backend` | 声明了 `backend` | 后端模块，见 [02](02-backend.md) |
 | `mcp` | 声明了 `mcp` | 供 AI 调用的工具、资源与提示模板 |
 | `skills` | 声明了 `skills` | 技能说明（只含文字与数据） |
+| `cli` | 声明了 `cli` | 固定版本的 npm 或 Python 软件 |
+| `plugins` | 声明了 `plugins` | 组合包内技能、MCP 和 CLI 的版本化插件 |
+
+格式 2 扩展 `extensions.1`：`cli` 最多 16 项，每项 `key`、`kind`、`package`、`version`。`plugins` 最多 16 项，每项 `key` 及至少一种依赖（`skills` 和 `cli` 均为本包键数组，`mcp` 为是否引用包内 MCP 的布尔值）。键为小写字母开头的 2–32 位小写字母、数字或连字符。包版本为三段数字。安装时仅登记声明，不执行命令；管理员审核后启用。旧系统应按能力标记拒绝。
 
 类型标签：只有 `ui`（可带 `backend`）为“应用”，只有 `mcp` 为“MCP”，只有 `skills` 为“技能”，其他组合为“混合”。没有 `ui` 的应用不出现在桌面与程序坞。
 

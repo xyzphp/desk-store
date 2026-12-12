@@ -10,6 +10,8 @@
   --key-fn-hover: rgba(17, 24, 39, 0.14);
   --key-border: rgba(17, 24, 39, 0.1);
   --text-shadow: none;
+  --on-accent: #fff;
+  --accent-shade: #111827;
 }
 
 html[data-theme='dark'] {
@@ -23,7 +25,7 @@ html[data-theme='dark'] {
   --key-border: rgba(255, 255, 255, 0.14);
 }
 
-* {
+:where(*) {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -41,8 +43,25 @@ body {
   user-select: none;
 }
 
+html[data-widget],
 body[data-mode='widget'] {
   background: transparent;
+}
+
+html[data-widget] {
+  --text-2: color-mix(in srgb, var(--text) 90%, transparent);
+  --key-base: var(--surface);
+  --key-bg: color-mix(in srgb, var(--key-base) 60%, var(--chip, transparent));
+  --key-hover: color-mix(in srgb, var(--key-base) 74%, var(--chip, transparent));
+  --key-fn: color-mix(in srgb, var(--key-base) 68%, var(--chip, transparent));
+  --key-fn-hover: var(--key-hover);
+}
+
+/* The card's foreground can be light even when the window theme is light. */
+@supports (color: hsl(from currentColor h s l)) {
+  html[data-widget] {
+    --key-base: hsl(from var(--text) h 0 calc(100 - l));
+  }
 }
 
 .calc-root {
@@ -55,43 +74,76 @@ body[data-mode='widget'] {
 }
 
 body[data-mode='widget'] .calc-root {
-  padding: 2px;
+  padding: 0;
   gap: 5px;
 }
 
-.calc-history {
+.calc-root[hidden] {
   display: none;
-  flex-direction: column;
-  gap: 3px;
-  max-height: 76px;
-  overflow-y: auto;
-  padding: 6px 8px;
-  border-radius: 10px;
-  background: var(--key-fn);
-  border: 1px solid var(--key-border);
-  font-size: 12px;
-  color: var(--text-2);
 }
 
-body[data-mode='window'] .calc-history,
-body[data-size='2x3'] .calc-history,
-body[data-size='3x3'] .calc-history {
+body[data-mode='window'] .calc-root {
+  padding-top: 44px;
+}
+
+.calc-history-entry {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.calc-history {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  font: 14px var(--font);
+}
+
+.calc-history header {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.calc-history header strong {
+  flex: 1;
+}
+
+.calc-records {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px;
 }
 
 .calc-history-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
   cursor: pointer;
-  border-radius: 6px;
-  padding: 2px 4px;
+  padding: 12px 8px;
 }
 
-.calc-history-item:hover {
-  background: var(--key-bg);
+.calc-history-item strong {
+  font-size: 18px;
   color: var(--text);
 }
+
+.calc-history-item:enabled:hover { background: var(--hover); }
+.calc-history-item:disabled { cursor: default; }
+.calc-history-item:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 
 .calc-display {
   display: flex;
@@ -104,10 +156,12 @@ body[data-size='3x3'] .calc-history {
   flex: 0 0 auto;
 }
 
-body[data-mode='widget'][data-size='2x2'] .calc-display {
-  min-height: 36px;
-  padding: 0 4px 2px;
+body[data-mode='widget'] .calc-display {
+  min-height: 42px;
+  padding: 3px 8px;
   gap: 1px;
+  border-radius: 8px;
+  background: var(--key-fn);
 }
 
 .calc-expr {
@@ -123,7 +177,7 @@ body[data-mode='widget'][data-size='2x2'] .calc-display {
 }
 
 .calc-value {
-  font-size: clamp(20px, 9vw, 34px);
+  font-size: 28px;
   font-weight: 600;
   line-height: 1.1;
   max-width: 100%;
@@ -133,8 +187,9 @@ body[data-mode='widget'][data-size='2x2'] .calc-display {
   font-variant-numeric: tabular-nums;
 }
 
-body[data-mode='widget'][data-size='2x2'] .calc-value {
-  font-size: 20px;
+@media (max-width: 240px), (max-height: 240px) {
+  .calc-value { font-size: 20px; }
+  .calc-value.is-long { font-size: 14px; }
 }
 
 .calc-keys {
@@ -155,7 +210,7 @@ body[data-mode='widget'] .calc-keys {
   border-radius: 10px;
   background: var(--key-bg);
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -168,7 +223,20 @@ body[data-mode='widget'] .calc-keys {
 
 body[data-mode='widget'] .calc-key {
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: var(--text-shadow);
+}
+
+@media (min-height: 250px) {
+  body[data-mode='widget'] .calc-key { font-size: 16px; }
+  body[data-mode='widget'] .calc-display { padding: 8px; }
+  body[data-mode='widget'] .calc-keys { gap: 6px; }
+}
+
+.calc-key:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 .calc-key:hover {
@@ -184,29 +252,34 @@ body[data-mode='widget'] .calc-key {
   font-size: 13px;
 }
 
-body[data-mode='widget'] .calc-key.is-fn {
-  font-size: 12px;
-}
-
 .calc-key.is-fn:hover {
   background: var(--key-fn-hover);
 }
 
 .calc-key.is-op {
-  background: color-mix(in srgb, var(--accent) 22%, var(--key-bg));
+  background: color-mix(in srgb, var(--accent) 22%, var(--key-fn));
   color: var(--text);
   font-weight: 600;
 }
 
+.calc-key.is-op:hover {
+  background: color-mix(in srgb, var(--accent) 28%, var(--key-hover));
+}
+
 .calc-key.is-op.is-active,
-.calc-key.is-eq {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-  text-shadow: none;
+.calc-key.is-eq,
+.calc-key.is-eq:hover {
+  background: color-mix(in srgb, var(--accent) 60%, var(--accent-shade));
+  border-color: transparent;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .calc-key.is-zero {
   grid-column: span 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calc-key { transition: none; }
+  .calc-key:active { transform: none; }
 }
