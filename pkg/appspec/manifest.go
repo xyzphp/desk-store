@@ -64,6 +64,7 @@ var iconTypes = map[string]bool{".svg": true, ".png": true, ".jpg": true, ".jpeg
 
 // Manifest 是 manifest.json 的结构。解析时拒绝未知字段。
 type Manifest struct {
+	Deployment    *Deployment  `json:"deployment,omitempty"`
 	Format        int          `json:"format"`
 	Slug          string       `json:"slug"`
 	Name          string       `json:"name"`
@@ -198,6 +199,9 @@ func (m *Manifest) validate(files []File) error {
 	for i := range m.Proxies {
 		if err := m.Proxies[i].validate(i, keys); err != nil {
 			return err
+		}
+		if p := m.Proxies[i]; p.Upstream == "https://main.invalid" && (m.Deployment == nil || m.Deployment.Background || p.BaseURLEditable || p.AuthType != "none") {
+			return errors.New("容器代理需要本应用的 Docker 部署、固定地址和 none 鉴权")
 		}
 	}
 	for _, permission := range m.Permissions {

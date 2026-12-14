@@ -122,6 +122,9 @@ func (m Manifest) Components() []string {
 	if m.Backend != nil {
 		components = append(components, "backend")
 	}
+	if m.Deployment != nil {
+		components = append(components, "docker")
+	}
 	if m.MCP != nil {
 		components = append(components, "mcp")
 	}
@@ -143,6 +146,36 @@ func (m Manifest) formatTwoCapabilities() []string {
 		return nil
 	}
 	marks := []string{"format.2", fmt.Sprintf("platform.%d", m.RequiredPlatform())}
+	if m.Deployment != nil {
+		marks = append(marks, "docker.1")
+		for _, p := range m.Proxies {
+			if p.Upstream == "https://main.invalid" {
+				marks = append(marks, "docker.proxy.1")
+				break
+			}
+		}
+		if len(m.Deployment.Services) > 0 {
+			marks = append(marks, "docker.services.1")
+			if m.Deployment.StatefulServices() {
+				marks = append(marks, "docker.storage.1")
+			}
+		}
+		if m.Deployment.HasDependencies() {
+			marks = append(marks, "docker.dependencies.1")
+		}
+		if m.Deployment.Background {
+			marks = append(marks, "docker.background.1")
+		}
+		if m.Deployment.RunAs != 0 {
+			marks = append(marks, "docker.user.1")
+		}
+		if m.Deployment.Configurable() {
+			marks = append(marks, "docker.config.1")
+		}
+		for _, p := range m.Deployment.Platforms {
+			marks = append(marks, "docker.arch."+strings.TrimPrefix(p, "linux/"))
+		}
+	}
 	if len(m.CLI)+len(m.Plugins) > 0 {
 		marks = append(marks, "extensions.1")
 	}

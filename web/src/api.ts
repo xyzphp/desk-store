@@ -36,7 +36,7 @@ export interface StoreInfo {
 }
 
 /** 应用组件，见 docs/spec/01-package-v2.md。 */
-export type Component = "ui" | "backend" | "mcp" | "skills" | "cli" | "plugins";
+export type Component = "ui" | "backend" | "mcp" | "skills" | "cli" | "plugins" | "docker";
 
 export interface IndexEntry {
   authors?: { name: string; url?: string }[];
@@ -242,11 +242,12 @@ export async function fetchAdvisories(): Promise<Advisory[]> {
   return data.advisories ?? [];
 }
 
-export type AppType = "app" | "mcp" | "skills" | "mixed" | "cli" | "plugins";
+export type AppType = "app" | "mcp" | "skills" | "mixed" | "cli" | "plugins" | "docker";
 
 /** 按组件得到类型标签：只有界面（可带后端）为应用，只有 MCP 为 MCP，只有技能为技能，其余为混合。 */
 export function appType(components: Component[] | undefined): AppType {
   const list = components ?? ["ui"];
+  if (list.includes("docker")) return "docker";
   const visible = list.filter((item) => item !== "backend");
   if (visible.length === 1 && visible[0] === "ui") return "app";
   if (list.length === 1 && list[0] === "mcp") return "mcp";
@@ -258,6 +259,7 @@ export function appType(components: Component[] | undefined): AppType {
 
 export const appTypeLabels: Record<AppType, string> = {
   cli: "CLI",
+  docker: "Docker",
   plugins: "插件",
   app: "应用",
   mcp: "MCP",

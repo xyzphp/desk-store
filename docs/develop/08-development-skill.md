@@ -4,7 +4,9 @@
 
 ## 下载与安装
 
-使用本页的「下载 Skill」取得 `desk-store-app-dev.zip`，压缩包中包含 `SKILL.md`、工具界面元数据、MIT 许可证与五份按需参考。
+支持格式 2 应用技能的系统可在应用商店搜索「应用开发 Skill」，安装并启用后将 `desk-store-app-dev` 加入 Agent 的工具配置。商店包与独立下载包共用技能正文和五份参考。维护者更新正文或参考时同步提升 `apps/desk-store-app-dev/package/manifest.json` 版本并记录变更。
+
+独立使用时，通过本页的「下载 Skill」取得 `desk-store-app-dev.zip`，压缩包中包含 `SKILL.md`、工具界面元数据、MIT 许可证与五份按需参考。
 
 在独立应用工作区安装到 `.agents/skills/`，Codex 会发现其中的 Skill。下面命令假设下载的 ZIP 已放在当前工作目录。
 

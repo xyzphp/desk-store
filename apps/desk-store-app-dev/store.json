@@ -1,0 +1,8 @@
+{
+  "summary": "让 Agent 开发、校验和打包商店应用，涵盖前端、Go Wasm 后端、代理和壁纸。",
+  "category": "developer",
+  "tags": ["开发 Skill", "技能", "Agent", "appcheck"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

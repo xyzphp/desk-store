@@ -1,0 +1,31 @@
+{
+  "format": 2,
+  "slug": "docker-nginx",
+  "name": "Nginx · Docker",
+  "version": "1.1.0",
+  "description": "从桌面查看 Nginx 欢迎页，授权智能体读取首页并检查 HTML。",
+  "icon": "icon.svg",
+  "permissions": ["proxy.site"],
+  "gateway_page": {"proxy":"site","path":"/index.html"},
+  "proxies": [
+    {"key":"site","title":"站点首页","upstream":"https://main.invalid","auth_type":"none","paths":["/index.html"],"methods":["GET"]}
+  ],
+  "mcp": {
+    "tools": [{
+      "name":"read_home",
+      "title":"读取站点首页",
+      "description":"读取本次安装的 Nginx 首页 HTML，用于检查站点内容。",
+      "input_schema":{"type":"object","properties":{}},
+      "annotations":{"read_only":true},
+      "call":{"proxy":"site","method":"GET","path":"/index.html"}
+    }]
+  },
+  "skills": ["site-check"],
+  "cli": [{"key":"prettier","kind":"npm","package":"prettier","version":"3.5.3"}],
+  "plugins": [{"key":"site-review","skills":["site-check"],"cli":["prettier"],"mcp":true}],
+  "deployment": {
+    "kind": "docker",
+    "image": "docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03",
+    "port": 8080
+  }
+}

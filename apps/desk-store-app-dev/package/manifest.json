@@ -1,0 +1,9 @@
+{
+  "format": 2,
+  "slug": "desk-store-app-dev",
+  "name": "应用开发 Skill",
+  "version": "1.0.0",
+  "description": "让 Agent 按 Desk Store 规范开发、校验和打包应用。",
+  "icon": "icon.svg",
+  "skills": ["desk-store-app-dev"]
+}

@@ -298,3 +298,29 @@
 | `backend.http.public` | 后端声明 `"host": "*"`：只读访问任意公网网站 |
 | `uses.<能力>` / `provides.<扩展点>` | `platform` 声明 |
 | `mcp.tools` / `mcp.declarative` / `mcp.remote` / `mcp.resources` / `mcp.prompts` / `skills` | MCP 与技能组件 |
+
+## Docker 服务
+
+辅助服务通过 `dependsOn` 引用同组服务 ID，允许前向引用，禁止重复、缺失、自引用和循环依赖。可选 `waitHealthy: true` 要求本服务镜像提供 Docker HEALTHCHECK，最多等待 60 秒，失败时中止后续启动。使用任一字段需要 docker.dependencies.1。未声明健康检查等待时只检查进程运行状态。主服务最后启动，停机时先停主服务，再逆序停止辅助服务。
+
+后台服务声明 `deployment.background: true`，使用回环 TCP 连接检查，不允许 healthPath、页面入口或 main.invalid 代理。主容器可通过 `runAs` 指定相同的 UID 和 GID（101–65534，省略或 0 使用 101）。两项分别要求 docker.background.1 和 docker.user.1，同时要求 docker.config.1。 示例见 apps/docker-postgres/package/manifest.json。
+
+格式 2 允许单独声明 deployment，或与现有页面和扩展组合。kind 为 docker，image 为 docker.io/组织/仓库@sha256:加 64 位小写十六进制摘要，port 为 1024 到 65535 的容器 TCP 端口。示例见 apps/docker-nginx/package/manifest.json。使用只读根文件系统和默认用户 101:101。目录组件为 docker，要求 docker.1 能力。禁止额外字段、宿主目录映射和自定义启动命令。
+
+可选的 `deployment.platforms` 数组允许 `linux/amd64` 和 `linux/arm64`，不得重复。多平台应用应使用覆盖声明平台的镜像索引摘要。省略时安装端仍会验证实际镜像平台。
+
+单容器的可选配置要求 docker.config.1。parameters 最多 24 项，每项提供 name（大写英文开头，后接大写字母、数字、下划线，最长 64，排除 PATH 和 LD_ 前缀）、label，可选 required、secret。安装时按名称注入环境变量，敏感值不写入发布包。volumes 最多 8 项，name 为小写英文开头的字母数字连字符名，最长 32。target 限 /data、/var/lib、/var/cache、/app/data、/config 及其非重叠子目录。镜像应为运行用户预备可写目录。healthPath 为 HTTP 探测路径，默认 /。仅在旧版仍能安全读取新版写入数据时设置 rollbackCompatible 为 true。
+
+示例片段（合入 deployment）
+
+    "parameters": [{"name":"REGION","label":"Region","required":true}],
+    "volumes": [{"name":"data","target":"/data"}],
+    "healthPath": "/health"
+
+格式 2 可选 `deployment.services`，同时要求 `docker.config.1` 和 `docker.services.1`。主服务继续使用顶层 image 和 port。最多三个辅助服务，每项包含唯一 id、固定 SHA-256 摘要的 Docker Hub image 及可选 parameters 数组。id 以小写字母开头，仅含小写字母、数字和连字符，最长 32 位，不能以连字符结尾或使用 main、localhost。仅传递显式引用的已声明参数，名称不能重复。
+
+辅助服务可以声明与主服务同格式的 volumes，每个服务最多 8 个，需 docker.storage.1。服务 id 和卷名共同确定升级时复用的数据，改名会分配新卷。升级前停止旧组，只有确认所有持久数据均向后兼容时才声明 rollbackCompatible。镜像须兼容 101:101、只读根目录和固定资源限制。
+
+容器网页与工具可在 proxies 中声明固定 upstream `https://main.invalid`，auth_type 使用 none，禁止编辑地址，需 docker.proxy.1。该标识在网关内解析到同一应用本次部署的主服务。按原规则声明 proxy.<key>、paths、methods、pass_query 与响应上限。gateway_page 选该代理即可加载网页、脚本、样式及接口。资源和请求使用相对路径，带查询参数要启用 pass_query。写入请求体上限 1 MiB，WebSocket 只支持沙箱页面经已授权 GET 路径建立的普通连接，最长 30 分钟。工作台 Cookie 和登录凭据不转发。需要上游登录 Cookie、同源存储或特殊子协议的页面需单独适配。声明式 MCP 工具、应用后端 proxy_fetch 与页面桥接可引用同一代理。
+
+每个部署修订使用独立桥接网络。辅助服务按清单顺序启动，通过 id 互访，主服务别名为 main。辅助服务不发布端口。进程启动后由主服务的 HTTP 健康检查判断整体可用性，应用应在依赖就绪后才返回成功。升级成功后清理旧组，回退时保留旧组。停用停止整组，卸载清理对应容器和网络。

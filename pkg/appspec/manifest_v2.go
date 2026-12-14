@@ -106,6 +106,8 @@ var reservedAliases = []string{"/api", "/xyzos", "/custom", "/apps", "/app", "/p
 // formatTwoField 返回清单中出现的第一个格式 2 字段名，没有时为空。
 func (m *Manifest) formatTwoField() string {
 	switch {
+	case m.Deployment != nil:
+		return "deployment"
 	case m.Requires != nil:
 		return "requires"
 	case m.Access != nil:
@@ -138,10 +140,18 @@ func (m Manifest) RequiredPlatform() int {
 }
 
 func (m *Manifest) validateFormatTwo(files []File) error {
+	if m.Deployment != nil {
+		if m.Deployment.Background && m.HasUI() {
+			return errors.New("后台服务不能声明页面入口")
+		}
+		if err := m.Deployment.Validate(); err != nil {
+			return err
+		}
+	}
 	if err := m.validateExports(); err != nil {
 		return err
 	}
-	if !m.HasUI() && m.MCP == nil && len(m.Skills) == 0 && len(m.CLI) == 0 {
+	if !m.HasUI() && m.MCP == nil && len(m.Skills) == 0 && len(m.CLI) == 0 && m.Deployment == nil {
 		return errors.New("格式 2 的应用至少要包含界面（entry / gateway_page）、mcp 或 skills 之一")
 	}
 	if !m.HasUI() {

@@ -111,3 +111,21 @@ desk-store-signature/v1
 3. 确认 `signature.keyId` 属于已固定公钥，并使用对应公钥验证签名载荷；
 4. 下载安装包并核对字节 SHA-256 与签名记录完全一致；
 5. 解压并按本机安全规则完整复检清单、扩展名、Wasm 导入表与迁移文件，再进入安装确认。
+
+后台服务声明 `deployment.background: true`，使用回环 TCP 连接检查，不允许 healthPath、页面入口或 main.invalid 代理。主容器可通过 `runAs` 指定相同的 UID 和 GID（101–65534，省略或 0 使用 101）。两项分别要求 docker.background.1 和 docker.user.1，同时要求 docker.config.1。
+
+辅助服务通过 `dependsOn` 引用同组服务 ID，允许前向引用，禁止重复、缺失、自引用和循环依赖。可选 `waitHealthy: true` 要求本服务镜像提供 Docker HEALTHCHECK，最多等待 60 秒，失败时中止后续启动。使用任一字段需要 docker.dependencies.1。未声明健康检查等待时只检查进程运行状态。主服务最后启动，停机时先停主服务，再逆序停止辅助服务。
+
+格式 2 Docker 服务的 components 含 `docker`，capabilities 含 `docker.1`。镜像摘要和内部端口随安装包签名。
+
+`deployment.platforms` 各项分别生成 `docker.arch.amd64` 或 `docker.arch.arm64` 能力标记，满足其中任一平台即可。未声明平台时不生成架构标记。
+
+声明安装参数、卷、健康检查路径或兼容回退时，增加 docker.config.1 能力。参数值不进入目录或签名。
+
+格式 2 可选 `deployment.services`，同时要求 `docker.config.1` 和 `docker.services.1`。主服务继续使用顶层 image 和 port。最多三个辅助服务，每项包含唯一 id、固定 SHA-256 摘要的 Docker Hub image 及可选 parameters 数组。id 以小写字母开头，仅含小写字母、数字和连字符，最长 32 位，不能以连字符结尾或使用 main、localhost。仅传递显式引用的已声明参数，名称不能重复。
+
+辅助服务可以声明与主服务同格式的 volumes，每个服务最多 8 个，需 docker.storage.1。服务 id 和卷名共同确定升级时复用的数据，改名会分配新卷。升级前停止旧组，只有确认所有持久数据均向后兼容时才声明 rollbackCompatible。镜像须兼容 101:101、只读根目录和固定资源限制。
+
+容器网页与工具可在 proxies 中声明固定 upstream `https://main.invalid`，auth_type 使用 none，禁止编辑地址，需 docker.proxy.1。该标识在网关内解析到同一应用本次部署的主服务。按原规则声明 proxy.<key>、paths、methods、pass_query 与响应上限。gateway_page 选该代理即可加载网页、脚本、样式及接口。资源和请求使用相对路径，带查询参数要启用 pass_query。写入请求体上限 1 MiB，WebSocket 只支持沙箱页面经已授权 GET 路径建立的普通连接，最长 30 分钟。工作台 Cookie 和登录凭据不转发。需要上游登录 Cookie、同源存储或特殊子协议的页面需单独适配。声明式 MCP 工具、应用后端 proxy_fetch 与页面桥接可引用同一代理。
+
+每个部署修订使用独立桥接网络。辅助服务按清单顺序启动，通过 id 互访，主服务别名为 main。辅助服务不发布端口。进程启动后由主服务的 HTTP 健康检查判断整体可用性，应用应在依赖就绪后才返回成功。升级成功后清理旧组，回退时保留旧组。停用停止整组，卸载清理对应容器和网络。

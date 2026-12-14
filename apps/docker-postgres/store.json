@@ -1,0 +1,17 @@
+{
+  "summary": "带持久卷的 PostgreSQL 17 数据库，仅通过服务器回环地址连接。",
+  "category": "tools",
+  "tags": [
+    "Docker",
+    "PostgreSQL",
+    "数据库"
+  ],
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}
