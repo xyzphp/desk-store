@@ -140,12 +140,14 @@ function StackDetail({ id, text, host, view, update, navigate, jobs, onJob, onCh
   const tabs = [
     {
       value: 'services', label: s.tabs.services, content: data.services.length ? (
-        <Table caption={s.tabs.services} rows={data.services} rowKey={(item) => item.id} onRowSelect={(item) => navigate('containers', { container: item.id })}
-          columns={[
-            { key: 'service', header: text.editor.services, render: (item) => item.service || item.name },
-            { key: 'image', header: text.detail.image },
-            { key: 'state', header: text.detail.uptime, render: (item) => <StateTag item={item} text={text} />, width: '120px' },
-          ]} />
+        <div className="cm-table-card">
+          <Table caption={s.tabs.services} rows={data.services} rowKey={(item) => item.id} onRowSelect={(item) => navigate('containers', { container: item.id })}
+            columns={[
+              { key: 'service', header: text.editor.services, render: (item) => item.service || item.name },
+              { key: 'image', header: text.detail.image },
+              { key: 'state', header: text.detail.uptime, render: (item) => <StateTag item={item} text={text} />, width: '120px' },
+            ]} />
+        </div>
       ) : <EmptyState compact>{s.noServices}</EmptyState>,
     },
     {
@@ -162,22 +164,24 @@ function StackDetail({ id, text, host, view, update, navigate, jobs, onJob, onCh
       value: 'history', label: s.tabs.history,
       content: (
         <Stack gap="md">
-          <Table caption={s.tabs.history} rows={data.revisions} rowKey={(r) => String(r.revision)}
-            columns={[
-              { key: 'revision', header: '#', width: '64px', render: (r) => <>{r.revision}{r.revision === data.deployedRevision ? <Tag tone="success">✓</Tag> : null}</> },
-              { key: 'source', header: s.revisionSource, width: '96px', render: (r) => s.source[r.source] ?? r.source },
-              { key: 'createdAt', header: text.images.created, render: (r) => formatTime(r.deployedAt || r.createdAt) },
-              { key: 'deployActor', header: s.actor, render: (r) => r.deployActor || '—' },
-              { key: 'deployResult', header: s.result, width: '96px', render: (r) => (
-                <Tag tone={r.deployResult === 'succeeded' ? 'success' : r.deployResult === 'failed' ? 'danger' : 'muted'}>{s.results[r.deployResult] ?? r.deployResult}</Tag>
-              ) },
-              { key: 'actions', header: '', align: 'end', width: '200px', render: (r) => (
-                <span className="cm-row">
-                  {r.deployedAt ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => showOutput(r.revision)}>{s.viewOutput}</Button> : null}
-                  {r.revision !== data.deployedRevision ? <Button size="sm" variant="quiet" disabled={busy || active} onClick={() => rollback(r.revision)}>{s.rollback}</Button> : null}
-                </span>
-              ) },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={s.tabs.history} rows={data.revisions} rowKey={(r) => String(r.revision)}
+              columns={[
+                { key: 'revision', header: '#', width: '64px', render: (r) => <>{r.revision}{r.revision === data.deployedRevision ? <Tag tone="success">✓</Tag> : null}</> },
+                { key: 'source', header: s.revisionSource, width: '96px', render: (r) => s.source[r.source] ?? r.source },
+                { key: 'createdAt', header: text.images.created, render: (r) => formatTime(r.deployedAt || r.createdAt) },
+                { key: 'deployActor', header: s.actor, render: (r) => r.deployActor || '—' },
+                { key: 'deployResult', header: s.result, width: '96px', render: (r) => (
+                  <Tag tone={r.deployResult === 'succeeded' ? 'success' : r.deployResult === 'failed' ? 'danger' : 'muted'}>{s.results[r.deployResult] ?? r.deployResult}</Tag>
+                ) },
+                { key: 'actions', header: '', align: 'end', width: '200px', render: (r) => (
+                  <span className="cm-row cm-row--end">
+                    {r.deployedAt ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => showOutput(r.revision)}>{s.viewOutput}</Button> : null}
+                    {r.revision !== data.deployedRevision ? <Button size="sm" variant="quiet" disabled={busy || active} onClick={() => rollback(r.revision)}>{s.rollback}</Button> : null}
+                  </span>
+                ) },
+              ]} />
+          </div>
           {data.lastOutput ? (
             <CodeBlock code={data.lastOutput} variant="inset" maxHeight={320} label={s.lastOutput} />
           ) : null}

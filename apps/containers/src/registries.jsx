@@ -31,24 +31,26 @@ export function Registries({ text, platformName }) {
       </PageHeader>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (
-          <Table caption={t.title} rows={list.data.registries ?? []} rowKey={(r) => String(r.id)} minWidth="600px" empty={<EmptyState compact>{t.empty}</EmptyState>}
-            columns={[
-              { key: 'address', header: t.address, render: (r) => <Text code>{r.address}</Text> },
-              { key: 'username', header: t.username },
-              { key: 'testedAt', header: t.lastTest, width: '180px', render: (r) => (r.testedAt ? (
-                <span className="cm-row">
-                  <Tag tone={r.testOk ? 'success' : 'danger'} title={r.testError || undefined}>{r.testOk ? t.testOk : text.jobsPanel.states.failed}</Tag>
-                  <Text tone="muted" size="sm">{formatAgo(r.testedAt, text)}</Text>
-                </span>
-              ) : '—') },
-              { key: 'actions', header: '', align: 'end', width: '220px', render: (r) => (
-                <span className="cm-row">
-                  <Button size="sm" variant="quiet" disabled={busy} onClick={() => test(r)}>{t.test}</Button>
-                  <Button size="sm" variant="quiet" icon="pencil" aria-label={text.edit} onClick={() => setEditing(r)} />
-                  <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy} onClick={() => remove(r)} />
-                </span>
-              ) },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={t.title} rows={list.data.registries ?? []} rowKey={(r) => String(r.id)} minWidth="600px" empty={<EmptyState compact>{t.empty}</EmptyState>}
+              columns={[
+                { key: 'address', header: t.address, render: (r) => <Text code>{r.address}</Text> },
+                { key: 'username', header: t.username },
+                { key: 'testedAt', header: t.lastTest, width: '180px', render: (r) => (r.testedAt ? (
+                  <span className="cm-row">
+                    <Tag tone={r.testOk ? 'success' : 'danger'} title={r.testError || undefined}>{r.testOk ? t.testOk : text.jobsPanel.states.failed}</Tag>
+                    <Text tone="muted" size="sm">{formatAgo(r.testedAt, text)}</Text>
+                  </span>
+                ) : '—') },
+                { key: 'actions', header: '', align: 'end', width: '220px', render: (r) => (
+                  <span className="cm-row cm-row--end">
+                    <Button size="sm" variant="quiet" disabled={busy} onClick={() => test(r)}>{t.test}</Button>
+                    <Button size="sm" variant="quiet" icon="pencil" aria-label={text.edit} onClick={() => setEditing(r)} />
+                    <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy} onClick={() => remove(r)} />
+                  </span>
+                ) },
+              ]} />
+          </div>
         )}
       </div>
       <RegistryDrawer open={!!editing} registry={editing?.id ? editing : null} text={text} platformName={platformName}

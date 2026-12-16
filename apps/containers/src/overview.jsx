@@ -48,17 +48,30 @@ export function Overview({ text, host, navigate }) {
           {data.stacksDir ? null : <Notice tone="warning">{o.stacksDirMissing}</Notice>}
           {data.sampleOverflow ? <Notice tone="info">{o.overflow}</Notice> : null}
           <div className="cm-cards cm-cards--icons">
-            <StatCard icon="monitor" label={o.cpu} {...usage(resources.cpu)}
-              description={<>{meter(resources.cpu, o.cpu)}<span>{o.cores(resources.cpuCores ?? docker.cpus ?? '—')}</span></>} />
-            <StatCard icon="layers" label={o.memory} {...(memoryPercent === undefined && resources.memoryTotal ? byteParts(resources.memoryTotal) : usage(memoryPercent))}
-              description={<>{meter(memoryPercent, o.memory)}{memoryPercent !== undefined ? <span>{formatBytes(resources.memoryUsed)} / {formatBytes(resources.memoryTotal)}</span> : null}</>} />
-            <StatCard icon="hard-drive" label={o.disk} {...usage(resources.disk)} description={meter(resources.disk, o.disk) ?? undefined} />
-            <StatCard icon="boxes" label={o.containers} value={total}
-              description={<>
-                <span>{o.running(counts.running ?? 0)}</span>
-                <span>{o.stopped(counts.stopped ?? 0)}</span>
-                {counts.unhealthy ? <Text tone="danger" size="sm">{o.unhealthy(counts.unhealthy)}</Text> : null}
-              </>} />
+            <StatCard className="cm-stat-card" icon="monitor" label={o.cpu} {...usage(resources.cpu)}
+              description={
+                <span className="cm-stat-meta">
+                  {meter(resources.cpu, o.cpu)}
+                  <span className="cm-stat-sub cm-num">{o.cores(resources.cpuCores ?? docker.cpus ?? '—')}</span>
+                </span>
+              } />
+            <StatCard className="cm-stat-card" icon="layers" label={o.memory} {...(memoryPercent === undefined && resources.memoryTotal ? byteParts(resources.memoryTotal) : usage(memoryPercent))}
+              description={
+                <span className="cm-stat-meta">
+                  {meter(memoryPercent, o.memory)}
+                  {memoryPercent !== undefined ? <span className="cm-stat-sub cm-num">{formatBytes(resources.memoryUsed)} / {formatBytes(resources.memoryTotal)}</span> : null}
+                </span>
+              } />
+            <StatCard className="cm-stat-card" icon="hard-drive" label={o.disk} {...usage(resources.disk)}
+              description={resources.disk === undefined ? undefined : <span className="cm-stat-meta">{meter(resources.disk, o.disk)}</span>} />
+            <StatCard className="cm-stat-card" icon="boxes" label={o.containers} value={total}
+              description={
+                <span className="cm-stat-split">
+                  <span className="cm-stat-dot is-running cm-num">{o.running(counts.running ?? 0)}</span>
+                  <span className="cm-stat-dot is-stopped cm-num">{o.stopped(counts.stopped ?? 0)}</span>
+                  {counts.unhealthy ? <span className="cm-stat-dot is-danger cm-num">{o.unhealthy(counts.unhealthy)}</span> : null}
+                </span>
+              } />
           </div>
           <div className="cm-columns">
             <Panel title={o.alerts}>

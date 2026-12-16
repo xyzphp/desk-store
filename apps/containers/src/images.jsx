@@ -63,25 +63,27 @@ export function Images({ text, host, onJob, platformName }) {
       <div className="cm-list-tools"><SearchField placeholder={t.repoTag} value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} /></div>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (
-          <Table caption={text.sections.images} rows={rows} rowKey={(image) => image.id} onRowSelect={open} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
-            columns={[
-              { key: 'name', header: t.repoTag, render: (image) => (
-                <span className="cm-row">
-                  <Text title={imageName(image)}>{imageTitle(image)}</Text>
-                  {image.dangling ? <Tag tone="muted">{t.dangling}</Tag> : null}
-                  {image.protected ? <Tag tone="info" icon="shield-check" title={image.protected}>{text.list.protected}</Tag> : null}
-                </span>
-              ) },
-              { key: 'size', header: t.size, width: '100px', align: 'end', render: (image) => formatBytes(image.size) },
-              { key: 'created', header: t.created, width: '170px', render: (image) => formatTime(image.created) },
-              { key: 'containers', header: t.used, width: '96px', align: 'end', render: (image) => (image.containers > 0 ? image.containers : '—') },
-              { key: 'actions', header: '', width: '72px', align: 'end', render: (image) => (image.protected || image.containers > 0 ? (
-                image.protected ? <HelpTip text={t.protectedTip} /> : null
-              ) : (
-                <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy}
-                  onClick={(event) => { event.stopPropagation(); remove(image); }} />
-              )) },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={text.sections.images} rows={rows} rowKey={(image) => image.id} onRowSelect={open} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
+              columns={[
+                { key: 'name', header: t.repoTag, render: (image) => (
+                  <span className="cm-row">
+                    <Text title={imageName(image)}>{imageTitle(image)}</Text>
+                    {image.dangling ? <Tag tone="muted">{t.dangling}</Tag> : null}
+                    {image.protected ? <Tag tone="info" icon="shield-check" title={image.protected}>{text.list.protected}</Tag> : null}
+                  </span>
+                ) },
+                { key: 'size', header: t.size, width: '100px', align: 'end', render: (image) => formatBytes(image.size) },
+                { key: 'created', header: t.created, width: '170px', render: (image) => formatTime(image.created) },
+                { key: 'containers', header: t.used, width: '96px', align: 'end', render: (image) => (image.containers > 0 ? image.containers : '—') },
+                { key: 'actions', header: '', width: '72px', align: 'end', render: (image) => (image.protected || image.containers > 0 ? (
+                  image.protected ? <HelpTip text={t.protectedTip} /> : null
+                ) : (
+                  <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy}
+                    onClick={(event) => { event.stopPropagation(); remove(image); }} />
+                )) },
+              ]} />
+          </div>
         )}
       </div>
       <PullDrawer open={pull} text={text} host={host} platformName={platformName} onClose={() => setPull(false)}

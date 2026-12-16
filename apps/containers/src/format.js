@@ -1,14 +1,21 @@
+/** 格式化字节数：字节级取整（避免速率出现一长串小数），高单位保留至多 1 位小数并处理进位边界。 */
 export function formatBytes(value) {
-  const size = Number(value) || 0;
-  if (size < 1024) return `${size} B`;
+  const size = Number(value);
+  if (!Number.isFinite(size) || size <= 0) return '0 B';
+  if (size < 1024) {
+    const rounded = Math.round(size);
+    if (rounded < 1024) return `${rounded} B`;
+    return '1 KiB';
+  }
   const units = ['KiB', 'MiB', 'GiB', 'TiB'];
   let amount = size / 1024;
   let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) {
+  while (amount >= 1023.95 && unit < units.length - 1) {
     amount /= 1024;
     unit += 1;
   }
-  return `${amount >= 100 ? amount.toFixed(0) : amount.toFixed(1)} ${units[unit]}`;
+  const text = amount >= 99.95 ? String(Math.round(amount)) : amount.toFixed(1).replace(/\.0$/, '');
+  return `${text} ${units[unit]}`;
 }
 
 /** 数值与单位分开：统计卡片用大字显示数值、小字显示单位，长数值不再折行。 */
@@ -37,8 +44,10 @@ export function formatRate(value) {
 }
 
 export function formatPercent(value) {
-  const amount = Number(value) || 0;
-  return `${amount >= 10 ? amount.toFixed(0) : amount.toFixed(1)}%`;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) return '0%';
+  const text = amount >= 9.95 ? String(Math.round(amount)) : amount.toFixed(1).replace(/\.0$/, '');
+  return `${text}%`;
 }
 
 /** 秒或毫秒时间戳、RFC 3339 时间字符串都接受；数字小于 1e12 视为秒，Docker 的零值时间视为没有。 */

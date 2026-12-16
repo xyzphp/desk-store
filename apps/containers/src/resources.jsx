@@ -64,20 +64,22 @@ export function Volumes({ text, host, platformName }) {
       <div className="cm-list-tools"><SearchField placeholder={t.name} value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} /></div>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (
-          <Table caption={t.title} rows={rows} rowKey={(v) => v.name} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
-            columns={[
-              { key: 'name', header: t.name, render: (v) => (
-                <span className="cm-row">
-                  <Text code>{v.name}</Text>
-                  {v.protected ? <Tag tone="info" icon="shield-check">{text.list.protected}</Tag> : null}
-                </span>
-              ) },
-              { key: 'stack', header: t.stack, width: '120px', render: (v) => v.stack || '—' },
-              { key: 'driver', header: t.driver, width: '80px' },
-              { key: 'size', header: t.size, width: '96px', align: 'end', render: (v) => (v.size >= 0 ? formatBytes(v.size) : '—') },
-              { key: 'usedBy', header: t.usedBy, render: (v) => <UsedBy names={v.usedBy} text={text} empty={t.unused} /> },
-              { key: 'actions', header: '', width: '56px', align: 'end', render: (v) => <DeleteCell row={v} busy={busy} text={text} onDelete={remove} /> },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={t.title} rows={rows} rowKey={(v) => v.name} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
+              columns={[
+                { key: 'name', header: t.name, render: (v) => (
+                  <span className="cm-row">
+                    <Text code>{v.name}</Text>
+                    {v.protected ? <Tag tone="info" icon="shield-check">{text.list.protected}</Tag> : null}
+                  </span>
+                ) },
+                { key: 'stack', header: t.stack, width: '120px', render: (v) => v.stack || '—' },
+                { key: 'driver', header: t.driver, width: '80px' },
+                { key: 'size', header: t.size, width: '96px', align: 'end', render: (v) => (v.size >= 0 ? formatBytes(v.size) : '—') },
+                { key: 'usedBy', header: t.usedBy, render: (v) => <UsedBy names={v.usedBy} text={text} empty={t.unused} /> },
+                { key: 'actions', header: '', width: '56px', align: 'end', render: (v) => <DeleteCell row={v} busy={busy} text={text} onDelete={remove} /> },
+              ]} />
+          </div>
         )}
       </div>
       <CreateModal open={creating} title={t.create} text={text} platformName={platformName} onClose={() => setCreating(false)} onSubmit={async () => {
@@ -115,20 +117,22 @@ export function Networks({ text, host, platformName }) {
       </PageHeader>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (
-          <Table caption={t.title} rows={list.data.networks ?? []} rowKey={(n) => n.id || n.name} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
-            columns={[
-              { key: 'name', header: t.name, render: (n) => (
-                <span className="cm-row">
-                  <Text code>{n.name}</Text>
-                  {n.internal ? <Tag color="gray">internal</Tag> : null}
-                  {n.protected ? <Tag tone="info" icon="shield-check">{text.list.protected}</Tag> : null}
-                </span>
-              ) },
-              { key: 'driver', header: t.driver, width: '88px' },
-              { key: 'subnets', header: t.subnets, render: (n) => n.subnets?.join(', ') || '—' },
-              { key: 'usedBy', header: t.usedBy, render: (n) => <UsedBy names={n.usedBy} text={text} empty="—" /> },
-              { key: 'actions', header: '', width: '56px', align: 'end', render: (n) => <DeleteCell row={n} busy={busy} text={text} onDelete={remove} /> },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={t.title} rows={list.data.networks ?? []} rowKey={(n) => n.id || n.name} minWidth="640px" empty={<EmptyState compact>{t.empty}</EmptyState>}
+              columns={[
+                { key: 'name', header: t.name, render: (n) => (
+                  <span className="cm-row">
+                    <Text code>{n.name}</Text>
+                    {n.internal ? <Tag color="gray">internal</Tag> : null}
+                    {n.protected ? <Tag tone="info" icon="shield-check">{text.list.protected}</Tag> : null}
+                  </span>
+                ) },
+                { key: 'driver', header: t.driver, width: '88px' },
+                { key: 'subnets', header: t.subnets, render: (n) => n.subnets?.join(', ') || '—' },
+                { key: 'usedBy', header: t.usedBy, render: (n) => <UsedBy names={n.usedBy} text={text} empty="—" /> },
+                { key: 'actions', header: '', width: '56px', align: 'end', render: (n) => <DeleteCell row={n} busy={busy} text={text} onDelete={remove} /> },
+              ]} />
+          </div>
         )}
       </div>
       <CreateModal open={creating} title={t.create} text={text} platformName={platformName} onClose={() => setCreating(false)} onSubmit={async () => {

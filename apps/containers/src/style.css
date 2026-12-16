@@ -36,17 +36,44 @@ html, body, #root {
 
 .cm-main {
   overflow: hidden;
+  background: var(--bg-panel);
 }
 
 .cm-split {
   display: grid;
   height: 100%;
   min-height: 0;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
 }
 
+/* 三层柔和底色递进：主导航 --bg-sidebar -> 列表栏微灰 -> 详情区 --bg-panel。 */
 .cm-list-pane {
   border-inline-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-win) 55%, var(--bg-panel));
+}
+
+.cm-detail-pane {
+  background: var(--bg-panel);
+}
+
+/* 页头与分栏头高度齐平，标题使用正文色并拉开层级。 */
+.cm-header {
+  min-height: 52px;
+  padding: 10px 20px;
+}
+
+.cm-header .ds-toolbar-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cm-list-pane .cm-header {
+  padding: 10px 14px;
+}
+
+.cm-list-pane .cm-header .ds-toolbar-title {
+  font-size: 14px;
 }
 
 .cm-scroll {
@@ -55,19 +82,55 @@ html, body, #root {
   overflow: auto;
 }
 
-.cm-pad {
-  padding: 12px 16px 20px;
+/* 列表滚动区补齐左右留白，避免选中高亮圆角贴边。 */
+.cm-list-pane .cm-scroll {
+  padding: 4px 8px 12px;
 }
 
-/* 搜索与筛选紧跟在页面标题行（带下边线）之后，上方留出间距，不贴着分隔线；左右与内容区对齐。 */
+.cm-list-pane .ds-list {
+  padding: 4px 0;
+}
+
+.cm-pad {
+  padding: 16px 20px 24px;
+}
+
+/* 搜索与筛选紧跟在页面标题行之后，与内容区左右对齐。 */
 .cm-list-tools {
   display: grid;
   gap: 8px;
-  padding: 12px 16px 4px;
+  padding: 12px 20px 4px;
 }
 
 .cm-list-pane .cm-list-tools {
-  padding: 12px 12px 8px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+/* 容器搜索栏：搜索框占满剩余宽度，右侧放紧凑的「分组」开关。 */
+.cm-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-search-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cm-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+
+.cm-num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* 置灰按钮的外层：接收悬停与键盘焦点，用来显示不可用原因。 */
@@ -107,15 +170,20 @@ html, body, #root {
   gap: 8px;
 }
 
-/* 详情摘要：标签在上、值在下，一行放不下时整项换行；长值单行省略，完整值在悬停提示里。 */
+.cm-row--end {
+  justify-content: flex-end;
+}
+
+/* 详情摘要：浅灰底色卡片在白底详情区形成清晰层级；长值单行省略，完整值在悬停提示里。 */
 .cm-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
   margin: 0;
-  padding: 12px 16px;
+  padding: 14px 18px;
   border: 1px solid var(--border);
-  border-radius: var(--ds-radius-lg);
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-win);
 }
 
 .cm-fact {
@@ -146,6 +214,7 @@ html, body, #root {
   margin: 0;
   color: var(--text);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .cm-fact-text {
@@ -155,7 +224,7 @@ html, body, #root {
   white-space: nowrap;
 }
 
-/* 统计卡片按所在区域的宽度排列：一行四张，放不下时两张，再窄时一张，不出现三加一。 */
+/* 统计卡片按所在区域的宽度排列：宽区一行四张，中区两张（避免详情区四张挤成瘦柱），极窄时一张。 */
 .cm-query {
   container-type: inline-size;
 }
@@ -166,24 +235,178 @@ html, body, #root {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@container (max-width: 599px) {
-  .cm-cards {
+.cm-stat-card {
+  --ds-statistic-value-size: 24px;
+  padding: 14px 16px;
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-win);
+}
+
+.cm-stat-card .ds-statistic-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.cm-stat-card .ds-statistic-value {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-stat-card .ds-statistic-value > strong {
+  overflow-wrap: normal;
+  letter-spacing: -0.01em;
+}
+
+.cm-stat-card .ds-statistic-affix {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.cm-stat-card .ds-statistic-description {
+  margin-top: 8px;
+}
+
+.cm-stat-card .ds-statistic-description > span {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.cm-stat-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cm-stat-sub {
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-stat-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cm-stat-split > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.cm-metric-in {
+  color: var(--ds-chart-blue);
+}
+
+.cm-metric-out {
+  color: var(--ds-chart-green);
+}
+
+.cm-stat-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
+.cm-stat-dot.is-running::before {
+  background: var(--ds-success);
+}
+
+.cm-stat-dot.is-danger {
+  color: var(--ds-danger);
+}
+
+.cm-stat-dot.is-danger::before {
+  background: var(--ds-danger);
+}
+
+@container (max-width: 780px) {
+  .cm-cards--monitor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* 带图标的卡片（概览）更占宽度，提前换成两列。 */
-@container (max-width: 759px) {
+@container (max-width: 840px) {
   .cm-cards--icons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container (max-width: 319px) {
+@container (max-width: 399px) {
   .cm-cards,
+  .cm-cards--monitor,
   .cm-cards--icons {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 趋势图、配置详情与告警表单面板。 */
+.cm-chart-panel {
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--bg-win);
+}
+
+.cm-detail-panel {
+  padding: 16px 18px;
+  background: var(--bg-win);
+}
+
+/* 告警设置面板：复用系统设置分组行（左标签、右定宽控件），与上方摘要区通栏对齐。 */
+.cm-settings-panel {
+  gap: 0;
+  padding: 0;
+  background: var(--bg-win);
+  overflow: hidden;
+}
+
+.cm-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cm-settings-rows {
+  padding: 2px 4px;
+}
+
+.cm-control-sm {
+  width: 144px;
+}
+
+.cm-control-md {
+  width: 168px;
+}
+
+/* 数据表统一圆角卡片容器，首尾呼应不悬空。 */
+.cm-table-card {
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+.cm-table-card .ds-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /* 详情弹层里的分组：小标题加一组属性。 */
@@ -217,7 +440,7 @@ html, body, #root {
 
 /* 卡片说明里的用量条独占一行。 */
 .cm-meter {
-  flex-basis: 100%;
+  width: 100%;
 }
 
 .cm-columns {
@@ -298,6 +521,18 @@ html, body, #root {
 
   .cm-nav-host {
     grid-column: 1 / -1;
+  }
+
+  .cm-pad {
+    padding: 12px 14px 20px;
+  }
+
+  .cm-list-tools {
+    padding: 10px 14px 4px;
+  }
+
+  .cm-header {
+    padding: 10px 14px;
   }
 }
 

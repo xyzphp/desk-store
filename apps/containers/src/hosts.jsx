@@ -50,26 +50,28 @@ export function Hosts({ text, hosts, reloadHosts, platformName, update }) {
       </PageHeader>
       <div className="cm-scroll cm-pad">
         <Stack gap="md">
-          <Table caption={t.title} rows={hosts} rowKey={(item) => String(item.id)} minWidth="680px" empty={<EmptyState compact>{t.empty}</EmptyState>}
-            columns={[
-              { key: 'name', header: t.name, render: (item) => (item.remote ? item.name : t.local) },
-              { key: 'state', header: text.detail.uptime, width: '110px', render: (item) => hostState(item, t) },
-              { key: 'info', header: 'Docker', render: (item) => {
-                const info = item.info ?? {};
-                if (!item.remote) return '—';
-                if (!info.dockerVersion) return <Text tone="muted" size="sm">{info.error || '—'}</Text>;
-                return <span title={`${info.hostname ?? ''} · ${formatBytes(info.memTotal)}`}>{t.info(info.dockerVersion, info.platform, info.cpus)}</span>;
-              } },
-              { key: 'stacksDir', header: t.stacksDir, width: '96px', render: (item) => (item.stacksDir ? text.yes : text.no) },
-              { key: 'lastSeen', header: t.lastSeen, width: '120px', render: (item) => (item.remote && item.lastSeenAt ? formatAgo(item.lastSeenAt, text) : '—') },
-              { key: 'actions', header: '', align: 'end', width: '240px', render: (item) => (item.remote ? (
-                <span className="cm-row">
-                  <Switch checked={item.enabled} disabled={busy} aria-label={t.enabled} onCheckedChange={(enabled) => toggle(item, enabled)} />
-                  {!item.joined || !item.connected ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => newToken(item)}>{t.newToken}</Button> : null}
-                  <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy} onClick={() => remove(item)} />
-                </span>
-              ) : null) },
-            ]} />
+          <div className="cm-table-card">
+            <Table caption={t.title} rows={hosts} rowKey={(item) => String(item.id)} minWidth="680px" empty={<EmptyState compact>{t.empty}</EmptyState>}
+              columns={[
+                { key: 'name', header: t.name, render: (item) => (item.remote ? item.name : t.local) },
+                { key: 'state', header: text.detail.uptime, width: '110px', render: (item) => hostState(item, t) },
+                { key: 'info', header: 'Docker', render: (item) => {
+                  const info = item.info ?? {};
+                  if (!item.remote) return '—';
+                  if (!info.dockerVersion) return <Text tone="muted" size="sm">{info.error || '—'}</Text>;
+                  return <span title={`${info.hostname ?? ''} · ${formatBytes(info.memTotal)}`}>{t.info(info.dockerVersion, info.platform, info.cpus)}</span>;
+                } },
+                { key: 'stacksDir', header: t.stacksDir, width: '96px', render: (item) => (item.stacksDir ? text.yes : text.no) },
+                { key: 'lastSeen', header: t.lastSeen, width: '120px', render: (item) => (item.remote && item.lastSeenAt ? formatAgo(item.lastSeenAt, text) : '—') },
+                { key: 'actions', header: '', align: 'end', width: '240px', render: (item) => (item.remote ? (
+                  <span className="cm-row cm-row--end">
+                    <Switch checked={item.enabled} disabled={busy} aria-label={t.enabled} onCheckedChange={(enabled) => toggle(item, enabled)} />
+                    {!item.joined || !item.connected ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => newToken(item)}>{t.newToken}</Button> : null}
+                    <Button size="sm" variant="quiet" icon="trash-2" aria-label={text.delete} disabled={busy} onClick={() => remove(item)} />
+                  </span>
+                ) : null) },
+              ]} />
+          </div>
           {join ? <JoinPanel join={join} text={text} onClose={() => setJoin(null)} /> : null}
         </Stack>
       </div>

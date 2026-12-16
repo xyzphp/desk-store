@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button, Chart, Checkbox, CodeBlock, Drawer, DropdownMenu, EmptyState, Field, HelpTip, Input, InputNumber, List, ListGroup, ListItem,
-  MenuItem, MenuSeparator, Notice, Progress, Property, PropertySheet, SearchField, SegmentedControl, Select, Stack, StatCard, Switch, Tabs, Tag,
-  Text, Textarea, Tooltip,
+  MenuItem, MenuSeparator, Notice, Panel, Progress, Property, PropertySheet, SearchField, SegmentedControl, Select, SettingsRow, Stack, StatCard,
+  Switch, Tabs, Tag, Text, Textarea, Tooltip,
 } from '@xyzos/desk-ui';
 import { confirm, engine, openApp, openTerminal, toast } from './bridge.js';
 import {
@@ -55,10 +55,18 @@ export function Containers({ text, host, view, update, navigate, onJob, platform
           <Button size="sm" variant="primary" icon="plus" onClick={() => setCreate({})}>{l.newContainer}</Button>
         </PageHeader>
         <div className="cm-list-tools">
-          <SearchField placeholder={l.search} value={view.query} onChange={(event) => update({ query: event.target.value.slice(0, 80) })} />
+          <div className="cm-search-row">
+            <SearchField className="cm-search-input" placeholder={l.search} value={view.query} onChange={(event) => update({ query: event.target.value.slice(0, 80) })} />
+            <Tooltip text={l.grouped}>
+              {(trigger) => (
+                <span className="cm-group-toggle" {...trigger}>
+                  <Switch checked={view.grouped} aria-label={l.grouped} onCheckedChange={(grouped) => update({ grouped })}>{l.groupShort}</Switch>
+                </span>
+              )}
+            </Tooltip>
+          </div>
           <SegmentedControl aria-label={l.search} value={view.filter} onChange={(filter) => update({ filter })}
             options={['all', 'running', 'stopped', 'unhealthy'].map((value) => ({ value, label: l.filters[value] }))} />
-          <Switch checked={view.grouped} onCheckedChange={(grouped) => update({ grouped })}>{l.grouped}</Switch>
         </div>
         <div className="cm-scroll">
           {!list.data ? <LoadState state={list} text={text} /> : visible.length === 0 ? (
@@ -225,7 +233,7 @@ function downsample(points, limit) {
 function MonitorTab({ data, item, text, range, update }) {
   const d = text.detail;
   const live = data?.live ?? item.metrics;
-  const history = downsample(data?.history ?? [], 60);
+  const history = downsample(data?.history ?? [], 50);
   const label = (sample) => new Date(sample.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const series = (pick, format) => history.map((sample, i) => ({ key: String(i), label: label(sample), value: pick(sample), displayValue: format(pick(sample)) }));
   return (
@@ -237,24 +245,47 @@ function MonitorTab({ data, item, text, range, update }) {
         {data?.stale ? <Tag tone="warning">{d.stale}</Tag> : null}
       </div>
       {live ? (
-        <div className="cm-cards">
-          <StatCard label={d.cpu} {...percentParts(live.cpu)} />
-          <StatCard label={d.memory} {...byteParts(live.mem)} description={live.memLimit ? (
-            <>
-              <Progress className="cm-meter" size="sm" label={d.memory} value={Math.min(live.mem, live.memLimit)} max={live.memLimit} />
-              <span>{d.memoryLimit(formatBytes(live.memLimit))}</span>
-            </>
+        <div className="cm-cards cm-cards--monitor">
+          <StatCard className="cm-stat-card" icon="monitor" label={d.cpu} {...percentParts(live.cpu)}
+            description={
+              <span className="cm-stat-meta">
+                <Progress className="cm-meter" size="sm" label={d.cpu} value={Math.min(100, live.cpu || 0)} max={100}
+                  tone={(live.cpu || 0) >= 90 ? 'danger' : (live.cpu || 0) >= 75 ? 'warning' : 'accent'} />
+              </span>
+            } />
+          <StatCard className="cm-stat-card" icon="layers" label={d.memory} {...byteParts(live.mem)} description={live.memLimit ? (
+            <span className="cm-stat-meta">
+              <Progress className="cm-meter" size="sm" label={d.memory} value={Math.min(live.mem || 0, live.memLimit)} max={live.memLimit}
+                tone={live.memLimit > 0 && (live.mem || 0) / live.memLimit >= 0.9 ? 'danger' : live.memLimit > 0 && (live.mem || 0) / live.memLimit >= 0.75 ? 'warning' : 'accent'} />
+              <span className="cm-stat-sub cm-num">{d.memoryLimit(formatBytes(live.memLimit))}</span>
+            </span>
           ) : undefined} />
-          <StatCard label={d.network} {...rateParts((live.rx || 0) + (live.tx || 0))}
-            description={<><span>{d.rx(formatRate(live.rx))}</span><span>{d.tx(formatRate(live.tx))}</span></>} />
-          <StatCard label={d.diskIO} {...rateParts((live.read || 0) + (live.write || 0))}
-            description={<><span>{d.read(formatRate(live.read))}</span><span>{d.write(formatRate(live.write))}</span></>} />
+          <StatCard className="cm-stat-card" icon="globe" label={d.network} {...rateParts((live.rx || 0) + (live.tx || 0))}
+            description={
+              <span className="cm-stat-split">
+                <span className="cm-metric-in cm-num">{d.rx(formatRate(live.rx))}</span>
+                <span className="cm-metric-out cm-num">{d.tx(formatRate(live.tx))}</span>
+              </span>
+            } />
+          <StatCard className="cm-stat-card" icon="hard-drive" label={d.diskIO} {...rateParts((live.read || 0) + (live.write || 0))}
+            description={
+              <span className="cm-stat-split">
+                <span className="cm-metric-in cm-num">{d.read(formatRate(live.read))}</span>
+                <span className="cm-metric-out cm-num">{d.write(formatRate(live.write))}</span>
+              </span>
+            } />
         </div>
       ) : null}
       {history.length > 1 ? (
         <div className="cm-columns">
-          <Chart type="line" title={d.cpu} metricLabel="%" data={series((s) => Math.round(s.cpu * 10) / 10, formatPercent)} formatAxisValue={(v) => `${v}%`} />
-          <Chart type="line" title={d.memory} metricLabel="MiB" data={series((s) => Math.round(s.mem / 1048576), (v) => `${v} MiB`)} />
+          <Panel className="cm-chart-panel" title={d.cpu}>
+            <Chart type="line" title={d.cpu} metricLabel="%" palette="blue" legend={false}
+              data={series((s) => Math.round(s.cpu * 10) / 10, formatPercent)} formatAxisValue={(v) => `${Number(v.toFixed(2))}%`} />
+          </Panel>
+          <Panel className="cm-chart-panel" title={d.memory}>
+            <Chart type="line" title={d.memory} metricLabel="MiB" palette="green" legend={false}
+              data={series((s) => Math.round(s.mem / 1048576), (v) => `${v} MiB`)} />
+          </Panel>
         </div>
       ) : null}
     </Stack>
@@ -289,33 +320,37 @@ function ConfigTab({ config, text }) {
     config.pids > 0 ? `pids ${config.pids}` : '',
   ].filter(Boolean).join(' · ') || d.unlimited;
   return (
-    <PropertySheet>
-      <Property label={d.image_}><Text code>{config.image}</Text></Property>
-      {config.entrypoint?.length ? <Property label={d.entrypoint}><Text code>{config.entrypoint.join(' ')}</Text></Property> : null}
-      {config.command?.length ? <Property label={d.command}><Text code>{config.command.join(' ')}</Text></Property> : null}
-      <Property label={d.user}>{config.user || 'root'}</Property>
-      {config.workingDir ? <Property label={d.workdir}><Text code>{config.workingDir}</Text></Property> : null}
-      <Property label={d.ports}><span className="cm-pre">{list(config.ports)}</span></Property>
-      <Property label={d.mounts}>
-        <span className="cm-pre">{config.mounts?.length ? config.mounts.map((m) => `${m.Type === 'volume' ? m.Name : m.Source} → ${m.Destination}${m.RW ? '' : ' (ro)'}`).join('\n') : text.none}</span>
-      </Property>
-      <Property label={d.networks}>{config.networks?.join(', ') || config.networkMode || text.none}</Property>
-      <Property label={d.restartPolicy}>{config.restart || 'no'}</Property>
-      <Property label={d.restartCount}>{config.restartCount ?? 0}</Property>
-      {config.finishedAt && !config.finishedAt.startsWith('0001') ? (
-        <Property label={d.exitCode}>{config.exitCode}{config.oomKilled ? ' · OOM' : ''}</Property>
-      ) : null}
-      <Property label={d.limitsTitle}>{limit}</Property>
-      {config.privileged ? <Property label={d.privileged}><Tag tone="danger">{text.yes}</Tag></Property> : null}
-      <Property label={<span className="cm-title">{d.env}<HelpTip text={d.envTip} /></span>}>
-        <span className="cm-pre">{config.envNames?.length ? config.envNames.join('\n') : text.none}</span>
-      </Property>
-      {Object.keys(config.labels ?? {}).length ? (
-        <Property label={d.labels}>
-          <span className="cm-pre">{Object.entries(config.labels).map(([key, value]) => `${key}=${value}`).join('\n')}</span>
+    <Panel className="cm-detail-panel">
+      <PropertySheet>
+        <Property label={d.image_}><Text code>{config.image}</Text></Property>
+        {config.entrypoint?.length ? <Property label={d.entrypoint}><Text code>{config.entrypoint.join(' ')}</Text></Property> : null}
+        {config.command?.length ? <Property label={d.command}><Text code>{config.command.join(' ')}</Text></Property> : null}
+        <Property label={d.user}>{config.user || 'root'}</Property>
+        {config.workingDir ? <Property label={d.workdir}><Text code>{config.workingDir}</Text></Property> : null}
+        <Property label={d.ports}><span className="cm-pre">{list(config.ports)}</span></Property>
+        <Property label={d.mounts}>
+          <span className="cm-pre">{config.mounts?.length ? config.mounts.map((m) => `${m.Type === 'volume' ? m.Name : m.Source} → ${m.Destination}${m.RW ? '' : ' (ro)'}`).join('\n') : text.none}</span>
         </Property>
-      ) : null}
-    </PropertySheet>
+        <Property label={d.networks}>{config.networks?.join(', ') || config.networkMode || text.none}</Property>
+        <Property label={d.restartPolicy}>{config.restart || 'no'}</Property>
+        <Property label={d.restartCount}>{config.restartCount ?? 0}</Property>
+        {config.finishedAt && !config.finishedAt.startsWith('0001') ? (
+          <Property label={d.exitCode}>{config.exitCode}{config.oomKilled ? ' · OOM' : ''}</Property>
+        ) : null}
+        <Property label={d.limitsTitle}>{limit}</Property>
+        {config.privileged ? <Property label={d.privileged}><Tag tone="danger">{text.yes}</Tag></Property> : null}
+        <Property label={<span className="cm-title">{d.env}<HelpTip text={d.envTip} /></span>}>
+          {config.envNames?.length ? (
+            <span className="cm-chips">{config.envNames.map((name) => <Text key={name} code size="sm">{name}</Text>)}</span>
+          ) : text.none}
+        </Property>
+        {Object.keys(config.labels ?? {}).length ? (
+          <Property label={d.labels}>
+            <span className="cm-pre">{Object.entries(config.labels).map(([key, value]) => `${key}=${value}`).join('\n')}</span>
+          </Property>
+        ) : null}
+      </PropertySheet>
+    </Panel>
   );
 }
 
@@ -338,25 +373,34 @@ function AlertsTab({ name, host, rule, text }) {
     toast(a.saved);
   });
   return (
-    <Stack gap="md">
-      <Text tone="muted" size="sm" className="cm-title">{a.title}<HelpTip text={a.tip} /></Text>
-      <Switch checked={draft.exited} onCheckedChange={(exited) => setDraft({ ...draft, exited })}>{a.exited}</Switch>
-      <Field label={a.memory}>
-        <InputNumber min={50} max={100} unit="%" value={draft.memoryPercent || null} onValueChange={(value) => setDraft({ ...draft, memoryPercent: clampNumber(value, 50, 100) })} />
-      </Field>
-      <Field label={a.restarts}>
-        <InputNumber min={2} max={50} value={draft.restartCount || null} onValueChange={(value) => setDraft({ ...draft, restartCount: clampNumber(value, 2, 50) })} />
-      </Field>
-      <Field label={a.mute} hint={muted ? a.mutedUntil(formatTime(draft.mutedUntil)) : undefined}>
-        <Select value={String(mute)} onChange={(event) => setMute(Number(event.target.value))}>
-          {muteHours.map((hours) => <option key={hours} value={hours}>{a.muteFor[hours]}</option>)}
-        </Select>
-      </Field>
-      <div className="cm-row">
-        <Button variant="primary" loading={busy} onClick={save}>{text.save}</Button>
-        <Button variant="quiet" disabled={busy} onClick={reset}>{a.useDefault}</Button>
+    <Panel className="cm-settings-panel">
+      <div className="cm-settings-head">
+        <h4 className="cm-section-title cm-title">{a.title}<HelpTip text={a.tip} /></h4>
+        <div className="cm-row">
+          {muted ? <Tag tone="warning">{a.mutedUntil(formatTime(draft.mutedUntil))}</Tag> : null}
+          <Button size="sm" variant="quiet" disabled={busy} onClick={reset}>{a.useDefault}</Button>
+          <Button size="sm" variant="primary" loading={busy} onClick={save}>{text.save}</Button>
+        </div>
       </div>
-    </Stack>
+      <div className="cm-settings-rows">
+        <SettingsRow grouped label={a.exited}>
+          <Switch checked={draft.exited} aria-label={a.exited} onCheckedChange={(exited) => setDraft({ ...draft, exited })} />
+        </SettingsRow>
+        <SettingsRow grouped label={a.memory}>
+          <InputNumber className="cm-control-sm" min={50} max={100} unit="%" value={draft.memoryPercent || null}
+            onValueChange={(value) => setDraft({ ...draft, memoryPercent: clampNumber(value, 50, 100) })} />
+        </SettingsRow>
+        <SettingsRow grouped label={a.restarts}>
+          <InputNumber className="cm-control-sm" min={2} max={50} value={draft.restartCount || null}
+            onValueChange={(value) => setDraft({ ...draft, restartCount: clampNumber(value, 2, 50) })} />
+        </SettingsRow>
+        <SettingsRow grouped label={a.mute}>
+          <Select className="cm-control-md" value={String(mute)} aria-label={a.mute} onChange={(event) => setMute(Number(event.target.value))}>
+            {muteHours.map((hours) => <option key={hours} value={hours}>{a.muteFor[hours]}</option>)}
+          </Select>
+        </SettingsRow>
+      </div>
+    </Panel>
   );
 }
 
