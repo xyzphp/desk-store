@@ -1,9 +1,11 @@
 const poster = document.querySelector('#poster');
-const scene = document.querySelector('#scene');
+const scenes = [...document.querySelectorAll('[data-scene]')];
+const names = { reef: 'Reef', seagrass: 'Seagrass', sunforest: 'Kelp Forest', starlight: 'Starlit Corals' };
+for (const button of scenes) button.dataset.title = button.textContent;
 const themes = [...document.querySelectorAll('[data-theme]')];
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 let theme = systemDark.matches ? 'dark' : 'light';
-let seagrass = false;
+let selected = 'reef';
 let language = navigator.language.startsWith('zh') ? 'zh' : 'en';
 
 function render() {
@@ -13,10 +15,12 @@ function render() {
   document.querySelector('main').setAttribute('aria-label', english ? 'Aquarium background preview' : '水族馆背景预览');
   document.querySelector('nav').setAttribute('aria-label', english ? 'Background preview' : '背景预览');
   poster.alt = english ? 'Aquarium scenery' : '水族馆背景';
-  poster.src = seagrass ? 'wallpapers/seagrass.webp' : `wallpapers/reef-${theme}.webp`;
-  poster.toggleAttribute('data-night-tint', seagrass && theme === 'dark');
-  scene.textContent = english ? 'Seagrass' : '海草浅湾';
-  scene.setAttribute('aria-pressed', String(seagrass));
+  poster.src = selected !== 'reef' ? `wallpapers/${selected}.webp` : `wallpapers/reef-${theme}.webp`;
+  poster.toggleAttribute('data-night-tint', selected !== 'reef' && theme === 'dark');
+  for (const button of scenes) {
+    button.textContent = english ? names[button.dataset.scene] : button.dataset.title;
+    button.setAttribute('aria-pressed', String(button.dataset.scene === selected));
+  }
   for (const button of themes) {
     const light = button.dataset.theme === 'light';
     button.textContent = english ? (light ? 'Day' : 'Night') : (light ? '白天' : '夜晚');
@@ -24,7 +28,7 @@ function render() {
   }
 }
 for (const button of themes) button.onclick = () => { theme = button.dataset.theme; render(); };
-scene.onclick = () => { seagrass = !seagrass; render(); };
+for (const button of scenes) button.onclick = () => { selected = button.dataset.scene; render(); };
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent || event.origin !== new URL(document.baseURI).origin || event.data?.__xyzos !== 1) return;
   const { event: name, data } = event.data;
