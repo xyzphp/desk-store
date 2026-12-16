@@ -1,0 +1,19 @@
+{
+  "summary": "管理服务器上的容器、编排与镜像，查看监控与告警。",
+  "category": "developer",
+  "tags": [
+    "Docker",
+    "容器",
+    "编排",
+    "运维"
+  ],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "repository": "https://github.com/xyzphp/desk-store"
+}

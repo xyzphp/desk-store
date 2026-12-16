@@ -1,0 +1,315 @@
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+.cm-app {
+  height: 100%;
+}
+
+/* 侧边导航用 Desk UI 的 AppLayout / NavSidebar / NavItem（与系统设置、应用管理、文件管理一致），这里只补位置。 */
+.cm-layout {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 节点选择放在导航顶部，间距同系统设置导航里的搜索框。 */
+.cm-nav-host {
+  margin: 2px 6px 8px;
+}
+
+.cm-nav-count {
+  margin-inline-start: auto;
+}
+
+.cm-main,
+.cm-page,
+.cm-list-pane,
+.cm-detail-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.cm-main {
+  overflow: hidden;
+}
+
+.cm-split {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+}
+
+.cm-list-pane {
+  border-inline-end: 1px solid var(--border);
+}
+
+.cm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cm-pad {
+  padding: 12px 16px 20px;
+}
+
+/* 搜索与筛选紧跟在页面标题行（带下边线）之后，上方留出间距，不贴着分隔线；左右与内容区对齐。 */
+.cm-list-tools {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px 4px;
+}
+
+.cm-list-pane .cm-list-tools {
+  padding: 12px 12px 8px;
+}
+
+/* 置灰按钮的外层：接收悬停与键盘焦点，用来显示不可用原因。 */
+.cm-disabled-hint {
+  display: inline-flex;
+  border-radius: var(--ds-radius-sm);
+}
+
+.cm-disabled-hint:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.cm-disabled-hint > button {
+  pointer-events: none;
+}
+
+.cm-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 长容器名：单行省略，完整值在悬停提示里。 */
+.cm-header-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 详情摘要：标签在上、值在下，一行放不下时整项换行；长值单行省略，完整值在悬停提示里。 */
+.cm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-lg);
+}
+
+.cm-fact {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cm-fact.is-wide {
+  flex: 1 1 200px;
+  max-width: 420px;
+}
+
+.cm-fact > dt {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cm-fact > dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.cm-fact-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 统计卡片按所在区域的宽度排列：一行四张，放不下时两张，再窄时一张，不出现三加一。 */
+.cm-query {
+  container-type: inline-size;
+}
+
+.cm-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container (max-width: 599px) {
+  .cm-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 带图标的卡片（概览）更占宽度，提前换成两列。 */
+@container (max-width: 759px) {
+  .cm-cards--icons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 319px) {
+  .cm-cards,
+  .cm-cards--icons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 详情弹层里的分组：小标题加一组属性。 */
+.cm-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cm-section-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* 完整镜像引用：等宽小字，每条一行，过长时任意位置折行。 */
+.cm-refs {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cm-ref {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 卡片说明里的用量条独占一行。 */
+.cm-meter {
+  flex-basis: 100%;
+}
+
+.cm-columns {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.cm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cm-pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cm-form {
+  min-width: 0;
+}
+
+.cm-grid-row {
+  display: grid;
+  gap: 8px;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.cm-code-input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  white-space: pre;
+}
+
+.cm-jobs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.cm-job-output {
+  min-width: 0;
+}
+
+.cm-fatal {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+}
+
+/* 窄窗口：先收窄导航（同文件管理），再改为上下排列、导航两列（同系统设置）。 */
+@media (max-width: 900px) {
+  .cm-nav {
+    width: var(--ds-sidebar-width-compact);
+  }
+}
+
+@media (max-width: 600px) {
+  .cm-layout {
+    flex-direction: column;
+  }
+
+  .cm-nav {
+    width: 100%;
+    max-height: 50%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cm-nav .ds-nav-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cm-nav-host {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .cm-split,
+  .cm-jobs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cm-list-pane {
+    max-height: 45vh;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
+  }
+}

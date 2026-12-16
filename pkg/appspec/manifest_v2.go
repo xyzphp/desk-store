@@ -87,6 +87,8 @@ var PlatformCapabilities = map[string]bool{
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true,
 	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true,
 	"terminal.ssh": true, "terminal.host-key": true,
+	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。
+	"containers":     true,
 	"ui.window-help": true, "terminal.commands": true, "terminal.sharing": true, "terminal.password-commands": true, "terminal.files": true,
 }
 
@@ -341,6 +343,11 @@ func (m *Manifest) validatePlatform() error {
 		if (name == "terminal.ssh" || name == "terminal.host-key" || name == "terminal.commands" || name == "terminal.sharing" || name == "terminal.password-commands" || name == "terminal.files") && m.Slug != "ssh-terminal" {
 			return errors.New("terminal.ssh 仅供 SSH 终端使用")
 		}
+		if name == "containers" {
+			if err := m.validateContainersCapability(); err != nil {
+				return err
+			}
+		}
 		if seen[name] {
 			return fmt.Errorf("platform.uses 中的 %q 重复", name)
 		}
@@ -418,4 +425,35 @@ func (m *Manifest) validateBuiltinImport(raw json.RawMessage) error {
 		}
 	}
 	return nil
+}
+
+// ContainersCapabilityRisk 是容器引擎的风险说明，校验输出与商店网站共用同一句话。
+const ContainersCapabilityRisk = "需要容器引擎：可以管理服务器上的全部容器、镜像和编排，等同服务器 root 权限"
+
+// validateContainersCapability 是容器引擎的额外规则：最高风险能力只给专门的管理应用，
+// 清单要写明用途；应用自身不能再是 Docker 部署（避免持有引擎的容器管理自己），也不能对成员默认授予。
+func (m Manifest) validateContainersCapability() error {
+	if len([]rune(strings.TrimSpace(m.Description))) < 10 {
+		return errors.New("声明 containers 的应用必须在 description 写明用途（至少 10 个字符）")
+	}
+	if m.Deployment != nil {
+		return errors.New("声明 containers 的应用不能同时是 Docker 部署")
+	}
+	if m.Access != nil && m.Access.DefaultGrant != "" && m.Access.DefaultGrant != "none" {
+		return errors.New("声明 containers 的应用不能对成员默认授予")
+	}
+	return nil
+}
+
+// UsesPlatform 报告清单是否在 platform.uses 中声明了指定能力。
+func (m Manifest) UsesPlatform(name string) bool {
+	if m.Platform == nil {
+		return false
+	}
+	for _, item := range m.Platform.Uses {
+		if item == name {
+			return true
+		}
+	}
+	return false
 }

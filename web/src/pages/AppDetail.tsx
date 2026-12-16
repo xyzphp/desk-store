@@ -31,6 +31,7 @@ import {
   resolveAsset,
   severityLabels,
   storeAddress,
+  usesContainers,
   type AppDetail,
 } from '../api';
 import { useStoreToast } from '../components/ToastContext';
@@ -287,6 +288,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
             {type !== 'app' && <Tag color="purple">{appTypeLabels[type]}</Tag>}
             <Tag tone={app.pricing === 'free' ? 'success' : 'warning'}>{pricingLabels[app.pricing]}</Tag>
             {app.externalSource && <Tag>外部仓库</Tag>}
+            {usesContainers(latest) && <Tag tone="danger">需要容器引擎（等同服务器 root 权限）</Tag>}
             {app.tags
               .filter((tag) => tag !== (categoryLabels[app.category] ?? app.category))
               .map((tag) => (

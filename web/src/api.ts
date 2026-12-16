@@ -317,6 +317,8 @@ export const pricingLabels: Record<Pricing, string> = {
 };
 
 export const capabilityLabels: Record<string, string> = {
+  "uses.containers": "容器引擎（等同服务器 root 权限）",
+  "containers.1": "容器引擎 v1",
   gateway_page: "上游页面",
   gateway_api: "调用系统接口",
   desktop_widget: "桌面卡片",
@@ -372,4 +374,10 @@ export function formatDate(value: string) {
   return Number.isNaN(date.getTime())
     ? value
     : date.toLocaleDateString("zh-CN");
+}
+
+/** 声明容器引擎的版本：可以管理服务器上的全部容器，详情页标为最高风险。 */
+export function usesContainers(version?: AppVersion) {
+  const marks = [...(version?.capabilities ?? []), ...(version?.permissions.capabilities ?? [])];
+  return marks.includes("uses.containers");
 }

@@ -1,0 +1,388 @@
+{
+  "format": 2,
+  "slug": "containers",
+  "name": "容器管理",
+  "version": "1.0.5",
+  "description": "管理本机与远程节点上的 Docker 容器、编排、镜像、数据卷与网络，查看监控与告警；高风险操作由系统要求输入登录密码。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": {
+    "width": 1200,
+    "height": 760,
+    "min_width": 720,
+    "min_height": 480
+  },
+  "requires": {
+    "platform": 1
+  },
+  "access": {
+    "default_grant": "none"
+  },
+  "platform": {
+    "uses": [
+      "containers",
+      "workspace.state",
+      "ui",
+      "ui.window-help"
+    ]
+  },
+  "backend": {
+    "runtime": "wasm",
+    "abi": 1,
+    "module": "backend/app.wasm",
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    },
+    "routes": [
+      {
+        "path": "/tools/*",
+        "methods": [
+          "POST"
+        ],
+        "visibility": "app",
+        "audit": {
+          "mode": "off"
+        }
+      }
+    ]
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "host_overview",
+        "title": "主机概览",
+        "description": "主机资源、各分类容器数和未恢复的告警",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/host-overview"
+        }
+      },
+      {
+        "name": "list_containers",
+        "title": "列出容器",
+        "description": "按状态、分类、关键词列出容器",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "all",
+                "running",
+                "stopped",
+                "unhealthy"
+              ]
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "self",
+                "app",
+                "sandbox",
+                "site",
+                "stack",
+                "external",
+                "other"
+              ]
+            },
+            "q": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/list-containers"
+        }
+      },
+      {
+        "name": "get_container",
+        "title": "读取容器详情",
+        "description": "详情、最近 1 小时资源走势摘要和配置；环境变量只有名称",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "容器标识：app:<应用>、sandbox:<实例> 或 docker:<64 位 ID>"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/get-container"
+        }
+      },
+      {
+        "name": "container_logs",
+        "title": "读取容器日志",
+        "description": "最近 N 行日志（最多 500 行，已脱敏）；本系统和智能体沙箱不可读",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "容器标识：app:<应用>、sandbox:<实例> 或 docker:<64 位 ID>"
+            },
+            "tail": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/container-logs"
+        }
+      },
+      {
+        "name": "list_stacks",
+        "title": "列出编排",
+        "description": "编排列表、运行数量和外部编排",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/list-stacks"
+        }
+      },
+      {
+        "name": "get_stack",
+        "title": "读取编排详情",
+        "description": "服务、当前修订、最近一次部署输出",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/get-stack"
+        }
+      },
+      {
+        "name": "list_images",
+        "title": "列出镜像",
+        "description": "镜像、大小、使用的容器数、是否悬空",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/list-images"
+        }
+      },
+      {
+        "name": "start_container",
+        "title": "启动容器",
+        "description": "启动一个容器；受保护或不允许的分类会被拒绝",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "容器标识：app:<应用>、sandbox:<实例> 或 docker:<64 位 ID>"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/start-container"
+        }
+      },
+      {
+        "name": "stop_container",
+        "title": "停止容器",
+        "description": "停止一个容器；受保护或不允许的分类会被拒绝",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "容器标识：app:<应用>、sandbox:<实例> 或 docker:<64 位 ID>"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/stop-container"
+        }
+      },
+      {
+        "name": "restart_container",
+        "title": "重启容器",
+        "description": "重启一个容器；受保护或不允许的分类会被拒绝",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "容器标识：app:<应用>、sandbox:<实例> 或 docker:<64 位 ID>"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/restart-container"
+        }
+      },
+      {
+        "name": "redeploy_stack",
+        "title": "重新部署编排",
+        "description": "按当前修订重新部署，可选先拉取镜像；返回任务编号",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 20,
+              "description": "节点编号，留空为本机"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "pull": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/redeploy-stack"
+        }
+      }
+    ]
+  },
+  "skills": [
+    "container-troubleshooting",
+    "stack-redeploy",
+    "host-resources"
+  ],
+  "plugins": [
+    {
+      "key": "container-ops",
+      "skills": [
+        "container-troubleshooting",
+        "stack-redeploy",
+        "host-resources"
+      ],
+      "mcp": true
+    }
+  ]
+}

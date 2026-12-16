@@ -231,6 +231,10 @@ func (m Manifest) formatTwoCapabilities() []string {
 	if p := m.Platform; p != nil {
 		for _, name := range p.Uses {
 			marks = append(marks, "uses."+name)
+			if name == "containers" {
+				// 旧网关不认识 containers.1，看不到这个应用，不会装成空壳。
+				marks = append(marks, "containers.1")
+			}
 		}
 		for name := range p.Provides {
 			marks = append(marks, "provides."+name)

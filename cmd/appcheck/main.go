@@ -117,6 +117,9 @@ func check(args []string) error {
 			continue
 		}
 		fmt.Printf("✓ %s %s\n", target, label)
+		if pkg, err := loadPackage(target); err == nil && pkg.Manifest.UsesPlatform("containers") {
+			fmt.Printf("  ⚠ 最高风险：%s\n", appspec.ContainersCapabilityRisk)
+		}
 	}
 	if failed > 0 {
 		return fmt.Errorf("%d 个应用未通过校验", failed)
