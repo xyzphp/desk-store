@@ -1,10 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
+    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse"><stop stop-color="#FF7B6B"/><stop offset=".48" stop-color="#EA3D54"/><stop offset="1" stop-color="#BA1A38"/></linearGradient>
+    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD1D1" stop-opacity=".88"/><stop offset="1" stop-color="#F56478" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="tile-gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="metal" x1="220" y1="140" x2="800" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E1E5EE"/><stop offset="1" stop-color="#BBC3D2"/></linearGradient>
+    <linearGradient id="edge" x1="180" y1="140" x2="844" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".96"/><stop offset="1" stop-color="#C8D0DE" stop-opacity=".72"/></linearGradient>
+    <filter id="sh" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sh2" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="11"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="tile-clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
+    <linearGradient id="cine" x1="160" y1="200" x2="864" y2="824" gradientUnits="userSpaceOnUse"><stop stop-color="#4A0E1E"/><stop offset="1" stop-color="#871D38"/></linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#bg)"/>
-  <path d="M25 21.5c0-1.6 1.7-2.6 3.1-1.8l17.4 10.5c1.3.8 1.3 2.8 0 3.6L28.1 44.3c-1.4.8-3.1-.2-3.1-1.8v-21Z" fill="#FFFFFF"/>
+  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)" stroke="url(#tile-rim)" stroke-width="11"/>
+  <g clip-path="url(#tile-clip)">
+    <path d="M12 246C235 110 480 118 684 204c136 58 236 56 328 9V12H12v234Z" fill="url(#tile-gloss)"/>
+    <path d="M12 752c184 82 378 106 564 46 186-60 322-48 436 8v206H12V752Z" fill="#61071B" fill-opacity=".14"/>
+  </g>
+  <g filter="url(#sh)">
+    <rect x="132" y="176" width="760" height="672" rx="108" fill="url(#metal)" stroke="url(#edge)" stroke-width="12"/>
+    <rect x="174" y="218" width="676" height="588" rx="78" fill="url(#cine)" stroke="#FFF" stroke-opacity=".42" stroke-width="9"/>
+    <path d="M190 326C370 258 600 274 834 316v-36c0-26-22-48-48-48H238c-26 0-48 22-48 48v46Z" fill="#FFF" fill-opacity=".1"/>
+    <!-- Subtle filmstrip perforations -->
+    <g fill="#FFF" fill-opacity=".22">
+      <rect x="242" y="246" width="52" height="26" rx="10"/><rect x="336" y="246" width="52" height="26" rx="10"/>
+      <rect x="430" y="246" width="52" height="26" rx="10"/><rect x="524" y="246" width="52" height="26" rx="10"/>
+      <rect x="618" y="246" width="52" height="26" rx="10"/><rect x="712" y="246" width="52" height="26" rx="10"/>
+    </g>
+  </g>
+  <g filter="url(#sh2)">
+    <path d="M402 356c0-40 44-64 78-44l258 156c34 20 34 68 0 88L480 712c-34 20-78-4-78-44V356Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="12" stroke-linejoin="round"/>
+  </g>
 </svg>

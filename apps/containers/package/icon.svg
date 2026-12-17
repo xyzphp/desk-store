@@ -1,9 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="3" y="3" width="58" height="58" rx="15" fill="#123047"/>
-  <rect x="12" y="30" width="12" height="10" rx="2" fill="#4fb3e8"/>
-  <rect x="26" y="30" width="12" height="10" rx="2" fill="#4fb3e8"/>
-  <rect x="40" y="30" width="12" height="10" rx="2" fill="#4fb3e8"/>
-  <rect x="19" y="18" width="12" height="10" rx="2" fill="#8bd3f7"/>
-  <rect x="33" y="18" width="12" height="10" rx="2" fill="#8bd3f7"/>
-  <path d="M10 44h44c-2 6-9 10-22 10S12 50 10 44z" fill="#2a6f99"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse"><stop stop-color="#3A8ED6"/><stop offset=".48" stop-color="#1D5CA3"/><stop offset="1" stop-color="#0E3466"/></linearGradient>
+    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse"><stop stop-color="#B0DDFF" stop-opacity=".88"/><stop offset="1" stop-color="#4684C9" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="tile-gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="metal" x1="220" y1="140" x2="800" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E4EDF8"/><stop offset="1" stop-color="#B5C7DF"/></linearGradient>
+    <linearGradient id="edge" x1="180" y1="140" x2="844" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".96"/><stop offset="1" stop-color="#C8D0DE" stop-opacity=".72"/></linearGradient>
+    <filter id="sh" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sh2" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="11"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="tile-clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
+    <linearGradient id="box-c" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9BE8FF"/><stop offset=".5" stop-color="#53C3FA"/><stop offset="1" stop-color="#238DE6"/></linearGradient>
+    <linearGradient id="box-t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7AF7DC"/><stop offset=".5" stop-color="#2ED4B8"/><stop offset="1" stop-color="#11998A"/></linearGradient>
+    <linearGradient id="hull" x1="150" y1="560" x2="870" y2="840" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#D7E5F5"/><stop offset="1" stop-color="#A1B8D6"/></linearGradient>
+  </defs>
+  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)" stroke="url(#tile-rim)" stroke-width="11"/>
+  <g clip-path="url(#tile-clip)">
+    <path d="M12 246C235 110 480 118 684 204c136 58 236 56 328 9V12H12v234Z" fill="url(#tile-gloss)"/>
+    <path d="M12 752c184 82 378 106 564 46 186-60 322-48 436 8v206H12V752Z" fill="#051938" fill-opacity=".14"/>
+  </g>
+  <g filter="url(#sh)">
+    <!-- Top tier containers -->
+    <rect x="308" y="206" width="184" height="156" rx="30" fill="url(#box-c)" stroke="#DCF7FF" stroke-width="10"/>
+    <rect x="532" y="206" width="184" height="156" rx="30" fill="url(#box-t)" stroke="#D4FFF6" stroke-width="10"/>
+    <!-- Bottom tier containers -->
+    <rect x="200" y="394" width="184" height="156" rx="30" fill="url(#metal)" stroke="url(#edge)" stroke-width="10"/>
+    <rect x="420" y="394" width="184" height="156" rx="30" fill="url(#box-c)" stroke="#DCF7FF" stroke-width="10"/>
+    <rect x="640" y="394" width="184" height="156" rx="30" fill="url(#metal)" stroke="url(#edge)" stroke-width="10"/>
+    <!-- Corrugation ribs -->
+    <g stroke="#FFF" stroke-opacity=".42" stroke-width="14" stroke-linecap="round">
+      <path d="M362 246v76M400 246v76M438 246v76"/>
+      <path d="M586 246v76M624 246v76M662 246v76"/>
+      <path d="M474 434v76M512 434v76M550 434v76"/>
+    </g>
+    <g stroke="#85A1C4" stroke-opacity=".48" stroke-width="14" stroke-linecap="round">
+      <path d="M254 434v76M292 434v76M330 434v76"/>
+      <path d="M694 434v76M732 434v76M770 434v76"/>
+    </g>
+  </g>
+  <g filter="url(#sh2)">
+    <path d="M138 584h748c20 0 34 20 26 40-46 132-160 208-334 208H418c-158 0-264-72-306-204-6-22 10-44 26-44Z" fill="url(#hull)" stroke="url(#edge)" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M168 608h688" stroke="#FFF" stroke-opacity=".75" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="320" cy="702" r="30" fill="#1D518C" stroke="#FFF" stroke-opacity=".7" stroke-width="8"/>
+    <circle cx="430" cy="702" r="30" fill="#1D518C" stroke="#FFF" stroke-opacity=".7" stroke-width="8"/>
+    <circle cx="540" cy="702" r="30" fill="#1D518C" stroke="#FFF" stroke-opacity=".7" stroke-width="8"/>
+  </g>
 </svg>

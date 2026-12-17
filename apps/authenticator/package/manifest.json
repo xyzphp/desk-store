@@ -5,7 +5,7 @@
   "version": "1.4.3",
   "description": "添加网站验证密钥或二维码，自动生成登录验证码，支持复制和桌面卡片。",
   "entry": "index.html",
-  "icon": "icon.png",
+  "icon": "icon.svg",
   "window": { "width": 720, "height": 560 },
   "desktop_widget": true,
   "requires": { "platform": 1 },

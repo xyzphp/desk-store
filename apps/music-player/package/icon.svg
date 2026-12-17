@@ -1,12 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
-    </linearGradient>
+    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse"><stop stop-color="#FF78AB"/><stop offset=".48" stop-color="#E83878"/><stop offset="1" stop-color="#B51853"/></linearGradient>
+    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC7DD" stop-opacity=".88"/><stop offset="1" stop-color="#F55E98" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="tile-gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="metal" x1="220" y1="140" x2="800" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#FCEAF1"/><stop offset="1" stop-color="#DFBCCB"/></linearGradient>
+    <linearGradient id="edge" x1="180" y1="140" x2="844" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".96"/><stop offset="1" stop-color="#C8D0DE" stop-opacity=".72"/></linearGradient>
+    <filter id="sh" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sh2" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="11"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="tile-clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
+    <linearGradient id="disc" x1="190" y1="190" x2="834" y2="834" gradientUnits="userSpaceOnUse"><stop stop-color="#8C1342" stop-opacity=".55"/><stop offset=".5" stop-color="#CC2364" stop-opacity=".4"/><stop offset="1" stop-color="#6B0B31" stop-opacity=".62"/></linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#bg)"/>
-  <path d="M26 43V21l20-4v20" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="21" cy="44" r="5" fill="#FFFFFF"/>
-  <circle cx="41" cy="39" r="5" fill="#FFFFFF"/>
+  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)" stroke="url(#tile-rim)" stroke-width="11"/>
+  <g clip-path="url(#tile-clip)">
+    <path d="M12 246C235 110 480 118 684 204c136 58 236 56 328 9V12H12v234Z" fill="url(#tile-gloss)"/>
+    <path d="M12 752c184 82 378 106 564 46 186-60 322-48 436 8v206H12V752Z" fill="#5E0828" fill-opacity=".14"/>
+  </g>
+  <g filter="url(#sh)">
+    <circle cx="512" cy="512" r="372" fill="url(#disc)" stroke="#FFD1E4" stroke-opacity=".62" stroke-width="11"/>
+    <circle cx="512" cy="512" r="296" stroke="#FFF" stroke-opacity=".22" stroke-width="14"/>
+    <circle cx="512" cy="512" r="222" stroke="#FFF" stroke-opacity=".18" stroke-width="10"/>
+    <circle cx="512" cy="512" r="142" fill="#FFF" fill-opacity=".14" stroke="#FFF" stroke-opacity=".32" stroke-width="10"/>
+  </g>
+  <g filter="url(#sh2)">
+    <path d="M412 652V288c0-18 12-34 30-38l252-58c24-6 48 12 48 38v344c0 18-14 32-32 32s-32-14-32-32V344l-202 46v262c0 18-14 32-32 32s-32-14-32-32Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="11" stroke-linejoin="round"/>
+    <ellipse cx="364" cy="686" rx="108" ry="84" transform="rotate(-14 364 686)" fill="url(#metal)" stroke="url(#edge)" stroke-width="11"/>
+    <ellipse cx="662" cy="616" rx="108" ry="84" transform="rotate(-14 662 616)" fill="url(#metal)" stroke="url(#edge)" stroke-width="11"/>
+  </g>
 </svg>

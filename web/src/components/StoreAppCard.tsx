@@ -21,7 +21,7 @@ export function StoreAppCard({
       tintSeed={app.slug}
       name={app.name}
       summary={app.summary}
-      icon={{ image: resolveAsset(app.icon), transparent: true }}
+      icon={{ image: resolveAsset(app.icon) }}
       href={href({ name: 'app', slug: app.slug })}
       headingLevel={headingLevel}
       meta={

@@ -276,7 +276,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
         key={app.slug}
         headingLevel={1}
         media={
-          <AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} transparent size={80} />
+          <AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} size={80} />
         }
         title={app.name}
         description={app.summary}

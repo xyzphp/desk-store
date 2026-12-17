@@ -203,7 +203,7 @@
 | `description` | 否 | 最多 400 个字符 |
 | `entry` | 条件 | 包根目录 `.html` 入口，与 `gateway_page` 二选一（格式 2 纯 MCP / 纯技能包可省略） |
 | `gateway_page` | 条件 | `{ "proxy": "<key>", "path": "/portal/" }`，由受控代理加载上游网页 |
-| `icon` | 是 | 包根目录 SVG / PNG / JPEG / WebP，≤ 64 KB |
+| `icon` | 是 | 包根目录 SVG / PNG / JPEG / WebP，≤ 64 KB；视觉与画布要求见[图标设计规范](11-icon-design.md) |
 | `window` | 否 | `{ "width", "height", "min_width"?, "min_height"? }`；宽 `320–3840`、高 `240–2160`，声明最小尺寸自动生成 `window.min_size` 标记 |
 | `gateway_api` | 否 | 最多 8 个以 `/xyzos/api/` 开头的系统接口路径前缀 |
 | `permissions` | 否 | 最多 16 项，**仅支持 `proxy.<key>`**，须与 `proxies` 对应（不与应用内权限 `access.permissions` 混用） |
