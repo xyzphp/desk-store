@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "docker-postgres",
   "name": "PostgreSQL 17 · Docker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "本机 PostgreSQL 数据库，使用独立数据卷，后台运行。",
   "icon": "icon.svg",
   "permissions": [],

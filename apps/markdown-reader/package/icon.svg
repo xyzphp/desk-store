@@ -1,28 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse"><stop stop-color="#52BDFF"/><stop offset=".48" stop-color="#287AF5"/><stop offset="1" stop-color="#1847CC"/></linearGradient>
-    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse"><stop stop-color="#C4EBFF" stop-opacity=".88"/><stop offset="1" stop-color="#5DA2FF" stop-opacity=".42"/></linearGradient>
-    <linearGradient id="tile-gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
-    <linearGradient id="metal" x1="220" y1="140" x2="800" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E4EEFA"/><stop offset="1" stop-color="#B9CBE4"/></linearGradient>
-    <linearGradient id="edge" x1="180" y1="140" x2="844" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".96"/><stop offset="1" stop-color="#C8D0DE" stop-opacity=".72"/></linearGradient>
-    <filter id="sh" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="sh2" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="11"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <clipPath id="tile-clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
-    <linearGradient id="fold" x1="650" y1="148" x2="844" y2="342" gradientUnits="userSpaceOnUse"><stop stop-color="#DCEBFF"/><stop offset="1" stop-color="#98BEEF"/></linearGradient>
-    <linearGradient id="md-pill" x1="220" y1="360" x2="780" y2="750" gradientUnits="userSpaceOnUse"><stop stop-color="#3688F8"/><stop offset="1" stop-color="#194CD1"/></linearGradient>
+    <linearGradient id="base" x2=".18" y2="1">
+      <stop offset="0" stop-color="#51bcff"/>
+      <stop offset="0.5" stop-color="#2675dc"/>
+      <stop offset="1" stop-color="#204bb4"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2=".18" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#f6faff"/>
+      <stop offset="1" stop-color="#d8e5f6"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#121d43" flood-opacity=".27"/>
+    </filter>
   </defs>
-  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)" stroke="url(#tile-rim)" stroke-width="11"/>
-  <g clip-path="url(#tile-clip)">
-    <path d="M12 246C235 110 480 118 684 204c136 58 236 56 328 9V12H12v234Z" fill="url(#tile-gloss)"/>
-    <path d="M12 752c184 82 378 106 564 46 186-60 322-48 436 8v206H12V752Z" fill="#0A2075" fill-opacity=".14"/>
-  </g>
-  <g filter="url(#sh)">
-    <path d="M256 146h394l194 194v462c0 46-38 84-84 84H256c-46 0-84-38-84-84V230c0-46 38-84 84-84Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="12" stroke-linejoin="round"/>
-    <path d="M650 146v130c0 36 28 64 64 64h130L650 146Z" fill="url(#fold)" stroke="#FFF" stroke-width="10" stroke-linejoin="round"/>
-  </g>
-  <g filter="url(#sh2)">
-    <rect x="234" y="408" width="556" height="360" rx="64" fill="url(#md-pill)" stroke="#B8DAFF" stroke-width="10"/>
-    <path d="M304 684V492l92 108 92-108v192" stroke="#FFF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M652 490v168m-58-56 58 66 58-66" stroke="#8CE5FF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="1024" height="1024" rx="225" fill="url(#base)"/>
+  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#fff" stroke-width="12" stroke-opacity=".35"/>
+  <g transform="scale(8)">
+    <g filter="url(#lift)">
+      <path d="M13 36Q40 26 64 40Q88 26 115 36V100Q88 92 64 106Q40 92 13 100Z" fill="#154595"/>
+      <path d="M16 28Q40 19 64 33V98Q41 85 16 92Z" fill="url(#pearl)" stroke="#fff" stroke-opacity=".65" stroke-width="1"/>
+      <path d="M64 33Q88 19 112 28V92Q87 85 64 98Z" fill="#e0eeff" stroke="#fff" stroke-opacity=".65" stroke-width="1"/>
+      <path d="M29 71V46L41 61L53 46V71M87 46V70M77 60L87 70L97 60" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#2762b3" stroke-width="6"/>
+    </g>
   </g>
 </svg>

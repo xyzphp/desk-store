@@ -1,40 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD154"/><stop offset=".48" stop-color="#F79A1E"/><stop offset="1" stop-color="#CF640B"/></linearGradient>
-    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF1BF" stop-opacity=".88"/><stop offset="1" stop-color="#FFB64D" stop-opacity=".42"/></linearGradient>
-    <linearGradient id="tile-gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
-    <linearGradient id="metal" x1="220" y1="140" x2="800" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E1E5EE"/><stop offset="1" stop-color="#BBC3D2"/></linearGradient>
-    <linearGradient id="edge" x1="180" y1="140" x2="844" y2="884" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".96"/><stop offset="1" stop-color="#C8D0DE" stop-opacity=".72"/></linearGradient>
-    <filter id="sh" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="sh2" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="11"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <clipPath id="tile-clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
-    <linearGradient id="rib" x1="250" y1="140" x2="774" y2="870" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF0BD" stop-opacity=".68"/><stop offset="1" stop-color="#E87D14" stop-opacity=".46"/></linearGradient>
-    <linearGradient id="star-lit" x1="260" y1="180" x2="720" y2="780" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFF0CC"/></linearGradient>
-    <linearGradient id="star-shade" x1="360" y1="280" x2="780" y2="800" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE099"/><stop offset="1" stop-color="#E0A048"/></linearGradient>
-    <clipPath id="star-cp"><path d="M501.8 176.9Q512.0 152.0 522.2 176.9L586.5 334.6Q596.6 359.5 623.5 361.5L793.3 373.9Q820.1 375.9 799.6 393.2L669.5 503.1Q649.0 520.5 655.4 546.6L696.0 712.0Q702.4 738.1 679.6 723.9L534.9 634.2Q512.0 620.0 489.1 634.2L344.4 723.9Q321.6 738.1 328.0 712.0L368.6 546.6Q375.0 520.5 354.5 503.1L224.4 393.2Q203.9 375.9 230.7 373.9L400.5 361.5Q427.4 359.5 437.5 334.6Z"/></clipPath>
+    <radialGradient id="berry" cx=".23" cy="-.1" r="1.25">
+      <stop stop-color="#ff9891"/>
+      <stop offset=".54" stop-color="#f34372"/>
+      <stop offset="1" stop-color="#b71961"/>
+    </radialGradient>
+    <linearGradient id="silk" x2=".24" y2="1">
+      <stop stop-color="#fffdf3"/>
+      <stop offset=".62" stop-color="#fff4eb"/>
+      <stop offset="1" stop-color="#ffc5ca"/>
+    </linearGradient>
+    <linearGradient id="star" x2=".15" y2="1">
+      <stop stop-color="#ffbe32"/>
+      <stop offset="1" stop-color="#ff692c"/>
+    </linearGradient>
+    <path id="ribbon" d="M234 264Q234 150 348 150H676Q790 150 790 264V809Q790 888 722 843L512 702L302 843Q234 888 234 809Z"/>
   </defs>
-  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)" stroke="url(#tile-rim)" stroke-width="11"/>
-  <g clip-path="url(#tile-clip)">
-    <path d="M12 246C235 110 480 118 684 204c136 58 236 56 328 9V12H12v234Z" fill="url(#tile-gloss)"/>
-    <path d="M12 752c184 82 378 106 564 46 186-60 322-48 436 8v206H12V752Z" fill="#6E2E00" fill-opacity=".14"/>
-  </g>
-  <g filter="url(#sh)">
-    <path d="M250 144h524c44 0 80 36 80 80v646L512 698 170 870V224c0-44 36-80 80-80Z" fill="url(#rib)" stroke="#FFF5D4" stroke-opacity=".8" stroke-width="11" stroke-linejoin="round"/>
-  </g>
-  <g filter="url(#sh2)">
-      <path d="M501.8 176.9Q512.0 152.0 522.2 176.9L586.5 334.6Q596.6 359.5 623.5 361.5L793.3 373.9Q820.1 375.9 799.6 393.2L669.5 503.1Q649.0 520.5 655.4 546.6L696.0 712.0Q702.4 738.1 679.6 723.9L534.9 634.2Q512.0 620.0 489.1 634.2L344.4 723.9Q321.6 738.1 328.0 712.0L368.6 546.6Q375.0 520.5 354.5 503.1L224.4 393.2Q203.9 375.9 230.7 373.9L400.5 361.5Q427.4 359.5 437.5 334.6Z" fill="url(#star-lit)" stroke="url(#edge)" stroke-width="12" stroke-linejoin="round"/>
-      <g clip-path="url(#star-cp)">
-        <polygon points="512.0,476.0 512.0,152.0 427.4,359.5" fill="url(#star-lit)"/>
-        <polygon points="512.0,476.0 512.0,152.0 596.6,359.5" fill="url(#star-shade)"/>
-        <polygon points="512.0,476.0 820.1,375.9 596.6,359.5" fill="url(#star-lit)"/>
-        <polygon points="512.0,476.0 820.1,375.9 649.0,520.5" fill="url(#star-shade)"/>
-        <polygon points="512.0,476.0 702.4,738.1 649.0,520.5" fill="url(#star-lit)"/>
-        <polygon points="512.0,476.0 702.4,738.1 512.0,620.0" fill="url(#star-shade)"/>
-        <polygon points="512.0,476.0 321.6,738.1 512.0,620.0" fill="url(#star-lit)"/>
-        <polygon points="512.0,476.0 321.6,738.1 375.0,520.5" fill="url(#star-shade)"/>
-        <polygon points="512.0,476.0 203.9,375.9 375.0,520.5" fill="url(#star-lit)"/>
-        <polygon points="512.0,476.0 203.9,375.9 427.4,359.5" fill="url(#star-shade)"/>
-      </g>
-      <path d="M501.8 176.9Q512.0 152.0 522.2 176.9L586.5 334.6Q596.6 359.5 623.5 361.5L793.3 373.9Q820.1 375.9 799.6 393.2L669.5 503.1Q649.0 520.5 655.4 546.6L696.0 712.0Q702.4 738.1 679.6 723.9L534.9 634.2Q512.0 620.0 489.1 634.2L344.4 723.9Q321.6 738.1 328.0 712.0L368.6 546.6Q375.0 520.5 354.5 503.1L224.4 393.2Q203.9 375.9 230.7 373.9L400.5 361.5Q427.4 359.5 437.5 334.6Z" stroke="url(#edge)" stroke-width="11" stroke-linejoin="round"/>
-  </g>
+  <rect width="1024" height="1024" rx="225" fill="url(#berry)"/>
+  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#ffe5df" stroke-opacity=".43" stroke-width="12"/>
+  <use href="#ribbon" y="17" fill="#9e194b" opacity=".6"/>
+  <use href="#ribbon" fill="url(#silk)" stroke="#fff6ef" stroke-width="7"/>
+  <path d="M512 302L561 403L674 418L592 497L612 609L512 555L412 609L432 497L350 418L463 403Z" fill="url(#star)" stroke="url(#star)" stroke-width="42" stroke-linejoin="round"/>
 </svg>

@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "docker-nginx",
   "name": "Nginx · Docker",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "从桌面查看 Nginx 欢迎页，授权智能体读取首页并检查 HTML。",
   "icon": "icon.svg",
   "permissions": ["proxy.site"],

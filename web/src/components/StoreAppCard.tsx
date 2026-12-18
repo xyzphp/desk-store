@@ -1,3 +1,4 @@
+import { storeTypeMark } from '../components/storeTypeMark';
 import { AppCard, Tag, useLocale } from '@xyzos/desk-ui';
 import { appType, appTypeLabels, categoryLabels, pricingLabels, resolveAsset, type IndexEntry } from '../api';
 import { href } from '../router';
@@ -21,7 +22,7 @@ export function StoreAppCard({
       tintSeed={app.slug}
       name={app.name}
       summary={app.summary}
-      icon={{ image: resolveAsset(app.icon) }}
+      icon={{ image: resolveAsset(app.icon), cornerMark: storeTypeMark(type) }}
       href={href({ name: 'app', slug: app.slug })}
       headingLevel={headingLevel}
       meta={

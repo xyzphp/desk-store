@@ -1,3 +1,4 @@
+import { storeTypeMark } from '../components/storeTypeMark';
 import {
   AppIcon,
   Button,
@@ -276,7 +277,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
         key={app.slug}
         headingLevel={1}
         media={
-          <AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} size={80} />
+          <AppIcon image={resolveAsset(app.icon) || undefined} glyph={app.name.slice(0, 1)} size={80} cornerMark={storeTypeMark(type)} />
         }
         title={app.name}
         description={app.summary}
