@@ -3,6 +3,8 @@ html, body, #root {
   margin: 0;
 }
 
+.cm-app, .cm-layout { background: var(--ds-app-background, transparent); }
+
 .cm-app {
   height: 100%;
 }
@@ -36,7 +38,7 @@ html, body, #root {
 
 .cm-main {
   overflow: hidden;
-  background: var(--bg-panel);
+  background: var(--ds-app-background, transparent);
 }
 
 .cm-split {
@@ -46,14 +48,14 @@ html, body, #root {
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
 }
 
-/* 三层柔和底色递进：主导航 --bg-sidebar -> 列表栏微灰 -> 详情区 --bg-panel。 */
+/* 分栏共用宿主背景。 */
 .cm-list-pane {
   border-inline-end: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-win) 55%, var(--bg-panel));
+  background: var(--ds-app-background, transparent);
 }
 
 .cm-detail-pane {
-  background: var(--bg-panel);
+  background: var(--ds-app-background, transparent);
 }
 
 /* 页头与分栏头高度齐平，标题使用正文色并拉开层级。 */

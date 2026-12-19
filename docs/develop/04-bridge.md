@@ -88,6 +88,10 @@ window.parent.postMessage(
 | 壳 → 页面（回复） | `{ __xyzos: 1, id, result }` 或 `{ __xyzos: 1, id, error }` | 失败时 `error` 为可读文本 |
 | 壳 → 页面（事件） | `{ __xyzos: 1, event, data }` | 宿主下发的状态与生命周期事件 |
 
+### 窗口背景
+
+宿主在窗口或整个后台绘制一层背景。将 `html`、`body`、工作区和分栏的背景设为 `var(--ds-app-background, transparent)`，让渐变跨区域连续显示。卡片、浮层和媒体画面按内容需要保留底色。
+
 ### 宿主事件
 
 | 事件 | 说明 |

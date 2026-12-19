@@ -1,6 +1,7 @@
 /* 收藏夹主布局、目录树和条目排布对齐原站 bookmarks.css。 */
 @layer ds {
   .desk-bookmarks {
+    background: var(--ds-app-background, transparent);
     height: 100%;
     min-height: 0;
   }
@@ -42,7 +43,7 @@
     gap: 14px;
     min-height: 68px;
     padding: 11px 16px;
-    background: color-mix(in srgb, var(--bg-win) 94%, var(--text) 6%);
+    background: var(--ds-app-background, transparent);
   }
 
   .desk-bookmark-search {

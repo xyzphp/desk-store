@@ -1,4 +1,4 @@
-/* 窗口页面铺满应用窗口正文，背景与原内置窗口（--bg-panel）一致。 */
+/* 窗口页面铺满应用窗口正文，透出宿主背景。 */
 html,
 body,
 #root {
@@ -7,7 +7,7 @@ body,
 }
 body {
   overflow: hidden;
-  background: var(--bg-panel);
+  background: var(--ds-app-background, transparent);
   color: var(--text);
   font: 13px/1.5 var(--font);
 }

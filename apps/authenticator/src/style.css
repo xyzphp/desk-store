@@ -4,7 +4,7 @@ html:not([data-compact="true"]) body,
 html:not([data-compact="true"]) #root { height: 100%; }
 html[data-compact="true"], html[data-compact="true"] body { background: transparent; }
 .authenticator-window, .authenticator-card { box-sizing: border-box; min-height: 100%; font-size: 13px; }
-.authenticator-card { background: transparent; }
+.authenticator-window, .authenticator-card { background: var(--ds-app-background, transparent); }
 .authenticator-content, .authenticator-card-content { display: grid; min-width: 0; }
 .authenticator-window > .authenticator-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .authenticator-card-content { gap: var(--ds-space-md); }

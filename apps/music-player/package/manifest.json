@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "music-player",
   "name": "音乐播放器",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "播放本地音频或道理鱼收藏，搜索歌曲与专辑，在桌面卡片上继续播放和查看同步歌词。",
   "entry": "index.html",
   "icon": "icon.svg",

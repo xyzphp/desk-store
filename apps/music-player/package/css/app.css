@@ -1,7 +1,7 @@
 @import './turntable.css';
 html, body, .mp-root, .mp-layout { margin: 0; height: 100%; overflow: hidden; }
 body { color: var(--text); font: 14px var(--font); text-shadow: var(--text-shadow, none); }
-body[data-mode='window'] { background: var(--bg-win); }
+body[data-mode='window'] { background: var(--ds-app-background, transparent); }
 html:has(body[data-mode='widget']), body[data-mode='widget'] { background: transparent; }
 * { box-sizing: border-box; }
 .mp-layout {

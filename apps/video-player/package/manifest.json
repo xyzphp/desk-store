@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "video-player",
   "name": "视频播放器",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "从文件管理选取并播放视频文件，支持倍速、循环、全屏与多尺寸玻璃桌面小组件。",
   "entry": "index.html",
   "icon": "icon.svg",

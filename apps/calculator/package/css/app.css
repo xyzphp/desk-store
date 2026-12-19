@@ -38,7 +38,7 @@ body {
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--text);
-  background: var(--surface);
+  background: var(--ds-app-background, transparent);
   text-shadow: var(--text-shadow);
   user-select: none;
 }
