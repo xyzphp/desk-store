@@ -3,8 +3,14 @@ html, body, #root {
   margin: 0;
 }
 
-.ssh-app {
+.ssh-app,
+.ssh-connections-pane,
+.ssh-commands-pane,
+.ssh-main {
   background: var(--ds-app-background, transparent);
+}
+
+.ssh-app {
   height: 100%;
 }
 
@@ -52,8 +58,7 @@ html, body, #root {
   min-width: 0;
   height: 100%;
   box-sizing: border-box;
-  background: var(--ssh-terminal-background, var(--bg-panel));
-  color: var(--ssh-terminal-foreground, var(--text));
+  color: var(--text);
 }
 
 .ssh-terminal-pane,

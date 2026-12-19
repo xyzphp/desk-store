@@ -8,7 +8,7 @@ import { connect, platform, terminal } from './bridge.js';
 import { ConnectionForm } from './connection-form.jsx';
 import { CommandForm } from './command-form.jsx';
 import { messages } from './messages.js';
-import { TerminalView, terminalThemes } from './terminal-view.jsx';
+import { TerminalView } from './terminal-view.jsx';
 import { RemoteFiles } from './remote-files.jsx';
 import './style.css';
 
@@ -68,7 +68,6 @@ function App({ context }) {
   const connecting = Boolean(selectedConnection) && status === 'connecting';
   const systemTheme = context.theme?.theme === 'dark' ? 'dark' : 'light';
   const resolvedTheme = terminalTheme === 'system' ? systemTheme : terminalTheme;
-  const palette = terminalThemes[resolvedTheme];
   const themeModes = [
     { value: 'system', label: text.followSystem, icon: 'monitor' },
     { value: 'light', label: text.light, icon: 'sun' },
@@ -325,8 +324,7 @@ function App({ context }) {
               ))}
             </List> : <EmptyState>{text.emptyCommands}</EmptyState>}
         </Sidebar>}
-        <main key="terminal" ref={main} className="ssh-main" data-theme={dialog ? undefined : resolvedTheme}
-          style={dialog ? undefined : { '--ssh-terminal-background': palette.background, '--ssh-terminal-foreground': palette.foreground }}>
+        <main key="terminal" ref={main} className="ssh-main">
           <div className="ssh-terminal-pane" hidden={Boolean(dialog)}>
             <Toolbar>
               {selectedConnection && <div ref={viewSwitcher} className="ssh-view-switcher">

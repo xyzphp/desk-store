@@ -27,6 +27,7 @@ import {
   setDragGhostImage,
   SortableList,
   type SortableListItem,
+  useGlassRefractionWithin,
   useMessages,
 } from '@xyzos/desk-ui';
 import { bookmarksMessages, bookmarksText, type BookmarkMessages } from './locale';
@@ -120,6 +121,8 @@ export function BookmarkNavigation({
   const [menu, setMenu] = useState<NavigationMenu | null>(null);
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const navigation = useRef<HTMLElement>(null);
+  useGlassRefractionWithin(navigation, '.ds-glass-surface:not(.ds-glass-surface--inset)');
   const content = useRef<HTMLDivElement>(null);
   const settings = useRef<HTMLButtonElement>(null);
   const touched = useRef(false);
@@ -1111,6 +1114,7 @@ export function BookmarkNavigation({
 
   return (
     <section
+      ref={navigation}
       className="desk-navigation-mode"
       aria-label={t.desktopNav}
       aria-busy={library.loading || task.busy}

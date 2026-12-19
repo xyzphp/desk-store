@@ -28,7 +28,7 @@ function NavigationSurface() {
       className="desk-root"
       dockStyle={appearance.chrome}
       dockAlign={appearance.dockAlign}
-      cardStyle={appearance.cardStyle as never}
+      cardStyle={appearance.cardStyle}
       wallpaper={wallpaper?.name}
       wallpaperContrast="enhanced"
       wallpaperUrl={wallpaper?.imageUrl}

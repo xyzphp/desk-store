@@ -5,7 +5,7 @@ import { currentContext, onHostEvent } from '../shared/sdk/bridge';
 export interface HostAppearance {
   theme: 'light' | 'dark';
   accent: string;
-  cardStyle: string;
+  cardStyle: 'frosted' | 'liquid' | 'clear' | 'refractive';
   chrome: 'windows' | 'macos';
   dockAlign: 'center' | 'left';
   skin: Record<string, string>;
@@ -15,12 +15,12 @@ const fallback: HostAppearance = { theme: 'light', accent: '', cardStyle: 'frost
 let applied = new Set<string>();
 
 function read(theme: unknown): HostAppearance {
-  const value = (theme && typeof theme === 'object' ? theme : {}) as { theme?: unknown; appearance?: Partial<HostAppearance> };
+  const value = (theme && typeof theme === 'object' ? theme : {}) as { theme?: unknown; appearance?: Partial<HostAppearance> & { refraction?: boolean } };
   const appearance = value.appearance ?? {};
   return {
     theme: appearance.theme === 'dark' || value.theme === 'dark' ? 'dark' : 'light',
     accent: typeof appearance.accent === 'string' ? appearance.accent : '',
-    cardStyle: typeof appearance.cardStyle === 'string' ? appearance.cardStyle : fallback.cardStyle,
+    cardStyle: appearance.refraction === true ? 'refractive' : appearance.cardStyle ?? fallback.cardStyle,
     chrome: appearance.chrome === 'windows' ? 'windows' : 'macos',
     dockAlign: appearance.dockAlign === 'left' ? 'left' : 'center',
     skin: appearance.skin && typeof appearance.skin === 'object' ? appearance.skin : {},

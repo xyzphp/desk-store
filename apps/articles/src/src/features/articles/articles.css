@@ -337,6 +337,7 @@ body,
   font-size: 12px;
 }
 .ar-sidebar {
+  background: var(--ds-app-background, transparent);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
