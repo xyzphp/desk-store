@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Icon, NavItem, NavSidebar, useMessages } from '@xyzos/desk-ui';
+import { Icon, IconButton, NavItem, NavSidebar, useMessages } from '@xyzos/desk-ui';
 import { useHost } from '../../host/HostProvider';
 import { isAbort } from '../../shared/hooks/useRequest';
 import { categoryPath, visibleArticles, type ArticleCategoryNode } from './model';
@@ -300,15 +300,13 @@ function TaxonomyHeading({
         <span>{label}</span>
       </button>
       <div className="ar-side-heading-actions">
-        <button
-          type="button"
-          aria-label={t.sidebar.addAction(label)}
-          title={t.sidebar.addAction(label)}
+        <IconButton
+          variant="quiet"
+          icon="plus"
+          label={t.sidebar.addAction(label)}
           disabled={disabled}
           onClick={onAdd}
-        >
-          <Icon className="xyz-icon lucide" name="plus" />
-        </button>
+        />
         <button
           type="button"
           className={collapsed ? 'ar-side-collapse-trigger is-collapsed' : 'ar-side-collapse-trigger'}

@@ -72,6 +72,7 @@ declare module '@xyzos/desk-ui' {
     props: Omit<ComponentProps<'button'>, 'children'> & {
       icon: IconName;
       label: string;
+      variant?: 'default' | 'primary' | 'quiet' | 'danger';
     },
   ): ReactNode;
 

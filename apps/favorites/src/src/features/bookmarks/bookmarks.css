@@ -84,7 +84,7 @@
     gap: 8px;
   }
 
-  .desk-bookmark-actions > .ds-button {
+  .desk-bookmark-actions > .ds-button:where(:not(.ds-button--icon)) {
     min-height: 36px;
     padding: 0 12px;
     border-radius: calc(9px * var(--ds-radius-scale));
@@ -790,7 +790,7 @@
       gap: 6px;
     }
 
-    .desk-bookmark-actions > .ds-button {
+    .desk-bookmark-actions > .ds-button:where(:not(.ds-button--icon)) {
       min-height: 34px;
       padding: 0 9px;
       font-size: 12px;

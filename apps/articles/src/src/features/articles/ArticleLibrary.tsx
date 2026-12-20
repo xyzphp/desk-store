@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, useMessages } from '@xyzos/desk-ui';
+import { Icon, IconButton, useMessages } from '@xyzos/desk-ui';
 import { AppImage } from '../../shared/sdk/media';
 import { categoryPath } from './model';
 import type { useArticles } from './useArticles';
@@ -185,15 +185,13 @@ export function ArticleLibrary({ state, fluid = false }: { state: ArticleState; 
               <Icon className="xyz-icon lucide" name="list" />
             </button>
           </div>
-          <button
-            type="button"
+          <IconButton
+            variant="quiet"
+            icon="plus"
+            label={t.library.newArticle}
             data-ar-new
-            aria-label={t.library.newArticle}
-            title={t.library.newArticle}
             onClick={() => void state.createDraft()}
-          >
-            <Icon className="xyz-icon lucide" name="pencil" />
-          </button>
+          />
           <button
             type="button"
             className="ar-library-toggle-btn"

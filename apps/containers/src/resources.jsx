@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, EmptyState, Field, HelpTip, Input, Modal, Notice, SearchField, Stack, Switch, Table, Tag, Text } from '@xyzos/desk-ui';
+import { Button, EmptyState, Field, HelpTip, IconButton, Input, Modal, Notice, SearchField, Stack, Switch, Table, Tag, Text } from '@xyzos/desk-ui';
 import { confirm, engine, toast } from './bridge.js';
 import { formatBytes } from './format.js';
 import { useAction, useLoad } from './hooks.js';
@@ -59,7 +59,7 @@ export function Volumes({ text, host, platformName }) {
   return (
     <div className="cm-page">
       <PageHeader title={text.sections.volumes} tip={t.backupTip}>
-        <Button size="sm" variant="primary" icon="plus" onClick={() => { setName(''); setCreating(true); }}>{t.create}</Button>
+        <IconButton variant="quiet" icon="plus" label={t.create} onClick={() => { setName(''); setCreating(true); }} />
       </PageHeader>
       <div className="cm-list-tools"><SearchField placeholder={t.name} value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} /></div>
       <div className="cm-scroll cm-pad">
@@ -113,7 +113,7 @@ export function Networks({ text, host, platformName }) {
   return (
     <div className="cm-page">
       <PageHeader title={text.sections.networks}>
-        <Button size="sm" variant="primary" icon="plus" onClick={() => { setDraft({ name: '', internal: false }); setCreating(true); }}>{t.create}</Button>
+        <IconButton variant="quiet" icon="plus" label={t.create} onClick={() => { setDraft({ name: '', internal: false }); setCreating(true); }} />
       </PageHeader>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (

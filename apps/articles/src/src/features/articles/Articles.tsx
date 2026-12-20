@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Button, Drawer, Toolbar, ToolbarActions, useMessages } from '@xyzos/desk-ui';
+import { Button, Drawer, IconButton, Toolbar, ToolbarActions, useMessages } from '@xyzos/desk-ui';
 import { ArticleEditor } from './ArticleEditor';
 import { ArticleLibrary } from './ArticleLibrary';
 import { ArticleSidebar } from './ArticleSidebar';
@@ -159,9 +159,12 @@ export default function Articles() {
               <Button icon="list" onClick={() => setCompactPanel('library')}>
                 {t.app.articleList}
               </Button>
-              <Button icon="plus" disabled={state.busy} onClick={() => void navigationState.createDraft()}>
-                {t.editor.newArticle}
-              </Button>
+              <IconButton
+                variant="quiet"
+                icon="plus"
+                label={t.editor.newArticle}
+                disabled={state.busy} onClick={() => void navigationState.createDraft()}
+              />
             </ToolbarActions>
           </Toolbar>
         )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Icon, useMessages } from '@xyzos/desk-ui';
+import { Icon, IconButton, useMessages } from '@xyzos/desk-ui';
 import type { ArticleTaxonomy, TaxonomyKind } from './api';
 import { buildCategoryTree, categoryAndDescendantIDs, categoryDepth } from './model';
 import type { useArticles } from './useArticles';
@@ -296,15 +296,13 @@ export function ArticleSiteTaxonomies({ state, kind }: { state: ArticleState; ki
               {t.site.taxonomy.categoryTitle(categories.length)}
             </h3>
           </div>
-          <button
-            type="button"
-            className="ar-primary"
+          <IconButton
+            variant="quiet"
+            icon="plus"
+            label={t.site.taxonomy.addRootCategory}
             data-ar-site-cat-add-root
             onClick={() => inline.startAdd('category')}
-          >
-            <Icon className="xyz-icon lucide" name="plus" />
-            {t.site.taxonomy.addRootCategory}
-          </button>
+          />
         </header>
         <div className="ar-site-tax-tree-wrap" data-ar-site-cat-tree-wrap>
           <div
@@ -359,10 +357,13 @@ export function ArticleSiteTaxonomies({ state, kind }: { state: ArticleState; ki
             {t.site.taxonomy.tagTitle(tags.length)}
           </h3>
         </div>
-        <button type="button" className="ar-primary" data-ar-site-tag-add onClick={() => inline.startAdd('tag')}>
-          <Icon className="xyz-icon lucide" name="plus" />
-          {t.site.taxonomy.addTag}
-        </button>
+        <IconButton
+          variant="quiet"
+          icon="plus"
+          label={t.site.taxonomy.addTag}
+          data-ar-site-tag-add
+          onClick={() => inline.startAdd('tag')}
+        />
       </header>
       <div className="ar-site-tags-grid">
         {adding?.kind === 'tag' && (

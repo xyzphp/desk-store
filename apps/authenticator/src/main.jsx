@@ -124,9 +124,7 @@ function App({ mode, workspaceState, appearance }) {
                 onClick={() => update({ hidden: !view.hidden, entryHidden: {} })}
               />
               <IconButton icon="refresh-cw" label="刷新口令" variant="quiet" onClick={refresh} disabled={loading} />
-              <Button icon="plus" variant="primary" onClick={() => update({ addOpen: true })}>
-                添加口令
-              </Button>
+              <IconButton variant="quiet" icon="plus" label="添加口令" onClick={() => update({ addOpen: true })} />
             </ToolbarActions>
           </Toolbar>
         )}

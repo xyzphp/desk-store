@@ -112,6 +112,8 @@ window.parent.postMessage(
 
 ## 4. 托管组件库（`@xyzos/desk-ui`）
 
+列表和侧栏的新增入口使用 `<IconButton variant="quiet" icon="plus" label={addLabel} onClick={onAdd} />`，置于标题行或工具栏右侧。`label` 写明操作对象，供悬停提示和读屏使用。多个创建类型共用一个入口时，用菜单列出各项名称。表单提交和空状态引导保留文字。
+
 格式 2 页面可在 `<head>` 声明托管组件库元标签，由目标系统注入与宿主一致的 React 与 `@xyzos/desk-ui` 导入映射和样式表，无需打进安装包：
 
 ```html

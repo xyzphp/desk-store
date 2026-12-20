@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Button, Chart, Checkbox, CodeBlock, Drawer, DropdownMenu, EmptyState, Field, HelpTip, Input, InputNumber, List, ListGroup, ListItem,
+  Button, Chart, Checkbox, CodeBlock, Drawer, DropdownMenu, EmptyState, Field, HelpTip, IconButton, Input, InputNumber, List, ListGroup, ListItem,
   MenuItem, MenuSeparator, Notice, Panel, Progress, Property, PropertySheet, SearchField, SegmentedControl, Select, SettingsRow, Stack, StatCard,
   Switch, Tabs, Tag, Text, Textarea, Tooltip,
 } from '@xyzos/desk-ui';
@@ -52,7 +52,7 @@ export function Containers({ text, host, view, update, navigate, onJob, platform
     <div className="cm-split">
       <section className="cm-list-pane" aria-label={text.sections.containers}>
         <PageHeader title={text.sections.containers}>
-          <Button size="sm" variant="primary" icon="plus" onClick={() => setCreate({})}>{l.newContainer}</Button>
+          <IconButton variant="quiet" icon="plus" label={l.newContainer} onClick={() => setCreate({})} />
         </PageHeader>
         <div className="cm-list-tools">
           <div className="cm-search-row">

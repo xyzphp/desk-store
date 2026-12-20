@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   Button,
-  DropdownMenu,
   EmptyState,
   Icon,
   IconButton,
@@ -10,6 +9,7 @@ import {
   NavItem,
   NavSidebar,
   Notice,
+  Popover,
   SearchField,
   SortableList,
   SplitLayout,
@@ -36,6 +36,9 @@ export default function Bookmarks() {
   const t = useMessages(bookmarksMessages);
   const { scroll, ...state } = useBookmarks();
   const upload = useRef<HTMLInputElement>(null);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const createMenuId = useId();
+  const [createFocus, setCreateFocus] = useState<'first' | 'last'>();
   const [embedded, setEmbedded] = useState<BookmarkNode>();
   const [guideOpen, setGuideOpen] = useState(false);
   const links = state.listed.filter((node) => node.kind === 'link');
@@ -174,14 +177,6 @@ export default function Bookmarks() {
             />
           </div>
           <ToolbarActions className="desk-bookmark-actions">
-            <DropdownMenu label={t.page.createMenu} icon="plus" disabled={state.busy || !state.data}>
-              <MenuItem icon="folder-plus" onClick={() => state.openEdit('folder')}>
-                {t.newFolder}
-              </MenuItem>
-              <MenuItem icon="link" onClick={() => state.openEdit('link')}>
-                {t.addLink}
-              </MenuItem>
-            </DropdownMenu>
             <Button icon="upload" disabled={state.busy} onClick={() => upload.current?.click()}>
               {common.import}
             </Button>
@@ -196,6 +191,39 @@ export default function Bookmarks() {
             >
               {t.page.guide}
             </Button>
+            <IconButton
+              ref={createButton}
+              variant="quiet"
+              icon="plus"
+              label={t.page.createMenu}
+              disabled={state.busy || !state.data}
+              aria-haspopup="menu"
+              aria-expanded={!!createFocus}
+              aria-controls={createFocus && createMenuId}
+              onClick={() => setCreateFocus(createFocus ? undefined : 'first')}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setCreateFocus(event.key === 'ArrowDown' ? 'first' : 'last');
+                }
+              }}
+            />
+            <Popover
+              id={createMenuId}
+              anchor={createButton}
+              align="right"
+              open={!!createFocus}
+              initialFocus={createFocus}
+              aria-label={t.page.createMenu}
+              onClose={() => setCreateFocus(undefined)}
+            >
+              <MenuItem icon="folder-plus" disabled={state.busy || !state.data} onClick={() => state.openEdit('folder')}>
+                {t.newFolder}
+              </MenuItem>
+              <MenuItem icon="link" disabled={state.busy || !state.data} onClick={() => state.openEdit('link')}>
+                {t.addLink}
+              </MenuItem>
+            </Popover>
             <input
               ref={upload}
               type="file"

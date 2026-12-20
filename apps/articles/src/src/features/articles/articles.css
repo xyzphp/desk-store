@@ -513,7 +513,7 @@ body,
   gap: 2px;
   margin-left: auto;
 }
-.ar-sidebar .ar-side-heading-actions button {
+.ar-sidebar .ar-side-heading-actions .ar-side-collapse-trigger {
   width: 22px;
   height: 22px;
   min-height: 22px;
@@ -530,12 +530,12 @@ body,
     color 0.12s,
     background 0.12s;
 }
-.ar-sidebar .ar-side-heading-actions button:hover {
+.ar-sidebar .ar-side-heading-actions .ar-side-collapse-trigger:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--text) 8%, transparent) !important;
   border: 0 !important;
 }
-.ar-sidebar .ar-side-heading-actions button .lucide {
+.ar-sidebar .ar-side-heading-actions .ar-side-collapse-trigger .lucide {
   width: 14px;
   height: 14px;
 }
@@ -935,7 +935,7 @@ body,
   align-items: center;
   gap: 5px;
 }
-.ar-library-header-actions > button {
+.ar-library-header-actions > .ar-library-toggle-btn {
   background: transparent;
   border: 0;
   width: 28px;
@@ -949,11 +949,11 @@ body,
   align-items: center;
   justify-content: center;
 }
-.ar-library-header-actions > button:hover {
+.ar-library-header-actions > .ar-library-toggle-btn:hover {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
 }
-.ar-library-header-actions > button .lucide {
+.ar-library-header-actions > .ar-library-toggle-btn .lucide {
   width: 15px;
   height: 15px;
 }

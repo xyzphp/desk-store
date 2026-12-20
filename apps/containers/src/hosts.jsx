@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, CodeBlock, Drawer, EmptyState, Field, HelpTip, Input, Notice, Stack, Switch, Table, Tag, Text } from '@xyzos/desk-ui';
+import { Button, CodeBlock, Drawer, EmptyState, Field, HelpTip, IconButton, Input, Notice, Stack, Switch, Table, Tag, Text } from '@xyzos/desk-ui';
 import { confirm, engine, toast } from './bridge.js';
 import { formatAgo, formatBytes, formatTime } from './format.js';
 import { useAction } from './hooks.js';
@@ -46,7 +46,7 @@ export function Hosts({ text, hosts, reloadHosts, platformName, update }) {
   return (
     <div className="cm-page">
       <PageHeader title={text.sections.hosts}>
-        <Button size="sm" variant="primary" icon="plus" onClick={() => setAdding(true)}>{t.add}</Button>
+        <IconButton variant="quiet" icon="plus" label={t.add} onClick={() => setAdding(true)} />
       </PageHeader>
       <div className="cm-scroll cm-pad">
         <Stack gap="md">

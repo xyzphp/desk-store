@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Drawer, EmptyState, Field, HelpTip, Input, Notice, PasswordInput, Stack, Table, Tag, Text } from '@xyzos/desk-ui';
+import { Button, Drawer, EmptyState, Field, HelpTip, IconButton, Input, Notice, PasswordInput, Stack, Table, Tag, Text } from '@xyzos/desk-ui';
 import { confirm, engine, toast } from './bridge.js';
 import { formatAgo } from './format.js';
 import { useAction, useLoad } from './hooks.js';
@@ -27,7 +27,7 @@ export function Registries({ text, platformName }) {
   return (
     <div className="cm-page">
       <PageHeader title={text.sections.registries} tip={t.tip}>
-        <Button size="sm" variant="primary" icon="plus" onClick={() => setEditing({})}>{t.add}</Button>
+        <IconButton variant="quiet" icon="plus" label={t.add} onClick={() => setEditing({})} />
       </PageHeader>
       <div className="cm-scroll cm-pad">
         {!list.data ? <LoadState state={list} text={text} /> : (

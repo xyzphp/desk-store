@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Button, Checkbox, CodeBlock, Drawer, DropdownMenu, EmptyState, Field, HelpTip, Input, List, ListGroup, ListItem, MenuItem, MenuSeparator,
+  Button, Checkbox, CodeBlock, Drawer, DropdownMenu, EmptyState, Field, HelpTip, IconButton, Input, List, ListGroup, ListItem, MenuItem, MenuSeparator,
   Modal, Notice, PasswordInput, SearchField, SegmentedControl, Stack, Table, Tabs, Tag, Text, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, engine, toast } from './bridge.js';
@@ -47,7 +47,7 @@ export function Stacks({ text, host, view, update, navigate, onJob, platformName
     <div className="cm-split">
       <section className="cm-list-pane" aria-label={text.sections.stacks}>
         <PageHeader title={text.sections.stacks}>
-          <Button size="sm" variant="primary" icon="plus" disabled={list.data && !list.data.stacksDir} onClick={() => setEditor({})}>{s.newStack}</Button>
+          <IconButton variant="quiet" icon="plus" label={s.newStack} disabled={list.data && !list.data.stacksDir} onClick={() => setEditor({})} />
         </PageHeader>
         <div className="cm-list-tools">
           <SearchField placeholder={s.search} value={query} onChange={(event) => setQuery(event.target.value.slice(0, 48))} />
