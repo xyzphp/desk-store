@@ -1,5 +1,7 @@
 # 协作规范
 
+- 新增和更新应用时同步适配手机与宽屏，遵循[手机窗口规范](skills/desk-store-app-dev/references/frontend.md#手机窗口)。公共交互封装进 Desk UI，并同步组件文档和可操作演示站。更新包版本、CHANGELOG 和对应开发说明。
+
 - 公开仓库：不提交任何下游项目的业务文案、业务标识、内部地址、私有路径、密钥或运行配置；示例使用中性内容与 `example.com`。
 - 商店内维护的应用以源码形式存在于 `apps/<slug>/`；作者独立维护的应用通过 `store.config.json` 的 `externalApps` 登记仓库、来源身份、数据目录与已核对公钥，规则见 `docs/develop/10-register-external-app.md`。不提交打包好的 ZIP，不手工创建 Release，不在本地签名后提交数据。
 - `pkg/appspec` 的规则必须与目标系统安装时的校验一致：只能比目标系统更严格，不能更宽松。改规则时同一改动里更新 `docs/develop/` 与测试。

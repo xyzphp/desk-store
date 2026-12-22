@@ -47,6 +47,12 @@ cd my-app-workspace
 
 ## 3. 编写页面与图标
 
+窗口、设置和预览都要支持手机。声明 `width=device-width, initial-scale=1`，允许缩放，按 iframe 尺寸布局。宽度不超过 680px，或横屏宽度不超过 960px 且高度不超过 480px 时，多栏改为单区切换。小组件按自己的容器适配。
+
+复用 Desk UI 的 `SegmentedControl variant="panes"`，把当前分区传给 `value`，在 `onChange` 更新它。选中列表项后进入内容，保留返回入口。用 CSS 隐藏非活动区，保持草稿、筛选、滚动位置和终端连接。旧宿主也应能用普通分段按钮切换。组件站「分段控件」提供可操作示例。
+
+验收时覆盖 320px、390px、手机横屏和桌面宽屏，检查深浅色、软键盘和触控。表单单列，主操作无需悬停，表格和工具条只在各自区域滚动。
+
 在 `apps/my-app/package/` 中放入 `icon.svg`（≤ 64 KB）与 `index.html`，所有资源使用相对路径引用：
 
 ```html

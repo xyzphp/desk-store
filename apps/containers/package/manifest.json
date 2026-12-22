@@ -2,15 +2,15 @@
   "format": 2,
   "slug": "containers",
   "name": "容器管理",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "管理本机与远程节点上的 Docker 容器、编排、镜像、数据卷与网络，查看监控与告警；高风险操作由系统要求输入登录密码。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
     "width": 1200,
     "height": 760,
-    "min_width": 720,
-    "min_height": 480
+    "min_width": 320,
+    "min_height": 240
   },
   "requires": {
     "platform": 1

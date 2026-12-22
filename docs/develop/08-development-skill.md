@@ -66,6 +66,8 @@ appcheck summary ./apps/my-app
 
 ## 包含哪些内容
 
+`references/frontend.md` 的「手机窗口」章节涵盖窗口断点、分区导航、触控和草稿保留。创建或更新有界面的应用时同步执行，并在 Desk UI 文档站提供公共组件的交互演示。
+
 | 方向 | Skill 提供的指导 |
 | --- | --- |
 | 工程与打包 | 目录、格式选择、清单、图标、锁文件、版本与 appcheck |

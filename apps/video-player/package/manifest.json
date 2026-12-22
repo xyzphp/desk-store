@@ -2,11 +2,11 @@
   "format": 2,
   "slug": "video-player",
   "name": "视频播放器",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "从文件管理选取并播放视频文件，支持倍速、循环、全屏与多尺寸玻璃桌面小组件。",
   "entry": "index.html",
   "icon": "icon.svg",
-  "window": { "width": 860, "height": 560, "min_width": 480, "min_height": 340 },
+  "window": { "width": 860, "height": 560, "min_width": 320, "min_height": 240 },
   "requires": { "platform": 1 },
   "access": {
     "default_grant": "all_accounts_and_new"

@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "nature-scenes",
   "name": "自然风景",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "森林、草原与星空，三种会呼吸的风景。在应用设置里切换场景，随主题呈现昼夜。",
   "entry": "index.html",
   "icon": "icon.jpg",

@@ -13,3 +13,14 @@ html, body, #root { height: 100%; margin: 0; }
   .tc-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .tc-sidebar { border-right: 0; border-bottom: 1px solid var(--ds-border-subtle); }
 }
+
+.tc-pages.tc-pages { display: none; }
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .tc-pages.tc-pages { display: flex; flex: none; }
+  .tc-app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .tc-app[data-pane-layout='menu'] > .tc-main, .tc-app[data-pane-layout='main'] > .tc-sidebar { display: none; }
+  .tc-main, .tc-sidebar { min-width: 0; padding: 12px; }
+  .tc-board-item { min-height: 44px; overflow-wrap: anywhere; }
+  .tc-task-row { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .tc-app :is(input, select) { min-width: 0; font-size: 16px; }
+}

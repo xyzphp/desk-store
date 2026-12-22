@@ -7,3 +7,9 @@ button { appearance: none; background: transparent; border: 0; border-radius: 1.
 button[aria-pressed="true"] { background: #e6efef; color: #10232c; }
 button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 button:disabled { opacity: .7; cursor: default; }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  nav { width: max-content; max-width: calc(100% - 16px); bottom: max(12px, env(safe-area-inset-bottom));
+    flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; overscroll-behavior-inline: contain; }
+  button { flex: none; min-height: 44px; padding-inline: 14px; }
+}

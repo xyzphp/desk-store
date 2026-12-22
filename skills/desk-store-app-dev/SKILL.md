@@ -21,6 +21,8 @@ license: MIT
 
 ## 开发流程
 
+涉及页面时按[手机窗口规范](references/frontend.md#手机窗口)同步设计手机和宽屏布局，公共交互复用 Desk UI，补齐组件 API 文档与可操作演示。
+
 1. 检查已有文件与用户要求，在工作区创建 `apps/<slug>/`。目录名与清单 `slug` 一致，版本使用严格递增的语义版本。
 2. 通过 `go install github.com/xyzphp/desk-store/cmd/appcheck@main` 获取工具，记录解析到的提交或伪版本。后续构建固定这个版本。Go SDK 也固定公开版本，独立应用的 `go.mod` 使用可下载的依赖地址。
 3. 完成 `package/manifest.json`、入口、图标、`store.json`、README、CHANGELOG 与许可证。有前端或后端构建时添加 `build.json` 和对应锁文件。输出 ZIP 放在应用目录之外。

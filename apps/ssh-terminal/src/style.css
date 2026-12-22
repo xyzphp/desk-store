@@ -228,3 +228,17 @@ html, body, #root {
     grid-column: 1 / -1;
   }
 }
+
+.ssh-layout.is-connections-collapsed > .ssh-connections-pane { display: none; }
+.ssh-pages.ssh-pages { display: none; }
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .ssh-pages.ssh-pages { display: flex; flex: none; }
+  .ssh-layout[data-pane-layout='menu'] > .ssh-connections-pane { display: flex; }
+  .ssh-app .ssh-layout[data-pane-layout] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: auto; }
+  .ssh-layout:not([data-pane-layout='menu']) > .ssh-connections-pane,
+  .ssh-layout:not([data-pane-layout='commands']) > .ssh-commands-pane,
+  .ssh-layout:not([data-pane-layout='main']) > .ssh-main, .ssh-app .ssh-pane-toggle { display: none; }
+  .ssh-terminal-status { flex-wrap: wrap; }
+  .ssh-connect-address { overflow-wrap: anywhere; }
+  .ssh-fields { gap: 8px; }
+}

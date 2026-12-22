@@ -283,3 +283,10 @@ body[data-mode='widget'] .calc-key {
   .calc-key { transition: none; }
   .calc-key:active { transform: none; }
 }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  body[data-mode='window'] .calc-root { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  body[data-mode='window'] .calc-key { min-height: 42px; touch-action: manipulation; }
+  body[data-mode='window'] .calc-keys { flex-shrink: 0; }
+  body[data-mode='window'] .calc-history-item { min-height: 44px; }
+}

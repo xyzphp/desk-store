@@ -802,3 +802,16 @@
     }
   }
 }
+
+@layer ds {
+.desk-bookmark-pages.desk-bookmark-pages { display: none; }
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .desk-bookmark-pages.desk-bookmark-pages { display: flex; flex: none; }
+  .desk-bookmark-split[data-pane-layout] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .desk-bookmark-split[data-pane-layout='main'] > .desk-bookmark-sidebar,
+  .desk-bookmark-split[data-pane-layout='menu'] > .ds-split-main { display: none; }
+  .desk-bookmark-split .desk-bookmark-toolbar { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; }
+  .desk-bookmark-actions { flex-wrap: wrap; }
+  .desk-bookmark-link-row { overflow-wrap: anywhere; }
+}
+}

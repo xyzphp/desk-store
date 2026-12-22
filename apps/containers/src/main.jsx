@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AppLayout, AppMain, Badge, Button, ConfigProvider, EmptyState, NavItem, NavSidebar, Notice, Select, Stack, Tour, Workspace,
+  AppLayout, AppMain, Badge, Button, ConfigProvider, EmptyState, NavItem, NavSidebar, Notice, Select, SegmentedControl, Stack, Tour, Workspace,
 } from '@xyzos/desk-ui';
 import { connect, engine, reportActivity, saveWorkspace } from './bridge.js';
 import { messages } from './messages.js';
@@ -56,6 +56,7 @@ function App({ context }) {
   const text = messages[context.locale] ?? messages['zh-CN'];
   const platformName = context.theme?.windowPlatform;
   const [view, setView] = useState(() => readWorkspace(context.workspaceState));
+  const [page, setPage] = useState('menu');
   const [jobsOpen, setJobsOpen] = useState(false);
   const [jobsRevision, setJobsRevision] = useState(0);
   const [tour, setTour] = useState(false);
@@ -67,6 +68,7 @@ function App({ context }) {
   useEffect(() => {
     const params = context.params;
     if (!params || typeof params.container !== 'string') return;
+    setPage('main');
     update({ section: 'containers', container: params.container.slice(0, 80), host: hostParam(params.host) });
   }, [context.params, context.paramsRevision, update]);
 
@@ -136,7 +138,9 @@ function App({ context }) {
   // 左侧导航与系统设置、应用管理、文件管理同一写法：AppLayout + NavSidebar + NavItem，主体放在 AppMain。
   return (
     <Workspace className="cm-app">
-      <AppLayout className="cm-layout">
+      <SegmentedControl variant="panes" className="cm-pages" aria-label={text.title} value={page} onChange={setPage}
+        options={[{ value: 'menu', label: text.title }, { value: 'main', label: text.sections[view.section] }]} />
+      <AppLayout className="cm-layout" data-pane-layout={page}>
         <NavSidebar ref={nav} className="cm-nav" title={text.title} aria-label={text.title}
           footer={
             <NavItem icon="list-checks" onClick={() => setJobsOpen(true)}>
@@ -157,7 +161,7 @@ function App({ context }) {
           ) : null}
           {sections.map((item) => (
             <NavItem key={item.id} data-section={item.id} icon={item.icon} current={view.section === item.id}
-              onClick={() => update({ section: item.id })}>
+              onClick={() => { update({ section: item.id }); setPage('main'); }}>
               {text.sections[item.id]}
             </NavItem>
           ))}

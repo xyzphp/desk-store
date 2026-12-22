@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "markdown-reader",
   "name": "Markdown 阅读器",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "格式 2 纯前端示例：从文件管理用它打开 Markdown 文件，使用系统组件库、应用设置与平台接口。",
   "entry": "index.html",
   "icon": "icon.svg",

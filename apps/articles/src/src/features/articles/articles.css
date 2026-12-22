@@ -6210,3 +6210,15 @@ body,
     align-self: flex-start;
   }
 }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .ar-app { min-width: 0; }
+  .ar-app .ar-editor-actions { flex-wrap: nowrap; padding: 6px 10px; overflow-x: auto; overscroll-behavior-inline: contain; }
+  .ar-editor-actions > div { flex: none; flex-wrap: nowrap; }
+  .ar-app .ar-writing:not(.is-edit, .is-preview) { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .ar-app .ar-site-form, .ar-app .ar-site-settings-group.is-legal .ar-site-field { grid-template-columns: minmax(0, 1fr); }
+  .ar-app .ar-document { padding: 12px 12px 0; }
+  .ar-app :is(input, textarea, select), .ar-navigation-content input { font-size: 16px; }
+  .ar-app .ar-editor-footer { flex-wrap: wrap; gap: 6px; }
+  .ar-app .ar-editor-actions button { min-height: 40px; }
+}

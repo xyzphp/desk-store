@@ -2,15 +2,15 @@
   "format": 2,
   "slug": "articles",
   "name": "文章管理",
-  "version": "1.1.13",
+  "version": "1.1.14",
   "description": "文章写作与公开阅读：支持三级分类与标签、封面裁剪、Markdown 可视化编辑、AI 辅助、站点配置与每日一言。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
     "width": 1400,
     "height": 820,
-    "min_width": 1400,
-    "min_height": 640
+    "min_width": 320,
+    "min_height": 240
   },
   "requires": { "platform": 1 },
   "access": {

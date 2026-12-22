@@ -164,3 +164,11 @@ body[data-size='2x2'] .vp-badge-icon {
   height: 36px;
   font-size: 15px;
 }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  body:not([data-mode='widget']) .vp-bar { flex-wrap: wrap; }
+  body:not([data-mode='widget']) .vp-bar-actions { width: 100%; overflow-x: auto; }
+  body:not([data-mode='widget']) :is(.vp-btn, .vp-select) { min-height: 40px; flex: none; }
+  body:not([data-mode='widget']) .vp-select { max-width: 55%; font-size: 16px; }
+  body:not([data-mode='widget']) .vp-root { padding: 8px 10px max(8px, env(safe-area-inset-bottom)); }
+}

@@ -11,6 +11,7 @@ import {
   Notice,
   Popover,
   SearchField,
+  SegmentedControl,
   SortableList,
   SplitLayout,
   Stack,
@@ -40,6 +41,7 @@ export default function Bookmarks() {
   const createMenuId = useId();
   const [createFocus, setCreateFocus] = useState<'first' | 'last'>();
   const [embedded, setEmbedded] = useState<BookmarkNode>();
+  const [page, setPage] = useState('main');
   const [guideOpen, setGuideOpen] = useState(false);
   const links = state.listed.filter((node) => node.kind === 'link');
   const folders = state.listed.filter((node) => node.kind === 'folder');
@@ -129,7 +131,7 @@ export default function Bookmarks() {
           <NavItem
             icon="folder"
             current={state.selectedFolder === node.id}
-            onClick={() => state.edit({ folder: node.id })}
+            onClick={() => { state.edit({ folder: node.id }); setPage('main'); }}
           >
             <span className="desk-bookmark-tree-text">{node.title}</span>
           </NavItem>
@@ -140,7 +142,9 @@ export default function Bookmarks() {
   }
   return (
     <Workspace className="desk-bookmarks" aria-label={t.page.ariaLabel} aria-busy={state.busy || state.loading}>
-      <SplitLayout
+      <SegmentedControl className="desk-bookmark-pages ds-segmented--panes" aria-label={t.page.ariaLabel} value={page} onChange={setPage}
+        options={[{ value: 'menu', label: t.page.foldersTitle }, { value: 'main', label: t.page.ariaLabel }]} />
+      <SplitLayout data-pane-layout={page}
         className="desk-bookmark-split"
         sidebar={
           <NavSidebar
@@ -160,7 +164,7 @@ export default function Bookmarks() {
               </Switch>
             }
           >
-            <NavItem icon="bookmark" current={state.selectedFolder === 0} onClick={() => state.edit({ folder: 0 })}>
+            <NavItem icon="bookmark" current={state.selectedFolder === 0} onClick={() => { state.edit({ folder: 0 }); setPage('main'); }}>
               <span className="desk-bookmark-tree-text">{t.allBookmarks}</span>
             </NavItem>
             {folderBranch(0)}

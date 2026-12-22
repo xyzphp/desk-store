@@ -105,3 +105,11 @@ html[data-compact="true"], html[data-compact="true"] body { background: transpar
   .authenticator-window .otp-row-code-only { grid-template-columns: minmax(0, 1fr); }
   .authenticator-window .otp-row-code-only .otp-actions { grid-column: 1; }
 }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .authenticator-window .authenticator-search { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .authenticator-window .otp-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .authenticator-window .otp-identity { min-width: 0; overflow-wrap: anywhere; }
+  .authenticator-window input { font-size: 16px; }
+  .authenticator-window .otp-actions button { min-height: 40px; }
+}

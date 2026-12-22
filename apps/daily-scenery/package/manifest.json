@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "daily-scenery",
   "name": "每日风景",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "每天换一张新风景，自选图片来源，保存最近 10 张，随时切换或幻灯片轮播。",
   "entry": "index.html",
   "icon": "icon.jpg",

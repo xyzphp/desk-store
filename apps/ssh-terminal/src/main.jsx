@@ -20,6 +20,7 @@ function App({ context }) {
   const [canManage, setCanManage] = useState(false);
   const [legacyUnconfigured, setLegacyUnconfigured] = useState(false);
   const [selected, setSelected] = useState(typeof initial.selected === 'string' ? initial.selected : '');
+  const [page, setPage] = useState(initial.selected || initial.edit ? 'main' : 'menu');
   const [filter, setFilter] = useState(['private', 'shared'].includes(initial.filter) ? initial.filter : 'all');
   const [query, setQuery] = useState(typeof initial.query === 'string' ? initial.query : '');
   const [connectionsCollapsed, setConnectionsCollapsed] = useState(initial.connectionsCollapsed === true);
@@ -152,6 +153,7 @@ function App({ context }) {
   async function save(profile) {
     const saved = await terminal('save', profile);
     setConnections((current) => [...current.filter((item) => item.id !== saved.id), saved]);
+    setPage('main');
     setSelected(saved.id);
     setDialog(undefined);
   }
@@ -163,6 +165,7 @@ function App({ context }) {
       if (dialog && !(await platform('ui', 'confirm', {
         title: text.discardTitle, message: text.discardEdit, defaultCancel: true,
       }))) return;
+      setPage('main');
       if (editing) editorTrigger.current = trigger;
       setDialog(editing ? { connection, instance: ++editorSequence.current } : undefined);
       if (connection) setSelected(connection.id);
@@ -174,6 +177,7 @@ function App({ context }) {
   }
 
   function toggleConnections() {
+    setPage('main');
     focusConnectionToggle.current = true;
     setConnectionsCollapsed((current) => !current);
   }
@@ -248,6 +252,7 @@ function App({ context }) {
   const segments = [{ value: 'all', label: text.all }, { value: 'private', label: text.private }, { value: 'shared', label: text.shared }];
   const canEditCommands = canManage && selectedConnection?.owned && !checkingKey && !deletingCommand;
   const showCommands = connected && !dialog && pane === 'terminal';
+  const mobilePage = dialog || (page === 'commands' && !showCommands) ? 'main' : page;
   const sharingPage = dialog?.draft?.editorTab === 'sharing';
   const tourSteps = [
     { title: text.connections, description: text.guideConnections, target: () => sidebar.current },
@@ -266,10 +271,14 @@ function App({ context }) {
 
   return (
     <Workspace className="ssh-app">
-      <div className={`ssh-layout${connectionsCollapsed ? ' is-connections-collapsed' : ''}${showCommands ? '' : ' has-no-commands'}`}>
-        {!connectionsCollapsed && <Sidebar key="connections" ref={sidebar} className="ssh-connections-pane" aria-label={text.connections}
+      {!dialog && <SegmentedControl className="ssh-pages" variant="panes" aria-label={text.title}
+        value={mobilePage} onChange={setPage}
+        options={[{ value: 'menu', label: text.connections }, { value: 'main', label: text.shell },
+          ...(showCommands ? [{ value: 'commands', label: text.commands }] : [])]} />}
+      <div data-pane-layout={mobilePage} className={`ssh-layout${connectionsCollapsed ? ' is-connections-collapsed' : ''}${showCommands ? '' : ' has-no-commands'}`}>
+        <Sidebar key="connections" ref={sidebar} className="ssh-connections-pane" aria-label={text.connections}
           title={text.connections} count={list.length} actions={<>
-          <IconButton ref={connectionToggle} variant="quiet" icon="panel-left-close"
+          <IconButton className="ssh-pane-toggle" ref={connectionToggle} variant="quiet" icon="panel-left-close"
             label={text.collapseConnections} aria-expanded onClick={toggleConnections} />
           <IconButton variant="quiet" icon="refresh-cw" label={text.refresh}
             disabled={loading || checkingKey || Boolean(dialog)} onClick={reload} />
@@ -301,11 +310,11 @@ function App({ context }) {
                 );
               })}
             </List>}
-        </Sidebar>}
+        </Sidebar>
         {showCommands && <Sidebar key="commands" ref={commandList} className="ssh-commands-pane" title={text.commands}
           count={selectedConnection.commands.length}
           actions={<>
-            {connectionsCollapsed && <IconButton ref={connectionToggle} variant="quiet" icon="panel-left-open"
+            {connectionsCollapsed && <IconButton className="ssh-pane-toggle" ref={connectionToggle} variant="quiet" icon="panel-left-open"
               label={text.expandConnections} aria-expanded={false} onClick={toggleConnections} />}
             {canEditCommands && <IconButton variant="quiet" icon="plus" label={text.addCommand}
               disabled={selectedConnection.commands.length >= 30} onClick={() => setCommandDialog({ connection: selectedConnection })} />}
@@ -332,7 +341,7 @@ function App({ context }) {
                   { value: 'terminal', label: text.shell }, { value: 'files', label: text.files },
                 ]} />
               </div>}
-              {connectionsCollapsed && !showCommands && <IconButton ref={connectionToggle} variant="quiet" icon="panel-left-open"
+              {connectionsCollapsed && !showCommands && <IconButton className="ssh-pane-toggle" ref={connectionToggle} variant="quiet" icon="panel-left-open"
                 label={text.expandConnections} aria-expanded={false} onClick={toggleConnections} />}
               <ToolbarActions className="ssh-terminal-status">
                 {selectedConnection && connected && <>
@@ -386,8 +395,8 @@ function App({ context }) {
           {dialog?.connectionID && <EmptyState role="status">{text.loading}</EmptyState>}
           {dialog && !dialog.connectionID && <ConnectionForm key={`${dialog.connection?.id ?? 'new'}:${dialog.instance ?? 0}`}
             connection={dialog.connection} draft={dialog.draft} text={text}
-            onSave={save} onCancel={() => setDialog(undefined)} onBusyChange={setEditorBusy}
-            navigation={connectionsCollapsed && <IconButton ref={connectionToggle} variant="quiet" icon="panel-left-open"
+            onSave={save} onCancel={() => { setDialog(undefined); setPage('menu'); }} onBusyChange={setEditorBusy}
+            navigation={connectionsCollapsed && <IconButton className="ssh-pane-toggle" ref={connectionToggle} variant="quiet" icon="panel-left-open"
               label={text.expandConnections} aria-expanded={false} onClick={toggleConnections} />}
             onDraft={(draft) => setDialog((current) => current ? { ...current, draft } : current)} />}
         </main>

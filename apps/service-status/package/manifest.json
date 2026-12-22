@@ -2,7 +2,7 @@
   "format": 1,
   "slug": "service-status",
   "name": "服务状态",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "通过受控代理读取服务的状态接口，并在桌面卡片中显示资源使用率。",
   "entry": "index.html",
   "icon": "icon.svg",

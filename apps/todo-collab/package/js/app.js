@@ -9,6 +9,7 @@ import {
   Input,
   Notice,
   Select,
+  SegmentedControl,
   Stack,
   Tag,
   Text,
@@ -20,6 +21,7 @@ const priorityLabels = { high: '高', normal: '中', low: '低' };
 const priorityTones = { high: 'danger', normal: 'neutral', low: 'success' };
 
 function App() {
+  const [page, setPage] = useState('main');
   const [ready, setReady] = useState(false);
   const [lang, setLang] = useState('zh-CN');
   const [perms, setPerms] = useState([]);
@@ -98,7 +100,7 @@ function App() {
     void runAction(async () => {
       const created = await backendJSON('/boards', { method: 'POST', body: { title } });
       setNewBoardTitle('');
-      if (created?.board?.id) setActiveBoardId(created.board.id);
+      if (created?.board?.id) { setActiveBoardId(created.board.id); setPage('main'); }
     });
   };
 
@@ -167,7 +169,7 @@ function App() {
           {
             type: 'button',
             className: 'tc-board-item',
-            onClick: () => setActiveBoardId(board.id),
+            onClick: () => { setActiveBoardId(board.id); setPage('main'); },
           },
           board.title,
         ),
@@ -330,7 +332,12 @@ function App() {
         ),
   );
 
-  return h(ConfigProvider, { locale: lang }, h(Workspace, { className: 'tc-app' }, sidebar, main));
+  return h(ConfigProvider, { locale: lang }, h(Workspace, { className: 'tc-app', 'data-pane-layout': page },
+    h(SegmentedControl, { className: 'tc-pages', variant: 'panes', value: page, onChange: setPage,
+      'aria-label': lang === 'en-US' ? 'Workspace' : '\u5de5\u4f5c\u533a', options: [
+        { value: 'menu', label: lang === 'en-US' ? 'Boards' : '\u770b\u677f' },
+        { value: 'main', label: lang === 'en-US' ? 'Tasks' : '\u4efb\u52a1' },
+      ] }), sidebar, main));
 }
 
 createRoot(document.getElementById('root')).render(h(App));

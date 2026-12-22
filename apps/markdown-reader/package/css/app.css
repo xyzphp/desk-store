@@ -10,3 +10,12 @@ html, body, #root { height: 100%; margin: 0; }
 .md-doc blockquote { margin: 0; padding-left: var(--ds-space-md); border-left: 3px solid var(--accent); opacity: 0.85; }
 .md-doc .md-link { color: var(--accent); }
 .md-doc hr { border: 0; border-top: 1px solid currentColor; opacity: 0.2; }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .md-app { padding: 12px 14px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .md-doc { overflow-wrap: anywhere; }
+  .md-doc pre { overflow-wrap: normal; overscroll-behavior-inline: contain; }
+  .md-doc img { max-width: 100%; height: auto; }
+  .md-doc table { display: block; overflow-x: auto; }
+  .md-app button { min-height: 40px; }
+}

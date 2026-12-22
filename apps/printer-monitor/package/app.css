@@ -79,3 +79,11 @@ body.is-compact { background: transparent; overflow: hidden; }
 .is-compact .metrics>div:nth-child(n+3) { display: none; }
 .is-compact .metrics dd { margin-top: 3px; font-size: 16px; }
 .is-compact .message { margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .monitor-app .monitor-header { flex-wrap: wrap; gap: 8px; }
+  .monitor-app .task-line { flex-wrap: wrap; gap: 6px; }
+  .monitor-app .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monitor-app .camera { max-height: 40dvh; }
+  .monitor-app .device-heading { min-width: 0; overflow-wrap: anywhere; }
+}

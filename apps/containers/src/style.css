@@ -550,3 +550,16 @@ html, body, #root {
     border-block-end: 1px solid var(--border);
   }
 }
+
+.cm-pages.cm-pages { display: none; }
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .cm-pages.cm-pages { display: flex; flex: none; }
+  .cm-layout .cm-nav { width: 100%; max-height: none; height: 100%; border: 0; }
+  .cm-layout .cm-nav .ds-nav-body { display: flex; flex-direction: column; }
+  .cm-layout[data-pane-layout='main'] > .cm-nav, .cm-layout[data-pane-layout='menu'] > .cm-main { display: none; }
+  .cm-columns { grid-template-columns: minmax(0, 1fr); }
+  .cm-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .cm-list-pane { overflow: auto; }
+  .cm-list-tools, .cm-header { flex-wrap: wrap; gap: 8px; }
+  .cm-detail-pane { min-height: 0; overflow: auto; }
+}

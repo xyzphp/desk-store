@@ -7,3 +7,9 @@ header { position: fixed; inset: auto 24px 24px; padding: 20px; border-radius: 1
 h1 { margin: 0 0 8px; font-size: 24px; }
 p { margin: 0; font-size: 14px; line-height: 1.6; }
 @media (prefers-color-scheme: dark) { img { filter: brightness(.72); } }
+
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  main, img { height: 100dvh; }
+  header { inset: auto 12px max(12px, env(safe-area-inset-bottom)); padding: 14px; max-height: 42dvh; overflow: auto; }
+  h1 { font-size: 20px; }
+}
