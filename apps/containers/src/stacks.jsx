@@ -44,7 +44,7 @@ export function Stacks({ text, host, view, update, navigate, onJob, platformName
   });
 
   return (
-    <div className="cm-split">
+    <div className="cm-split" data-detail={!!view.stack}>
       <section className="cm-list-pane" aria-label={text.sections.stacks}>
         <PageHeader title={text.sections.stacks}>
           <IconButton variant="quiet" icon="plus" label={s.newStack} disabled={list.data && !list.data.stacksDir} onClick={() => setEditor({})} />
@@ -76,6 +76,7 @@ export function Stacks({ text, host, view, update, navigate, onJob, platformName
         </div>
       </section>
       <section className="cm-detail-pane" aria-label={selected?.project ?? s.select}>
+        <Button className="cm-back" variant="quiet" icon="chevron-left" onClick={() => update({ stack: 0 })}>{text.backToList}</Button>
         {view.stack ? (
           <StackDetail key={`${host}:${view.stack}`} id={view.stack} text={text} host={host} view={view} update={update} navigate={navigate}
             jobs={jobs} onJob={onJob} onChanged={list.reload} onEdit={setEditor} />

@@ -583,6 +583,8 @@ export const enUS: typeof zhCN = {
       deleteFailed: (label: string) => `Failed to delete ${label}`,
       moveFailed: 'Failed to adjust category hierarchy',
       dragAria: 'Hold and drag to adjust hierarchy',
+      parent: 'Parent category',
+      topLevel: 'Top level',
       renameCategory: 'Rename category',
       count: (total: number) => `${total} articles`,
       directSuffix: (direct: number) => ` (${direct} direct)`,

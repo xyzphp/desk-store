@@ -804,6 +804,11 @@
 }
 
 @layer ds {
+  .desk-bookmark-sort-list.is-touch > .ds-sortable-row { display: flex; align-items: center; gap: 4px; }
+  .desk-bookmark-sort-list.is-touch .ds-sortable-content { flex: 1; }
+  .desk-bookmark-sort-list.is-touch :is([data-more], [data-sort-handle]) { min-width: 42px; min-height: 44px; }
+  .desk-bookmark-sort-list.is-touch .desk-bookmark-link-arrow { display: none; }
+  .desk-bookmark-sort-list.is-touch :is(.desk-bookmark-link, .desk-bookmark-folder) { -webkit-touch-callout: none; user-select: none; }
 .desk-bookmark-pages.desk-bookmark-pages { display: none; }
 @media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
   .desk-bookmark-pages.desk-bookmark-pages { display: flex; flex: none; }

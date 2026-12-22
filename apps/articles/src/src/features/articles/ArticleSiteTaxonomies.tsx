@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Icon, IconButton, useMessages } from '@xyzos/desk-ui';
+import { Icon, IconButton, Select, useMessages } from '@xyzos/desk-ui';
 import type { ArticleTaxonomy, TaxonomyKind } from './api';
 import { buildCategoryTree, categoryAndDescendantIDs, categoryDepth } from './model';
 import type { useArticles } from './useArticles';
@@ -139,6 +139,10 @@ async function remove(state: ArticleState, item: ArticleTaxonomy) {
   }
 }
 
+function categoryHeight(item: ArticleState['categoryTree'][number]): number {
+  return 1 + Math.max(0, ...item.children.map(categoryHeight));
+}
+
 async function moveCategory(state: ArticleState, item: ArticleTaxonomy, parentId: number) {
   if (item.parentId === parentId || item.id === parentId) return;
   const taxonomies = (state.catalog?.taxonomies ?? []).filter((item) => item.canManage !== false);
@@ -168,6 +172,8 @@ function CategoryNode({
   const addingChild = inline.adding?.kind === 'category' && inline.adding.parentId === item.id;
   const items = state.catalog?.items ?? [];
   const descendants = categoryAndDescendantIDs(item.id, state.catalog?.taxonomies ?? []);
+  const height = categoryHeight(item);
+  const categories = state.catalog?.taxonomies ?? [];
   const total = items.filter((article) => !article.trashedAt && descendants.has(article.categoryId)).length;
   const direct = items.filter((article) => !article.trashedAt && article.categoryId === item.id).length;
   const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -212,6 +218,19 @@ function CategoryNode({
           )}
         </div>
         <div className="ar-site-tree-actions" hidden={editing}>
+          <label className="ar-mobile-parent">
+            {t.site.taxonomy.parent}
+            <Select value={String(item.parentId || 0)} aria-label={`${item.name} · ${t.site.taxonomy.parent}`}
+              onChange={(event) => void moveCategory(state, item, Number(event.target.value))}>
+              <option value="0">{t.site.taxonomy.topLevel}</option>
+              {categories.filter((entry) => entry.kind === 'category' && !descendants.has(entry.id) &&
+                categoryDepth(entry, categories) + height <= 3).map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.parentId ? `${categories.find((node) => node.id === entry.parentId)?.name} / ` : ''}{entry.name}
+                </option>
+              ))}
+            </Select>
+          </label>
           {depth < 3 && (
             <button type="button" className="ar-button" onClick={() => inline.startAdd('category', item.id)}>
               <Icon className="xyz-icon lucide" name="plus" />

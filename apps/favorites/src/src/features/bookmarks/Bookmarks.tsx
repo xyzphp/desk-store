@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Button,
   EmptyState,
@@ -42,12 +42,56 @@ export default function Bookmarks() {
   const [createFocus, setCreateFocus] = useState<'first' | 'last'>();
   const [embedded, setEmbedded] = useState<BookmarkNode>();
   const [page, setPage] = useState('main');
+  const [compact, setCompact] = useState(false);
+  const [menu, setMenu] = useState<BookmarkNode>();
+  const anchor = useRef<HTMLButtonElement>(null);
+  const pending = useRef<number | undefined>(undefined);
+  const origin = useRef({ x: 0, y: 0 });
+  const held = useRef(false);
+  const cancelHold = () => window.clearTimeout(pending.current);
+  useEffect(() => {
+    const query = matchMedia('(max-width: 680px), (max-height: 480px) and (max-width: 960px), (pointer: coarse)');
+    const sync = () => { setCompact(query.matches); setMenu(undefined); };
+    sync();
+    query.addEventListener('change', sync);
+    return () => { query.removeEventListener('change', sync); cancelHold(); };
+  }, []);
+  function mobileActions(node: BookmarkNode) {
+    if (!compact) return {};
+    return {
+      onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+        cancelHold();
+        held.current = false;
+        if (!event.isPrimary || event.pointerType !== 'touch' || state.busy) return;
+        const button = event.currentTarget.querySelector<HTMLButtonElement>('[data-more]');
+        origin.current = { x: event.clientX, y: event.clientY };
+        pending.current = window.setTimeout(() => {
+          if (!button?.isConnected) return;
+          held.current = true;
+          anchor.current = button;
+          setMenu(node);
+        }, 500);
+      },
+      onPointerMove(event: React.PointerEvent) {
+        if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 9) cancelHold();
+      },
+      onPointerUp: cancelHold, onPointerCancel: cancelHold, onPointerLeave: cancelHold,
+      onContextMenu(event: React.MouseEvent) { event.preventDefault(); },
+      onClickCapture(event: React.MouseEvent) {
+        if (held.current && event.detail) { event.preventDefault(); event.stopPropagation(); held.current = false; }
+      },
+    };
+  }
   const [guideOpen, setGuideOpen] = useState(false);
   const links = state.listed.filter((node) => node.kind === 'link');
   const folders = state.listed.filter((node) => node.kind === 'folder');
   const linkById = new Map(links.map((node) => [String(node.id), node]));
   if (!state.active) return null;
   function actions(node: BookmarkNode) {
+    if (compact) return (
+      <IconButton icon="ellipsis" data-more="" label={node.title} aria-haspopup="menu" aria-expanded={menu?.id === node.id}
+        disabled={state.busy} onClick={(event) => { anchor.current = event.currentTarget; setMenu(node); }} />
+    );
     return (
       <Inline wrap={false} className="desk-bookmark-item-actions">
         {node.kind === 'link' && (
@@ -89,7 +133,7 @@ export default function Bookmarks() {
     const address = href || node.url || '';
     const subtitle = state.query && path ? `${path} · ${address}` : address;
     return (
-      <div className="desk-bookmark-link-row">
+      <div className="desk-bookmark-link-row" {...mobileActions(node)}>
         <a
           href={href || undefined}
           className="desk-bookmark-link"
@@ -122,6 +166,14 @@ export default function Bookmarks() {
       </div>
     );
   }
+  function folderCard(node: BookmarkNode) {
+    return (
+      <div key={node.id} className="desk-bookmark-folder" {...mobileActions(node)}>
+        <Button variant="quiet" icon="folder" onClick={() => state.edit({ folder: node.id })}>{node.title}</Button>
+        {actions(node)}
+      </div>
+    );
+  }
   function folderBranch(parentId: number) {
     const folders = (state.index.children.get(parentId) ?? []).filter((node) => node.kind === 'folder');
     return folders.map((node) => {
@@ -142,6 +194,14 @@ export default function Bookmarks() {
   }
   return (
     <Workspace className="desk-bookmarks" aria-label={t.page.ariaLabel} aria-busy={state.busy || state.loading}>
+      {menu && <Popover anchor={anchor} align="right" open initialFocus="first" aria-label={menu.title} onClose={() => setMenu(undefined)}>
+        {menu.kind === 'link' && <MenuItem icon="pin" onClick={() => {
+          setMenu(undefined);
+          void state.mutate(`bookmarks/nodes/${menu.id}`, 'PUT', { title: menu.title, url: menu.url, desktopPinned: !menu.desktopPinned });
+        }}>{menu.desktopPinned ? t.page.pinOff : t.page.pinOn}</MenuItem>}
+        <MenuItem icon="pencil" onClick={() => { setMenu(undefined); state.openEdit(menu.kind, menu); }}>{t.page.editNode(menu.title)}</MenuItem>
+        <MenuItem icon="trash-2" onClick={() => { setMenu(undefined); void state.remove(menu); }}>{t.page.deleteNode(menu.title)}</MenuItem>
+      </Popover>}
       <SegmentedControl className="desk-bookmark-pages ds-segmented--panes" aria-label={t.page.ariaLabel} value={page} onChange={setPage}
         options={[{ value: 'menu', label: t.page.foldersTitle }, { value: 'main', label: t.page.ariaLabel }]} />
       <SplitLayout data-pane-layout={page}
@@ -247,23 +307,20 @@ export default function Bookmarks() {
           <Stack gap="md" className="desk-bookmark-content-stack">
             {state.error && !state.view.edit && !state.transfer && <Notice tone="error">{state.error}</Notice>}
             {state.message && <span role="status">{state.message}</span>}
-            {folders.length > 0 && (
-              <div className="desk-bookmark-folders">
-                {folders.map((node) => (
-                  <div key={node.id} className="desk-bookmark-folder">
-                    <Button variant="quiet" icon="folder" onClick={() => state.edit({ folder: node.id })}>
-                      {node.title}
-                    </Button>
-                    {actions(node)}
-                  </div>
-                ))}
-              </div>
-            )}
+            {folders.length > 0 && (compact ?
+              <SortableList label={t.page.foldersTitle} className="desk-bookmark-sort-list is-touch"
+                items={folders.map((node) => ({ id: String(node.id), label: node.title }))}
+                readOnly={!!state.query} disabled={state.busy} showMoveButtons={false}
+                renderItem={(item) => folderCard(state.index.byId.get(Number(item.id))!)}
+                onOrderChange={(ids) => void state.mutate('bookmarks/reorder', 'PUT', {
+                  parentId: state.selectedFolder, ids: ids.map(Number), kind: 'folder',
+                })} /> :
+              <div className="desk-bookmark-folders">{folders.map(folderCard)}</div>)}
             {links.length > 0 && (
               <SortableList
                 label={t.page.sortLabel}
-                className="desk-bookmark-sort-list"
-                dragMode="row"
+                className={`desk-bookmark-sort-list${compact ? ' is-touch' : ''}`}
+                dragMode={compact ? 'handle' : 'row'}
                 showMoveButtons={false}
                 readOnly={!!state.query}
                 disabled={state.busy}

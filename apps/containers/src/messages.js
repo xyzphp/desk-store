@@ -1,5 +1,6 @@
 const zhCN = {
   title: '容器管理',
+  backToList: '返回列表',
   sections: {
     overview: '概览',
     containers: '容器',
@@ -446,6 +447,7 @@ const zhCN = {
 
 const enUS = {
   title: 'Container Management',
+  backToList: 'Back to list',
   sections: {
     overview: 'Overview',
     containers: 'Containers',

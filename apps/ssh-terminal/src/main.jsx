@@ -8,7 +8,7 @@ import { connect, platform, terminal } from './bridge.js';
 import { ConnectionForm } from './connection-form.jsx';
 import { CommandForm } from './command-form.jsx';
 import { messages } from './messages.js';
-import { TerminalView } from './terminal-view.jsx';
+import { TerminalView, terminalKeys } from './terminal-view.jsx';
 import { RemoteFiles } from './remote-files.jsx';
 import './style.css';
 
@@ -253,6 +253,21 @@ function App({ context }) {
   const canEditCommands = canManage && selectedConnection?.owned && !checkingKey && !deletingCommand;
   const showCommands = connected && !dialog && pane === 'terminal';
   const mobilePage = dialog || (page === 'commands' && !showCommands) ? 'main' : page;
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !connected || pane !== 'terminal') return;
+    const target = document.documentElement;
+    const resize = () => {
+      if (viewport.scale === 1) target.style.setProperty('--ssh-height', `${Math.min(innerHeight, viewport.height)}px`);
+      else target.style.removeProperty('--ssh-height');
+    };
+    resize();
+    viewport.addEventListener('resize', resize);
+    return () => {
+      viewport.removeEventListener('resize', resize);
+      target.style.removeProperty('--ssh-height');
+    };
+  }, [connected, pane]);
   const sharingPage = dialog?.draft?.editorTab === 'sharing';
   const tourSteps = [
     { title: text.connections, description: text.guideConnections, target: () => sidebar.current },
@@ -324,7 +339,11 @@ function App({ context }) {
                 <ListItem key={item.id ?? index} icon={item.kind === 'password' ? 'key-round' : undefined}
                   title={<span title={item.kind === 'password' ? text.passwordCommandHint : item.command}>{item.name}</span>}
                   disabled={!canConnect}
-                  onSelect={() => item.kind === 'password' ? control.current?.insertPassword(item.id, item.passwordRevision) : control.current?.insert(item.command)} actions={canEditCommands ? <>
+                  onSelect={() => {
+                    setPage('main');
+                    if (item.kind === 'password') control.current?.insertPassword(item.id, item.passwordRevision);
+                    else control.current?.insert(item.command);
+                  }} actions={canEditCommands ? <>
                     <IconButton variant="quiet" icon="pencil" label={text.editNamedCommand(item.name)}
                       onClick={() => setCommandDialog({ connection: selectedConnection, index })} />
                     <IconButton variant="quiet" icon="trash-2" label={text.deleteCommandPrompt(item.name)}
@@ -390,6 +409,10 @@ function App({ context }) {
                 </> : <EmptyState>{text.select}</EmptyState>}
               </div>}
             </div>
+            {connected && pane === 'terminal' && <div className="ssh-keys" role="group" aria-label={text.shell}>
+              {terminalKeys.map((key) => <Button key={key} variant="quiet" onPointerDown={(event) => event.preventDefault()}
+                onClick={() => control.current?.key(key)}>{key}</Button>)}
+            </div>}
           </div>
           {dialog && error && <Notice tone="error">{error}</Notice>}
           {dialog?.connectionID && <EmptyState role="status">{text.loading}</EmptyState>}

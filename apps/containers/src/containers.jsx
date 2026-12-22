@@ -49,7 +49,7 @@ export function Containers({ text, host, view, update, navigate, onJob, platform
   );
 
   return (
-    <div className="cm-split">
+    <div className="cm-split" data-detail={!!view.container}>
       <section className="cm-list-pane" aria-label={text.sections.containers}>
         <PageHeader title={text.sections.containers}>
           <IconButton variant="quiet" icon="plus" label={l.newContainer} onClick={() => setCreate({})} />
@@ -84,6 +84,7 @@ export function Containers({ text, host, view, update, navigate, onJob, platform
         </div>
       </section>
       <section className="cm-detail-pane" aria-label={selected?.name ?? l.select}>
+        <Button className="cm-back" variant="quiet" icon="chevron-left" onClick={() => update({ container: '' })}>{text.backToList}</Button>
         {view.container ? (
           <ContainerDetail key={`${host}:${view.container}`} id={view.container} summary={selected} text={text} host={host} view={view}
             update={update} navigate={navigate} platformName={platformName} onChanged={list.reload} onClone={setCreate} />
@@ -305,7 +306,7 @@ function LogsTab({ id, host, text }) {
         <Button size="sm" variant="quiet" icon="refresh-cw" loading={logs.loading} onClick={logs.reload}>{text.refresh}</Button>
       </div>
       {!logs.data ? <LoadState state={logs} text={text} /> : code ? (
-        <CodeBlock code={code} variant="inset" maxHeight={480} label={text.detail.tabs.logs} />
+        <div className="cm-log-output"><CodeBlock code={code} variant="inset" maxHeight={480} label={text.detail.tabs.logs} /></div>
       ) : <EmptyState compact>{text.detail.logsEmpty}</EmptyState>}
     </Stack>
   );

@@ -572,6 +572,8 @@ export const zhCN = {
       deleteFailed: (label: string) => `${label}删除失败`,
       moveFailed: '分类层级调整失败',
       dragAria: '按住拖拽调整层级',
+      parent: '上级分类',
+      topLevel: '设为一级分类',
       renameCategory: '修改分类名称',
       count: (total: number) => `${total} 篇`,
       directSuffix: (direct: number) => ` (直属 ${direct})`,

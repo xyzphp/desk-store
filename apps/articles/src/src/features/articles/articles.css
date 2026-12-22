@@ -5728,6 +5728,7 @@ body,
   border-radius: 8px;
   padding: 6px;
 }
+.ar-mobile-parent, .ar-site-tree-actions[hidden] { display: none; }
 .ar-site-tree-node {
   display: flex;
   flex-direction: column;
@@ -6221,4 +6222,18 @@ body,
   .ar-app :is(input, textarea, select), .ar-navigation-content input { font-size: 16px; }
   .ar-app .ar-editor-footer { flex-wrap: wrap; gap: 6px; }
   .ar-app .ar-editor-actions button { min-height: 40px; }
+  .ar-app .ar-editor-actions { scroll-snap-type: x proximity; }
+  .ar-editor-actions button { scroll-snap-align: start; }
+  .ar-app :is(.ar-site-tree-row, .ar-site-tag-card) { flex-direction: column; align-items: stretch; padding: 12px 4px; }
+  .ar-site-tree-actions, .ar-site-tag-card-actions { flex-wrap: wrap; }
+  .ar-app :is(.ar-site-tree-actions, .ar-site-tag-card-actions) button { min-height: 42px; flex: 1 0 auto; }
+  .ar-app .ar-site-tree-children { padding-inline-start: 8px; margin-inline-start: 4px; }
+  .ar-app .ar-site-settings-group.is-legal .ar-site-form { grid-template-columns: minmax(0, 1fr); }
+  .ar-app .ar-site-form > * { min-width: 0; grid-column: 1; }
+}
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px), (pointer: coarse) {
+  .ar-site-tree-drag-handle, .ar-site-tree-root-dropzone { display: none; }
+  .ar-mobile-parent { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+  .ar-mobile-parent > * { flex: 1; min-width: 0; min-height: 42px; }
+  .ar-site-tree-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
 }

@@ -9,6 +9,11 @@ const scrollbarTheme = {
   scrollbarSliderBackground: '#00000000', scrollbarSliderHoverBackground: '#00000000', scrollbarSliderActiveBackground: '#00000000',
 };
 
+const activeKeys = new Map([
+  ['Esc', '\x1b'], ['Tab', '\t'], ['Ctrl+C', '\x03'], ['↑', '\x1b[A'], ['↓', '\x1b[B'], ['←', '\x1b[D'], ['→', '\x1b[C'],
+]);
+export const terminalKeys = [...activeKeys.keys()];
+
 export const terminalThemes = {
   light: {
     ...scrollbarTheme,
@@ -39,6 +44,7 @@ export function TerminalView({ control, connection, theme, active, onStatus, onE
   useImperativeHandle(control, () => ({
     open: () => command.current?.open(),
     close: () => command.current?.close(),
+    key: (name) => command.current?.key(name),
     insert: (text) => command.current?.insert(text),
     insertPassword: (id, revision) => command.current?.insertPassword(id, revision),
   }), []);
@@ -207,6 +213,12 @@ export function TerminalView({ control, connection, theme, active, onStatus, onE
     command.current = {
       open,
       close,
+      key(name) {
+        if (!session || !activeKeys.has(name)) return;
+        reportActivity();
+        term.focus();
+        term.input(activeKeys.get(name));
+      },
       insertPassword(id, revision) {
         if (!session || !id || !revision || pendingInputs.length >= 100) return;
         pendingInputs.push({ commandId: id, commandRevision: revision });
