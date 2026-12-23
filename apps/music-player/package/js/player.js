@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, HelpTip, Icon, IconButton, Input, Range, SegmentedControl, Tabs } from '@xyzos/desk-ui';
+import { Button, HelpTip, Icon, IconButton, Input, Range, SegmentedControl, Tabs, Tour } from '@xyzos/desk-ui';
 import { applyTheme, on, platform, resolveMediaUrl, sync } from './bridge.js';
 import { clock, Cover, Timeline, Transport, Artwork } from './controls.js';
 import { albumTracks, favorites, readMedia, searchLibrary, trackDetail } from './library.js';
@@ -383,6 +383,27 @@ window.addEventListener('pagehide', () => {
 });
 on('openFile', openFile);
 
+// 系统「使用帮助」打开的分步引导，每次都从第一步开始。
+let help = null;
+const findVisible = selector => [...document.querySelectorAll(selector)].find(element => element.getClientRects().length) ?? null;
+on('help:open', () => {
+  help = [
+    { id: 'intro', title: '音乐播放器', description: '播放文件管理中的音频，也可以连接自己的音乐服务。' },
+    ...[
+      { id: '[data-guide="pick"]', title: '选择音频', description: '从文件管理选择一首或多首歌曲，加入播放队列。' },
+      { id: '.mp-category', title: '音乐库', description: '管理员在应用设置中填写音乐服务后，可以在这里搜索歌曲、专辑和收藏。' },
+      { id: '.mp-tabs [role="tablist"]', title: '队列与歌词', description: '在「队列」中切换歌曲，在「歌词」中导入歌词和封面。' },
+    ].filter(({ id }) => findVisible(id)).map(step => ({ ...step, target: () => findVisible(step.id) })),
+    { id: 'widget', title: '桌面卡片', description: '把播放器添加到桌面后，关闭窗口也能继续播放。' },
+  ];
+  render();
+});
+
+function closeHelp() {
+  help = null;
+  render();
+}
+
 async function attach(file, kind) {
   const track = queue[index];
   if (!track || !file) return;
@@ -567,15 +588,16 @@ function Player() {
         h('div', { className: 'mp-name' },
           h('strong', { title: track?.name }, track?.name || '未在播放'),
           subtitle && h('small', { title: subtitle, role: error ? 'alert' : undefined }, subtitle)),
-        track && h(IconButton, { icon: 'folder-open', label: '选择音频', variant: 'quiet', onClick: pick })),
+        track && h(IconButton, { icon: 'folder-open', label: '选择音频', variant: 'quiet', 'data-guide': 'pick', onClick: pick })),
       h(Artwork, { src: coverUrl, paused: audio.paused || progress !== null, originalCover,
         onToggle: track ? () => command('artwork') : undefined, onError: () => artwork(null) }),
       track && h(PlayerTimeline),
       track ? h(Transport, { paused: audio.paused, busy: progress !== null, multiple: queue.length > 1, loop: audio.loop, command }) : h('div', { className: 'mp-controls' },
-        h(Button, { variant: 'primary', icon: 'folder-open', onClick: pick }, '选择音频')),
+        h(Button, { variant: 'primary', icon: 'folder-open', 'data-guide': 'pick', onClick: pick }, '选择音频')),
       track && h('label', { className: 'mp-volume' }, '音量',
         h(Range, { min: 0, max: 1, step: 0.01, value: audio.volume,
-          onValueChange: value => command('volume', value) }))));
+          onValueChange: value => command('volume', value) }))),
+    help && h(Tour, { open: true, steps: help, onClose: closeHelp }));
 }
 
 render();

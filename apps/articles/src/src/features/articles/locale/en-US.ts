@@ -702,6 +702,21 @@ export const enUS: typeof zhCN = {
     navigationFormatError: 'Invalid navigation response format',
     defaultDescription: 'Record, organize, and share',
   },
+  // ArticleGuide.tsx
+  guide: {
+    introTitle: 'Articles',
+    intro: 'Write articles, organize them in categories and publish them to a public site.',
+    createTitle: 'New article',
+    create: 'Click + to start a draft.',
+    writeTitle: 'Write',
+    write: 'Enter a title and text. Markdown works here. Only you can see what is not published.',
+    publishTitle: 'Publish',
+    publish: 'Choose who can see the article first. Anyone can open a public article with its images and files, without signing in.',
+    siteTitle: 'Site settings',
+    site: 'Administrators set the site name, banners, categories and footer here.',
+    publicTitle: 'View the site',
+    public: 'Opens the site your visitors see in a new tab.',
+  },
   request: {
     failed: 'Article management request failed',
   },

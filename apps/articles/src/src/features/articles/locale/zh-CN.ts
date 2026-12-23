@@ -695,6 +695,21 @@ export const zhCN = {
     navigationFormatError: '导航响应格式无效',
     defaultDescription: '记录、整理与分享',
   },
+  // ArticleGuide.tsx
+  guide: {
+    introTitle: '文章管理',
+    intro: '在这里写文章、整理分类，并发布到公开的文章站点。',
+    createTitle: '新建文章',
+    create: '点「＋」新建一篇草稿。',
+    writeTitle: '写作',
+    write: '填写标题和正文，支持 Markdown。未发布的内容只有你能看到。',
+    publishTitle: '发布',
+    publish: '发布前先选择公开范围。公开文章和其中的图片、附件不登录也能查看。',
+    siteTitle: '站点设置',
+    site: '管理员在这里设置站点名称、横幅、分类和页脚。',
+    publicTitle: '查看站点',
+    public: '在新标签页打开访客看到的文章站点。',
+  },
   // useArticleRequest.ts
   request: {
     failed: '文章管理请求失败',

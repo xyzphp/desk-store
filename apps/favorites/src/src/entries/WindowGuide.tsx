@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tour, defineMessages, useMessages, type TourStep } from '@xyzos/desk-ui';
+import { onHostEvent } from '../shared/sdk/bridge';
 import { getAppPrefs, updateAppPrefs } from '../shared/sdk/platform';
 
 /** 原系统气泡引导 app:bookmarks 的文案（目标系统 shell/locale guides.apps.bookmarks）。 */
@@ -33,8 +34,8 @@ function findTarget(): HTMLElement | null {
 }
 
 /**
- * 首次打开收藏夹窗口的气泡引导，复刻系统引导目录中的 app:bookmarks：
- * 先居中介绍，再指向左侧目录（找不到目录时略过该步）；关闭即记为看过。
+ * 收藏夹窗口的气泡引导：先居中介绍，再指向左侧目录（找不到目录时略过该步）。
+ * 首次打开窗口时自动显示，关闭即记为看过；之后由系统的「使用帮助」重新打开。
  */
 export function WindowGuide() {
   const t = useMessages(guideMessages);
@@ -44,30 +45,36 @@ export function WindowGuide() {
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
+    const show = () => {
+      setCurrent(0);
+      setSteps([
+        { id: 'step-0', title: t.title, description: t.body },
+        ...(findTarget()
+          ? [
+              {
+                id: sidebarTarget,
+                title: t.areaTitle,
+                description: t.area,
+                placement: 'right-start' as const,
+                target: findTarget,
+              },
+            ]
+          : []),
+      ]);
+    };
+    const offHelp = onHostEvent('help:open', () => {
+      window.clearTimeout(timer);
+      show();
+    });
     void getAppPrefs()
       .then((prefs) => {
         if (cancelled || prefs?.[seenKey] === true) return;
-        timer = window.setTimeout(() => {
-          if (cancelled) return;
-          setSteps([
-            { id: 'step-0', title: t.title, description: t.body },
-            ...(findTarget()
-              ? [
-                  {
-                    id: sidebarTarget,
-                    title: t.areaTitle,
-                    description: t.area,
-                    placement: 'right-start' as const,
-                    target: findTarget,
-                  },
-                ]
-              : []),
-          ]);
-        }, settleDelay);
+        timer = window.setTimeout(show, settleDelay);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
+      offHelp();
       window.clearTimeout(timer);
     };
   }, [t]);

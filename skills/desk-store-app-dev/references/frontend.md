@@ -24,6 +24,24 @@
 
 主题来自 `init` 和 `theme` 事件，更新 `html[data-theme]` 与 `--accent`。语言来自 `init.locale` 与 `locale` 事件，传给 `ConfigProvider`。文字至少 12px，按钮提供禁用、加载、错误与键盘焦点反馈。
 
+## 使用帮助
+
+有窗口界面的新应用都要带使用帮助，让第一次打开的人知道先做什么。
+
+1. 在清单的 `platform.uses` 中声明 `ui.window-help`，并设置 `requires.platform`。系统随后在窗口标题栏显示「使用帮助」，手机上在控制中心显示。
+2. 监听宿主事件 `help:open`，在当前页面打开 Desk UI 的 `Tour`。事件不带数据，每次点击都从第一步开始。
+3. 步骤按当前页面生成：先用一句话说明用途，再依次指向主要操作。目标不可见时略过该步，切换页面时关闭引导。
+4. 中英文文案同步，每步只讲一件事，按钮名与界面一致。引导不代替用户提交、保存或读取凭据。
+
+```jsx
+const [tour, setTour] = useState(false);
+useEffect(() => onHostEvent('help:open', () => setTour(true)), []);
+
+<Tour open={tour} steps={steps} onClose={() => setTour(false)} />
+```
+
+`onHostEvent` 是应用自己的桥接监听函数，需要按下文校验消息来源。旧宿主不认识 `ui.window-help` 时会在安装前提示缺少能力。功能变化后同步更新步骤和 CHANGELOG。
+
 ## 格式 2 协议
 
 父窗口来源取 `new URL(document.baseURI).origin`。发送结构如下。

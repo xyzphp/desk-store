@@ -23,6 +23,7 @@ import { useViewState } from './use-view-state.js';
 import { EntryDetailsFields, entryDetails } from './entry-details.jsx';
 import { useDesktopWidget } from './use-desktop-widget.js';
 import { EntryRow } from './entry-row.jsx';
+import { WindowGuide } from './window-guide.jsx';
 import './style.css';
 
 const layoutOptions = [
@@ -121,10 +122,17 @@ function App({ mode, workspaceState, appearance }) {
                 label={privacyLabel}
                 variant="quiet"
                 pressed={view.hidden}
+                data-guide="privacy"
                 onClick={() => update({ hidden: !view.hidden, entryHidden: {} })}
               />
               <IconButton icon="refresh-cw" label="刷新口令" variant="quiet" onClick={refresh} disabled={loading} />
-              <IconButton variant="quiet" icon="plus" label="添加口令" onClick={() => update({ addOpen: true })} />
+              <IconButton
+                variant="quiet"
+                icon="plus"
+                label="添加口令"
+                data-guide="add"
+                onClick={() => update({ addOpen: true })}
+              />
             </ToolbarActions>
           </Toolbar>
         )}
@@ -139,13 +147,15 @@ function App({ mode, workspaceState, appearance }) {
                 onChange={(event) => update({ search: event.target.value })}
               />
               <div className="authenticator-search-options">
-                <Switch
-                  checked={desktopWidget.visible}
-                  disabled={desktopWidget.loading || desktopWidget.busy}
-                  onCheckedChange={(visible) => void desktopWidget.setVisible(visible)}
-                >
-                  显示桌面卡片
-                </Switch>
+                <span data-guide="desktop">
+                  <Switch
+                    checked={desktopWidget.visible}
+                    disabled={desktopWidget.loading || desktopWidget.busy}
+                    onCheckedChange={(visible) => void desktopWidget.setVisible(visible)}
+                  >
+                    显示桌面卡片
+                  </Switch>
+                </span>
                 <SegmentedControl
                   aria-label="口令视图"
                   options={layoutOptions}
@@ -326,6 +336,7 @@ function App({ mode, workspaceState, appearance }) {
           onConfirm={() => void mutate(deleting, 'DELETE')}
         />
       )}
+      {!compact && <WindowGuide />}
     </Workspace>
   );
 }

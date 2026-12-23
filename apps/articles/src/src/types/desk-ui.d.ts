@@ -96,6 +96,13 @@ declare module '@xyzos/desk-ui' {
     },
   ): ReactNode;
   export function HelpTip(props: { text: string; className?: string }): ReactNode;
+  export interface TourStep {
+    id?: string;
+    target?: HTMLElement | null | (() => HTMLElement | null);
+    title: string;
+    description?: ReactNode;
+  }
+  export function Tour(props: { open: boolean; steps: readonly TourStep[]; onClose: () => void }): ReactNode;
   export function EmptyState(props: { role?: string; children?: ReactNode; className?: string }): ReactNode;
 
   export function SearchField(

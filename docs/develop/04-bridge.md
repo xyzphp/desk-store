@@ -100,6 +100,7 @@ window.parent.postMessage(
 | `theme` | 主题变化 `{ mode, theme, accent, wallpaper }`，页面写入 `<html data-theme>` 与 `--accent` |
 | `locale` | 语言标签变化（BCP 47），传给组件库 `ConfigProvider` |
 | `app:params:{appId}` | 窗口已打开时通过「用…打开」或深链再次触发时下发新 `params` |
+| `help:open` | 用户点击系统的「使用帮助」，仅发给声明了 `ui.window-help` 的窗口，不带数据。应用在当前页面打开自己的分步引导 |
 | `backend:changed` | 同一桌面中该应用经后端桥成功写入后触发，事件只携带重新读取信号。仍授权且已加载的窗口或后端卡片可按自身允许的路由刷新，其他设备依靠原刷新策略 |
 | `desktop-widget:changed` | 本桌面的卡片显示偏好变化，`data: { visible: boolean }` 仅包含当前应用的值。存活且仍授权、声明了桌面卡片的窗口可接收 |
 

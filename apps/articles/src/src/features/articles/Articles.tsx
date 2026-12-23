@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Button, Drawer, IconButton, Toolbar, ToolbarActions, useMessages } from '@xyzos/desk-ui';
 import { ArticleEditor } from './ArticleEditor';
+import { ArticleGuide } from './ArticleGuide';
 import { ArticleLibrary } from './ArticleLibrary';
 import { ArticleSidebar } from './ArticleSidebar';
 import { ArticleSiteSettings } from './ArticleSiteSettings';
@@ -163,6 +164,7 @@ export default function Articles() {
                 variant="quiet"
                 icon="plus"
                 label={t.editor.newArticle}
+                data-ar-new
                 disabled={state.busy} onClick={() => void navigationState.createDraft()}
               />
             </ToolbarActions>
@@ -194,6 +196,7 @@ export default function Articles() {
           {compactPanel === 'library' && <ArticleLibrary state={navigationState} fluid />}
         </div>
       </Drawer>
+      <ArticleGuide />
     </div>
   );
 }

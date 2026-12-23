@@ -25,10 +25,11 @@ license: MIT
 
 1. 检查已有文件与用户要求，在工作区创建 `apps/<slug>/`。目录名与清单 `slug` 一致，版本使用严格递增的语义版本。
 2. 通过 `go install github.com/xyzphp/desk-store/cmd/appcheck@main` 获取工具，记录解析到的提交或伪版本。后续构建固定这个版本。Go SDK 也固定公开版本，独立应用的 `go.mod` 使用可下载的依赖地址。
-3. 完成 `package/manifest.json`、入口、图标、`store.json`、README、CHANGELOG 与许可证。有前端或后端构建时添加 `build.json` 和对应锁文件。输出 ZIP 放在应用目录之外。
-4. 在清单中声明实际使用的路由、代理、存储及平台能力，设置与 UI 复用宿主公开契约。数据归属取经宿主校验的调用者上下文。机密值放在宿主代理凭据或 `backend.config` 的保密字段中。
-5. 用显式路径执行 `appcheck check`、`pack` 和 `summary`。按任务要求维护并执行相应检查，如实记录结果。联调时将 ZIP 上传到测试系统的「应用管理 → 安装应用」。
-6. 涉及商店上架时，可提交 `apps/<slug>/` 源码，或在作者仓库发布签名的单应用来源后，只向商店提交 `externalApps` 登记 PR。独立发布可用 `appcheck init-app-source` 生成 Pages 配置与工作流，登记需提供仓库、应用标识、来源身份、数据目录和经核对公钥（见 [独立开发与打包](references/package.md#登记到综合商店)）。提交、推送、外部安装和发布动作依用户授权执行。
+3. 有窗口界面的应用提供[使用帮助](references/frontend.md#使用帮助)，中英文步骤与功能一起完成。更新功能时同步修改步骤。
+4. 完成 `package/manifest.json`、入口、图标、`store.json`、README、CHANGELOG 与许可证。有前端或后端构建时添加 `build.json` 和对应锁文件。输出 ZIP 放在应用目录之外。
+5. 在清单中声明实际使用的路由、代理、存储及平台能力，设置与 UI 复用宿主公开契约。数据归属取经宿主校验的调用者上下文。机密值放在宿主代理凭据或 `backend.config` 的保密字段中。
+6. 用显式路径执行 `appcheck check`、`pack` 和 `summary`。按任务要求维护并执行相应检查，如实记录结果。联调时将 ZIP 上传到测试系统的「应用管理 → 安装应用」。
+7. 涉及商店上架时，可提交 `apps/<slug>/` 源码，或在作者仓库发布签名的单应用来源后，只向商店提交 `externalApps` 登记 PR。独立发布可用 `appcheck init-app-source` 生成 Pages 配置与工作流，登记需提供仓库、应用标识、来源身份、数据目录和经核对公钥（见 [独立开发与打包](references/package.md#登记到综合商店)）。提交、推送、外部安装和发布动作依用户授权执行。
 
 ## 保留运行边界
 

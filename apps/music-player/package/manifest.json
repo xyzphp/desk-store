@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "music-player",
   "name": "音乐播放器",
-  "version": "1.5.6",
+  "version": "1.5.7",
   "description": "播放本地音频或道理鱼收藏，搜索歌曲与专辑，在桌面卡片上继续播放和查看同步歌词。",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -44,7 +44,7 @@
     ]
   },
   "platform": {
-    "uses": ["files.pick", "ui", "workspace.state"],
+    "uses": ["files.pick", "ui", "workspace.state", "ui.window-help"],
     "provides": {
       "open_with": {
         "types": ["audio/*", ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".weba"]

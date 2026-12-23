@@ -21,7 +21,7 @@
 | 能力域 | 能力名（`platform.uses`） | 调用端 | 详细文档 |
 | --- | --- | --- | --- |
 | **身份与组织** | `identity`、`directory.pick` | 前端 / 后端（`identity`） | 本页第 2 节 |
-| **系统交互与状态** | `ui`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
+| **系统交互与状态** | `ui`、`ui.window-help`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
 | **文件与媒体** | `files.pick`、`files.save`、`files.reference`、`image.sanitize` | 前端 / 后端 | [文件与媒体](02-files-and-media.md) |
 | **托管 AI** | `ai.complete`、`ai.image`（附带 `ai.models` 查询） | 前端 / 后端（仅补全） | [AI 接口](03-ai-and-models.md) |
 | **声明式扩展点** | `provides.settings`、`provides.open_with`、`provides.builtin_import` | 宿主管理面集成 | [扩展点规范](04-extensions.md) |
@@ -71,6 +71,10 @@
 `theme.appearance` 是桌面外观快照：`{ theme, accent, cardStyle, refraction?, chrome, dockAlign, skin }`。可选布尔值 `refraction` 表示启用折射效果，缺省时使用基础材质。`cardStyle` 为当前玻璃材质（`frosted` / `liquid` / `clear`），`chrome` 为任务栏风格，`skin` 是皮肤白名单与系统壁纸蒙版令牌（总计 ≤ 16 KB）。页面在初始化与每次 `theme` 事件时把这些值写到自己的根元素，并清理已移除的变量，即可与桌面卡片、菜单栏保持同一套配色、圆角与玻璃效果。壁纸镜像直接使用系统下发的 `--ds-wallpaper-scrim-color`、`--ds-wallpaper-scrim` 与 `--ds-wallpaper-contrast-scrim`，强度由用户在系统外观中设置，应用无需为数值变化重新发版。
 
 **顶层浮层**：`openOverlay` 打开的页面铺满浏览器视口、背景透明，位于菜单栏、任务栏与全部窗口之上；目标系统不绘制遮罩，页面里组件库 `Modal` 的遮罩层本身铺满视口，效果与系统对话框一致。浮层页 `init.surface` 为 `overlay`，`init.params` 为传入的 `params`；页面根背景须保持透明。每个发起页面同时最多一个浮层；会话变化、锁屏或发起页面关闭时浮层随之关闭（不回传结果）。
+
+### `ui.window-help`：使用帮助
+
+声明后，系统在本应用窗口的标题栏显示「使用帮助」，手机上在控制中心显示。用户点击时，窗口收到不带数据的 `help:open` 事件，由应用打开自己的分步引导。有窗口界面的新应用都应提供，写法见[使用帮助](../../skills/desk-store-app-dev/references/frontend.md#使用帮助)。
 
 ### `desktop.prefs`：桌面偏好
 
