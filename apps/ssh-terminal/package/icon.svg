@@ -1,30 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>SSH 终端 · 远程命令行</title>
   <defs>
-    <linearGradient id="base" x2=".18" y2="1">
-      <stop offset="0" stop-color="#394d58"/>
-      <stop offset="0.5" stop-color="#182935"/>
-      <stop offset="1" stop-color="#08131e"/>
+    <linearGradient id="chassis" x2=".18" y2="1">
+      <stop stop-color="#5d7085"/>
+      <stop offset=".48" stop-color="#303e52"/>
+      <stop offset="1" stop-color="#17202e"/>
     </linearGradient>
-    <linearGradient id="pearl" x2=".18" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.5" stop-color="#f6faff"/>
-      <stop offset="1" stop-color="#d8e5f6"/>
+    <linearGradient id="rim" x2=".18" y2="1">
+      <stop stop-color="#e8f2ff" stop-opacity=".72"/>
+      <stop offset=".52" stop-color="#b4cae6" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#7c98ba" stop-opacity=".36"/>
     </linearGradient>
-    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#121d43" flood-opacity=".27"/>
+    <linearGradient id="bezel" x2="0" y2="1">
+      <stop stop-color="#04080f" stop-opacity=".86"/>
+      <stop offset=".55" stop-color="#182434" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#9cb7d6" stop-opacity=".46"/>
+    </linearGradient>
+    <radialGradient id="screen" cx=".26" cy=".1" r="1.15">
+      <stop stop-color="#192a3e"/>
+      <stop offset=".52" stop-color="#0d1724"/>
+      <stop offset="1" stop-color="#060b12"/>
+    </radialGradient>
+    <linearGradient id="glass-sheen" x1="0" y1="0" x2=".55" y2=".9">
+      <stop stop-color="#fff" stop-opacity=".11"/>
+      <stop offset=".48" stop-color="#bfeaff" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#bfeaff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="phosphor" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#22e89c" stop-opacity=".22"/>
+      <stop offset=".58" stop-color="#10b880" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#10b880" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="porcelain" x2=".2" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".6" stop-color="#eff7ff"/>
+      <stop offset="1" stop-color="#bfd8f5"/>
+    </linearGradient>
+    <linearGradient id="mint" x2=".18" y2="1">
+      <stop stop-color="#7efac4"/>
+      <stop offset=".48" stop-color="#1ed88c"/>
+      <stop offset="1" stop-color="#079e6a"/>
+    </linearGradient>
+    <filter id="glyph-lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000914" flood-opacity=".55"/>
     </filter>
+    <filter id="mint-glow" x="-35%" y="-45%" width="170%" height="190%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#12d68a" flood-opacity=".42"/>
+    </filter>
+    <clipPath id="screen-clip">
+      <rect x="82" y="82" width="860" height="860" rx="152"/>
+    </clipPath>
   </defs>
-  <rect width="1024" height="1024" rx="225" fill="url(#base)"/>
-  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#fff" stroke-width="12" stroke-opacity=".35"/>
-  <g transform="scale(8)">
-    <g filter="url(#lift)">
-      <rect x="14" y="23" width="100" height="81" rx="15" fill="#0e1b28" stroke="#69869a" stroke-width="2"/>
-      <path d="M15 42H113" stroke="#405769" stroke-width="2"/>
-      <circle cx="27" cy="33" r="3.5" fill="#ff7978"/>
-      <circle cx="39" cy="33" r="3.5" fill="#ffbf54"/>
-      <circle cx="51" cy="33" r="3.5" fill="#50e999"/>
-      <path d="M32 55L52 72L32 89" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="url(#pearl)" stroke-width="9"/>
-      <path d="M63 87H87" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#62f3ba" stroke-width="8"/>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="深空铝金属外壳">
+    <rect width="1024" height="1024" rx="225" fill="url(#chassis)"/>
+    <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <g id="display" inkscape:groupmode="layer" inkscape:label="内嵌曜石终端屏">
+    <rect x="74" y="74" width="876" height="876" rx="160" fill="none" stroke="url(#bezel)" stroke-width="14"/>
+    <rect x="82" y="82" width="860" height="860" rx="152" fill="url(#screen)"/>
+    <g clip-path="url(#screen-clip)">
+      <path d="M82 82H942V440C680 370 360 390 82 520Z" fill="url(#glass-sheen)"/>
+      <circle cx="568" cy="590" r="330" fill="url(#phosphor)"/>
     </g>
+  </g>
+  <g id="status" inkscape:groupmode="layer" inkscape:label="远程在线指示">
+    <circle cx="776" cy="226" r="42" fill="none" stroke="#3ff2a8" stroke-opacity=".26" stroke-width="10"/>
+    <circle cx="776" cy="226" r="18" fill="url(#mint)" filter="url(#mint-glow)"/>
+  </g>
+  <g id="prompt" inkscape:groupmode="layer" inkscape:label="终端提示符">
+    <path d="M268 372L468 524L268 676" fill="none" stroke="url(#porcelain)" stroke-width="84" stroke-linecap="round" stroke-linejoin="round" filter="url(#glyph-lift)"/>
+    <rect x="548" y="634" width="250" height="84" rx="42" fill="url(#mint)" filter="url(#mint-glow)"/>
   </g>
 </svg>
