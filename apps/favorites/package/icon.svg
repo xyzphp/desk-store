@@ -1,24 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>收藏夹 · 丝绸书签与星标</title>
   <defs>
-    <radialGradient id="berry" cx=".23" cy="-.1" r="1.25">
-      <stop stop-color="#ff9891"/>
-      <stop offset=".54" stop-color="#f34372"/>
-      <stop offset="1" stop-color="#b71961"/>
+    <radialGradient id="berry" cx=".24" cy="-.06" r="1.2">
+      <stop stop-color="#ff9e96"/>
+      <stop offset=".44" stop-color="#f74b76"/>
+      <stop offset=".82" stop-color="#d42060"/>
+      <stop offset="1" stop-color="#9e1252"/>
     </radialGradient>
+    <linearGradient id="rim" x2=".18" y2="1">
+      <stop stop-color="#fff0ec" stop-opacity=".88"/>
+      <stop offset=".52" stop-color="#ffd2d8" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ff9cb4" stop-opacity=".36"/>
+    </linearGradient>
     <linearGradient id="silk" x2=".24" y2="1">
-      <stop stop-color="#fffdf3"/>
-      <stop offset=".62" stop-color="#fff4eb"/>
-      <stop offset="1" stop-color="#ffc5ca"/>
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#fff6f2"/>
+      <stop offset="1" stop-color="#ffd0d8"/>
     </linearGradient>
-    <linearGradient id="star" x2=".15" y2="1">
-      <stop stop-color="#ffbe32"/>
-      <stop offset="1" stop-color="#ff692c"/>
+    <linearGradient id="ribbon-rim" x2=".2" y2="1">
+      <stop stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".58" stop-color="#fff2f0" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#ffb8c6" stop-opacity=".68"/>
     </linearGradient>
-    <path id="ribbon" d="M234 264Q234 150 348 150H676Q790 150 790 264V809Q790 888 722 843L512 702L302 843Q234 888 234 809Z"/>
+    <linearGradient id="ribbon-sheen" x2="1" y2="0">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="star-gold" cx=".3" cy=".12" r="1.05">
+      <stop stop-color="#ffec7a"/>
+      <stop offset=".46" stop-color="#ffb024"/>
+      <stop offset=".84" stop-color="#ff6d1e"/>
+      <stop offset="1" stop-color="#e04314"/>
+    </radialGradient>
+    <linearGradient id="star-rim" x2=".2" y2="1">
+      <stop stop-color="#fff7cc" stop-opacity=".92"/>
+      <stop offset=".6" stop-color="#ffd98a" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#ffae6b" stop-opacity=".45"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="26" stdDeviation="22" flood-color="#6b072f" flood-opacity=".42"/>
+    </filter>
+    <filter id="star-lift" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#b52d14" flood-opacity=".34"/>
+    </filter>
+    <path id="ribbon-shape" d="M236 244Q236 138 342 138H682Q788 138 788 244V808Q788 884 720 838L512 696L304 838Q236 884 236 808Z"/>
+    <path id="star-shape" d="M500 296Q512 272 524 296L558 366Q564 378 577 380L654 391Q680 395 661 414L605 468Q596 477 598 490L611 567Q616 593 592 580L524 544Q512 538 500 544L432 580Q408 593 413 567L426 490Q428 477 419 468L363 414Q344 395 370 391L447 380Q460 378 466 366Z"/>
+    <clipPath id="ribbon-clip">
+      <use href="#ribbon-shape"/>
+    </clipPath>
   </defs>
-  <rect width="1024" height="1024" rx="225" fill="url(#berry)"/>
-  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#ffe5df" stroke-opacity=".43" stroke-width="12"/>
-  <use href="#ribbon" y="17" fill="#9e194b" opacity=".6"/>
-  <use href="#ribbon" fill="url(#silk)" stroke="#fff6ef" stroke-width="7"/>
-  <path d="M512 302L561 403L674 418L592 497L612 609L512 555L412 609L432 497L350 418L463 403Z" fill="url(#star)" stroke="url(#star)" stroke-width="42" stroke-linejoin="round"/>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="莓红底板">
+    <rect width="1024" height="1024" rx="225" fill="url(#berry)"/>
+    <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <g id="ribbon-depth" inkscape:groupmode="layer" inkscape:label="书签厚度与投影">
+    <use href="#ribbon-shape" y="18" fill="#f5a2b4" filter="url(#lift)"/>
+  </g>
+  <g id="ribbon" inkscape:groupmode="layer" inkscape:label="丝绸瓷白书签">
+    <use href="#ribbon-shape" fill="url(#silk)" stroke="url(#ribbon-rim)" stroke-width="8"/>
+    <rect x="380" y="138" width="264" height="580" fill="url(#ribbon-sheen)" clip-path="url(#ribbon-clip)"/>
+    <rect x="444" y="204" width="136" height="20" rx="10" fill="#f2bfc9" opacity=".76"/>
+  </g>
+  <g id="star" inkscape:groupmode="layer" inkscape:label="立体金星徽章" filter="url(#star-lift)">
+    <use href="#star-shape" y="12" fill="#cc4a0c"/>
+    <use href="#star-shape" fill="url(#star-gold)" stroke="url(#star-rim)" stroke-width="6"/>
+  </g>
 </svg>

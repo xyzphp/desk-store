@@ -1,26 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>动态口令 · 令牌安全盾</title>
   <defs>
-    <linearGradient id="base" x2=".18" y2="1">
-      <stop offset="0" stop-color="#4ce0d6"/>
-      <stop offset="0.5" stop-color="#06aaa5"/>
-      <stop offset="1" stop-color="#026978"/>
+    <radialGradient id="teal" cx=".24" cy="-.06" r="1.2">
+      <stop stop-color="#60f5de"/>
+      <stop offset=".44" stop-color="#0fc4b2"/>
+      <stop offset=".82" stop-color="#008b8f"/>
+      <stop offset="1" stop-color="#02586e"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".18" y2="1">
+      <stop stop-color="#effffd" stop-opacity=".88"/>
+      <stop offset=".52" stop-color="#c2fff7" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#7cebe2" stop-opacity=".38"/>
     </linearGradient>
-    <linearGradient id="pearl" x2=".18" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.5" stop-color="#f6faff"/>
-      <stop offset="1" stop-color="#d8e5f6"/>
+    <linearGradient id="porcelain" x2=".22" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#f2fffe"/>
+      <stop offset="1" stop-color="#c2f5f0"/>
+    </linearGradient>
+    <linearGradient id="shield-rim" x2=".2" y2="1">
+      <stop stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".58" stop-color="#ebfffd" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#99ebe4" stop-opacity=".68"/>
+    </linearGradient>
+    <radialGradient id="vault" cx=".28" cy=".12" r="1.1">
+      <stop stop-color="#0a7887"/>
+      <stop offset=".54" stop-color="#044a5c"/>
+      <stop offset="1" stop-color="#022e3d"/>
+    </radialGradient>
+    <linearGradient id="arc-glow" x1=".15" y1=".1" x2=".9" y2=".9">
+      <stop stop-color="#7efce4"/>
+      <stop offset=".52" stop-color="#2ce8bc"/>
+      <stop offset="1" stop-color="#14c4a2"/>
     </linearGradient>
     <filter id="lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#121d43" flood-opacity=".27"/>
+      <feDropShadow dx="0" dy="24" stdDeviation="20" flood-color="#013847" flood-opacity=".4"/>
     </filter>
+    <filter id="ring-glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#22e8c0" flood-opacity=".35"/>
+    </filter>
+    <path id="shield-shape" d="M512 134C598 188 708 222 802 232Q832 236 832 266V478C832 672 694 806 532 874Q512 882 492 874C330 806 192 672 192 478V266Q192 236 222 232C316 222 426 188 512 134Z"/>
+    <path id="inner-shield" d="M512 204C584 248 674 276 752 284Q766 286 766 300V478C766 634 656 742 512 802C368 742 258 634 258 478V300Q258 286 272 284C350 276 440 248 512 204Z"/>
   </defs>
-  <rect width="1024" height="1024" rx="225" fill="url(#base)"/>
-  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#fff" stroke-width="12" stroke-opacity=".35"/>
-  <g transform="scale(8)">
-    <g filter="url(#lift)">
-      <path d="M64 13Q81 24 105 27V53Q105 94 64 114Q23 94 23 53V27Q47 24 64 13Z" fill="url(#pearl)" stroke="#fff" stroke-opacity=".65" stroke-width="1"/>
-      <path d="M64 24Q80 33 96 35V53Q96 88 64 104Q32 88 32 53V35Q48 33 64 24Z" fill="url(#base)"/>
-      <path d="M58 66A14 14 0 1 1 70 66L73 81Q73 84 70 84H58Q55 84 55 81Z" fill="url(#pearl)"/>
-    </g>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="青碧底板">
+    <rect width="1024" height="1024" rx="225" fill="url(#teal)"/>
+    <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <g id="shield-depth" inkscape:groupmode="layer" inkscape:label="盾牌厚度与投影">
+    <use href="#shield-shape" y="18" fill="#7be6dc" filter="url(#lift)"/>
+  </g>
+  <g id="shield" inkscape:groupmode="layer" inkscape:label="瓷白安全盾">
+    <use href="#shield-shape" fill="url(#porcelain)" stroke="url(#shield-rim)" stroke-width="8"/>
+    <use href="#inner-shield" fill="url(#vault)" stroke="#012430" stroke-opacity=".42" stroke-width="8"/>
+  </g>
+  <g id="totp-core" inkscape:groupmode="layer" inkscape:label="动态倒计时环与锁芯">
+    <circle cx="512" cy="496" r="152" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="26"/>
+    <path d="M512 344A152 152 0 1 1 360 496" fill="none" stroke="url(#arc-glow)" stroke-width="28" stroke-linecap="round" filter="url(#ring-glow)"/>
+    <circle cx="512" cy="468" r="44" fill="url(#porcelain)"/>
+    <path d="M490 486H534L548 580Q550 594 534 594H490Q474 594 476 580Z" fill="url(#porcelain)"/>
   </g>
 </svg>

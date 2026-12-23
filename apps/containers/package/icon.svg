@@ -1,28 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>容器管理 · Docker 鲸鱼与集装箱</title>
   <defs>
-    <linearGradient id="base" x2=".18" y2="1">
-      <stop offset="0" stop-color="#58dafe"/>
-      <stop offset="0.5" stop-color="#1085e4"/>
-      <stop offset="1" stop-color="#1848ba"/>
+    <radialGradient id="ocean" cx=".24" cy="-.06" r="1.2">
+      <stop stop-color="#60dcff"/>
+      <stop offset=".44" stop-color="#1794f5"/>
+      <stop offset=".82" stop-color="#0d5dd4"/>
+      <stop offset="1" stop-color="#0a3699"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".18" y2="1">
+      <stop stop-color="#eefaff" stop-opacity=".88"/>
+      <stop offset=".52" stop-color="#bfeaff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#7dc6ff" stop-opacity=".38"/>
     </linearGradient>
-    <linearGradient id="pearl" x2=".18" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.5" stop-color="#f6faff"/>
-      <stop offset="1" stop-color="#d8e5f6"/>
+    <linearGradient id="porcelain" x2=".2" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#f2faff"/>
+      <stop offset="1" stop-color="#c4e6ff"/>
+    </linearGradient>
+    <linearGradient id="box-rim" x2=".2" y2="1">
+      <stop stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".58" stop-color="#eef8ff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#a6d6ff" stop-opacity=".68"/>
+    </linearGradient>
+    <linearGradient id="aqua" x2=".2" y2="1">
+      <stop stop-color="#8cfcf0"/>
+      <stop offset=".52" stop-color="#2ee0d2"/>
+      <stop offset="1" stop-color="#08a8b5"/>
+    </linearGradient>
+    <linearGradient id="aqua-rim" x2=".2" y2="1">
+      <stop stop-color="#eafffd" stop-opacity=".92"/>
+      <stop offset=".55" stop-color="#b8fff6" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#7ef0e8" stop-opacity=".48"/>
     </linearGradient>
     <filter id="lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#121d43" flood-opacity=".27"/>
+      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#042670" flood-opacity=".38"/>
     </filter>
-  </defs>
-  <rect width="1024" height="1024" rx="225" fill="url(#base)"/>
-  <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="#fff" stroke-width="12" stroke-opacity=".35"/>
-  <g transform="scale(8)">
-    <g filter="url(#lift)">
-      <rect x="41" y="20" width="46" height="38" rx="6" fill="url(#pearl)"/>
-      <path d="M52 30V48M64 30V48M76 30V48" stroke="#4598e1" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-      <rect x="14" y="64" width="47" height="38" rx="6" fill="#8ff6ed" stroke="#fff" stroke-opacity=".65" stroke-width="1"/>
-      <rect x="67" y="64" width="47" height="38" rx="6" fill="#b2dfff" stroke="#fff" stroke-opacity=".65" stroke-width="1"/>
-      <path d="M26 74V92M38 74V92M50 74V92M79 74V92M91 74V92M103 74V92" stroke="#257cca" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <filter id="box-lift" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#042670" flood-opacity=".28"/>
+    </filter>
+    <clipPath id="tile-clip">
+      <rect width="1024" height="1024" rx="225"/>
+    </clipPath>
+    <path id="whale-shape" d="M164 514H686C716 514 734 508 750 492C740 448 746 404 776 382C806 364 832 406 818 456C864 440 906 446 908 474C910 508 866 534 812 536C778 686 644 804 436 804C228 804 124 708 124 566C124 532 140 514 164 514Z"/>
+    <g id="box">
+      <rect y="10" width="92" height="78" rx="18" fill="#7ec9fa"/>
+      <rect width="92" height="78" rx="18" fill="url(#porcelain)" stroke="url(#box-rim)" stroke-width="5"/>
     </g>
+  </defs>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="海洋钴蓝底板">
+    <rect width="1024" height="1024" rx="225" fill="url(#ocean)"/>
+    <g clip-path="url(#tile-clip)">
+      <path d="M0 788C240 740 480 824 720 774C848 748 946 756 1024 778V1024H0Z" fill="#062770" fill-opacity=".22"/>
+    </g>
+    <rect x="6" y="6" width="1012" height="1012" rx="219" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <g id="containers" inkscape:groupmode="layer" inkscape:label="集装箱堆叠" filter="url(#box-lift)">
+    <!-- 底层 4 枚 -->
+    <use href="#box" x="192" y="414"/>
+    <use href="#box" x="300" y="414"/>
+    <use href="#box" x="408" y="414"/>
+    <use href="#box" x="516" y="414"/>
+    <!-- 中层 3 枚 -->
+    <use href="#box" x="300" y="320"/>
+    <use href="#box" x="408" y="320"/>
+    <use href="#box" x="516" y="320"/>
+    <!-- 顶层 1 枚青碧活跃容器 -->
+    <rect x="408" y="236" width="92" height="78" rx="18" fill="#068599"/>
+    <rect x="408" y="226" width="92" height="78" rx="18" fill="url(#aqua)" stroke="url(#aqua-rim)" stroke-width="5"/>
+  </g>
+  <g id="whale-depth" inkscape:groupmode="layer" inkscape:label="鲸鱼厚度与投影">
+    <use href="#whale-shape" y="16" fill="#7fd4ff" filter="url(#lift)"/>
+  </g>
+  <g id="whale" inkscape:groupmode="layer" inkscape:label="瓷白鲸鱼主体">
+    <use href="#whale-shape" fill="url(#porcelain)" stroke="url(#box-rim)" stroke-width="7"/>
+    <circle cx="242" cy="642" r="24" fill="#0d52b8"/>
+    <circle cx="235" cy="635" r="7" fill="#fff" opacity=".88"/>
   </g>
 </svg>
