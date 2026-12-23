@@ -16,6 +16,11 @@ function emit(event, data) {
   for (const fn of listeners.get(event) ?? []) fn(data);
 }
 
+function setCssVar(style, name, value) {
+  if (typeof value === 'string' && value.trim()) style.setProperty(name, value);
+  else style.removeProperty(name);
+}
+
 export function applyTheme(theme, glass) {
   if (theme) {
     const mode = typeof theme === 'string' ? theme : theme.theme;
@@ -28,12 +33,17 @@ export function applyTheme(theme, glass) {
   }
   if (glass && typeof glass === 'object' && document.body.dataset.mode === 'widget') {
     const s = document.documentElement.style;
-    if (glass.text) s.setProperty('--text', glass.text);
-    if (glass.text2) s.setProperty('--text-2', glass.text2);
-    if (glass.chipBg) s.setProperty('--chip', glass.chipBg);
-    if (glass.chipBorder) s.setProperty('--border', glass.chipBorder);
-    if (glass.textShadow) s.setProperty('--text-shadow', glass.textShadow);
-    if (glass.accent) s.setProperty('--accent', glass.accent);
+    setCssVar(s, '--text', glass.text);
+    setCssVar(s, '--text-2', glass.text2);
+    setCssVar(s, '--chip', glass.chipBg);
+    setCssVar(s, '--border', glass.chipBorder);
+    setCssVar(s, '--text-shadow', glass.textShadow);
+    setCssVar(s, '--accent', glass.accent);
+    if (typeof glass.cardStyle === 'string' && glass.cardStyle) {
+      document.body.dataset.cardStyle = glass.cardStyle;
+    } else {
+      delete document.body.dataset.cardStyle;
+    }
   }
 }
 

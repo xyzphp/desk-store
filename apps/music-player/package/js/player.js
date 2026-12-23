@@ -30,6 +30,7 @@ let album;
 let albumPage;
 let favoriteRequest;
 let lastFavorites = 0;
+let favoritesFailedAt = 0;
 let results = [];
 let next = 0;
 let searching = false;
@@ -85,15 +86,27 @@ function publish(withCover = false) {
     duration: Number.isFinite(audio.duration) ? audio.duration : 0, busy: progress !== null, progress,
     loop: audio.loop, volume: audio.volume, multiple: queue.length > 1, originalCover, error: error.slice(0, 256),
   } : null;
-  sync({ kind: 'player', state, checked: Boolean(lastFavorites), ...(withCover ? { cover: thumbnail } : {}) });
+  sync({
+    kind: 'player',
+    state,
+    checked: Boolean(lastFavorites),
+    loading: Boolean(favoriteRequest),
+    ...(disposed ? { disposed: true } : {}),
+    ...(withCover ? { cover: thumbnail } : {}),
+  });
 }
 
 async function previewFavorites() {
-  if (index >= 0 || favoriteRequest || Date.now() - lastFavorites < 60000) return;
+  if (index >= 0 || favoriteRequest) return;
+  if (lastFavorites && Date.now() - lastFavorites < 60000) return;
+  if (favoritesFailedAt && Date.now() - favoritesFailedAt < 10000) return;
   favoriteRequest = new AbortController();
   const { signal } = favoriteRequest;
+  publish();
+  let ok = false;
   try {
     const tracks = await favorites(signal);
+    ok = true;
     if (!signal.aborted && index < 0 && tracks.length) {
       queue.push(...tracks);
       select(tracks[0], false);
@@ -101,7 +114,12 @@ async function previewFavorites() {
   } catch {
     // The library view reports configuration errors; the compact card offers a single entry.
   } finally {
-    lastFavorites = Date.now();
+    if (ok) {
+      lastFavorites = Date.now();
+      favoritesFailedAt = 0;
+    } else if (!signal.aborted) {
+      favoritesFailedAt = Date.now();
+    }
     favoriteRequest = null;
     publish();
   }

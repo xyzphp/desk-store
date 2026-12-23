@@ -157,7 +157,38 @@ button.mp-deck { appearance: none; padding: 0; border-radius: var(--ds-radius-md
 .mp-card-volume span { min-width: 4ch; text-align: right; }
 .mp-card .mp-name > * { white-space: nowrap; }
 .mp-card .mp-name small { font-size: 12px; }
-.mp-empty { align-items: center; }
+.mp-empty { align-items: center; text-align: center; gap: 8px; padding: 6px 8px; }
+.mp-empty-badge {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none;
+  border-radius: 50%;
+  background: var(--chip, color-mix(in srgb, var(--text) 10%, transparent));
+  border: 1px solid var(--border, color-mix(in srgb, var(--text) 16%, transparent));
+  color: var(--text);
+}
+.mp-empty-copy {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%;
+}
+.mp-empty-copy strong { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.mp-empty-copy small { font-size: 12px; color: var(--text-2); line-height: 1.35; }
+.mp-empty-copy > * { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body[data-mode='widget'] .ds-button:not(.ds-button--primary):not(.ds-button--quiet) {
+  background: var(--chip, color-mix(in srgb, var(--text) 12%, transparent));
+  border-color: var(--border, color-mix(in srgb, var(--text) 22%, transparent));
+  color: var(--text);
+  text-shadow: inherit;
+}
+body[data-mode='widget'] .ds-button:not(.ds-button--primary):not(.ds-button--quiet):where(:hover):where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--text) 14%, var(--chip, color-mix(in srgb, var(--text) 12%, transparent)));
+  border-color: color-mix(in srgb, var(--text) 28%, var(--border, transparent));
+}
+@media (forced-colors: active) {
+  body[data-mode='widget'] .ds-button:not(.ds-button--primary):not(.ds-button--quiet) {
+    background: ButtonFace;
+    border-color: ButtonBorder;
+    color: ButtonText;
+    text-shadow: none;
+  }
+}
 .mp-inline-line { display: none; }
 .mp-card .mp-deck { width: min(39vw, 40vh, 106px); }
 .mp-card .mp-label { inset: 25%; box-shadow: 0 0 0 1px var(--metal); }
@@ -188,7 +219,7 @@ button.mp-deck { appearance: none; padding: 0; border-radius: var(--ds-radius-md
   .mp-card .mp-deck { width: min(33vw, 35vh); }
 }
 @media (max-height: 142px) {
-  .mp-card-line, .mp-artist { display: none; }
+  .mp-card-line, .mp-artist, .mp-empty-badge { display: none; }
   .mp-inline-line { display: block; }
   .mp-card { gap: 3px; }
 }
@@ -197,12 +228,19 @@ button.mp-deck { appearance: none; padding: 0; border-radius: var(--ds-radius-md
 }
 @media (max-height: 104px) {
   .mp-card { flex-direction: row; gap: 4px; align-items: center; }
+  .mp-card.mp-empty { justify-content: space-between; text-align: left; gap: 8px; padding: 2px 6px; }
+  .mp-card.mp-empty .mp-empty-copy { align-items: flex-start; flex: 1; }
+  .mp-card.mp-empty .mp-empty-copy small { display: none; }
   .mp-card .mp-card-song { gap: 6px; flex: 1; }
   .mp-card .mp-deck { width: min(52px, 74vh, 21vw); }
   .mp-card .mp-name strong { font-size: 13px; }
   .mp-card .mp-timeline, .mp-card .mp-loop, .mp-card .mp-queue { display: none; }
   .mp-card .mp-controls { gap: 0; }
   .mp-card .mp-tool { width: 26px; height: 26px; }
+}
+@media (max-height: 104px) and (max-width: 195px) {
+  .mp-card.mp-empty { justify-content: center; }
+  .mp-card.mp-empty .mp-empty-copy { display: none; }
 }
 @media (max-height: 104px) and (max-width: 155px) {
   .mp-card .mp-step { display: none; }
