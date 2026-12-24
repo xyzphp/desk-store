@@ -15,15 +15,14 @@ export interface DocPage {
 export interface DocSection {
   id: string;
   title: string;
-  eyebrow: string;
   pages: DocPage[];
 }
 
-const sectionMeta: Record<string, { title: string; eyebrow: string }> = {
-  site: { title: '使用商店', eyebrow: 'Store Guide' },
-  develop: { title: '应用开发', eyebrow: 'Developer Guide' },
-  platform: { title: '平台能力', eyebrow: 'Platform API' },
-  'self-host': { title: '自建商店', eyebrow: 'Self-Hosting' },
+const sectionMeta: Record<string, { title: string }> = {
+  site: { title: '使用商店' },
+  develop: { title: '应用开发' },
+  platform: { title: '平台能力' },
+  'self-host': { title: '自建商店' },
 };
 
 const sectionOrder = ['site', 'develop', 'platform', 'self-host'] as const;
@@ -75,7 +74,6 @@ function build(): DocSection[] {
     .map((id) => ({
       id,
       title: sectionMeta[id]!.title,
-      eyebrow: sectionMeta[id]!.eyebrow,
       pages: sections.get(id)!,
     }));
 }
@@ -88,10 +86,6 @@ export function findDoc(section?: string, page?: string): DocPage | undefined {
   const group = docSections.find((item) => item.id === section) ?? docSections[0];
   if (!group) return undefined;
   return group.pages.find((item) => item.id === page) ?? group.pages[0];
-}
-
-export function findDocSection(section: string): DocSection | undefined {
-  return docSections.find((item) => item.id === section);
 }
 
 export function adjacentDocs(section: string, id: string): { prev?: DocPage; next?: DocPage } {

@@ -1,4 +1,4 @@
-import { appTypeLabels, type AppType } from '../api';
+import { appTypeLabels, isSpecialType, type AppType } from '../api';
 
 const typeMarks = {
   app: { icon: 'grid-2x2', color: 'blue' },
@@ -10,6 +10,7 @@ const typeMarks = {
   plugins: { icon: 'plug', color: 'pink' },
 } as const;
 
+/** 图标右下角的类型角标；普通应用不加，避免每个图标都带同样的标记。 */
 export function storeTypeMark(type: AppType) {
-  return { ...typeMarks[type], label: appTypeLabels[type] };
+  return isSpecialType(type) ? { ...typeMarks[type], label: appTypeLabels[type] } : undefined;
 }

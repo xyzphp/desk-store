@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon, SearchField } from '@xyzos/desk-ui';
 import { DocMarkdown, parseDocContent } from '../components/DocMarkdown';
-import { adjacentDocs, docSections, findDoc, findDocSection } from '../docs';
+import { adjacentDocs, docSections, findDoc } from '../docs';
 import { href } from '../router';
 
 export function Docs({ section, page }: { section?: string; page?: string }) {
   const doc = findDoc(section, page);
-  const currentGroup = doc ? findDocSection(doc.section) : undefined;
   const [filter, setFilter] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [section, page]);
 
   const { headings } = useMemo(
     () => (doc ? parseDocContent(doc.body) : { blocks: [], headings: [] }),
@@ -60,8 +61,19 @@ export function Docs({ section, page }: { section?: string; page?: string }) {
   };
 
   return (
-    <div className="store-section store-section--first store-docs">
-      <aside className="store-docs-nav" aria-label="文档目录">
+    <div className="store-section store-section--first store-shell store-docs">
+      <button
+        type="button"
+        className="store-docs-toggle"
+        aria-expanded={navOpen}
+        aria-controls="store-docs-nav"
+        onClick={() => setNavOpen(!navOpen)}
+      >
+        <Icon name="list" size={16} />
+        <span>{doc ? doc.title : '文档目录'}</span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      <aside className="store-docs-nav" id="store-docs-nav" aria-label="文档目录" data-open={navOpen ? '' : undefined}>
         <div className="store-docs-search">
           <SearchField
             value={filter}
@@ -103,7 +115,6 @@ export function Docs({ section, page }: { section?: string; page?: string }) {
               <span aria-hidden="true">›</span>
               <span>{doc.title}</span>
             </nav>
-            {currentGroup && <p className="store-eyebrow">{currentGroup.eyebrow}</p>}
             <h1 className="store-doc-title">{doc.title}</h1>
             {doc.section === 'develop' && doc.id === 'development-skill' && (
               <p>

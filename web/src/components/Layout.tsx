@@ -1,91 +1,126 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Icon, Workspace } from '@xyzos/desk-ui';
 import { href, type Route } from '../router';
-import { BrandLogo } from './BrandLogo';
+import { componentsURL, repositoryURL, systemLink, systemName } from '../site';
+import { setTheme, useTheme } from '../theme';
+import { BrandLogo, GitHubMark, MenuMark } from './BrandLogo';
 import { StoreToastProvider } from './ToastContext';
 
-type Theme = 'light' | 'dark';
-
-const themeKey = 'desk-store-theme';
-
-function initialTheme(): Theme {
-  try {
-    const saved = window.localStorage.getItem(themeKey);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // 无法读取本地存储时跟随系统。
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
+const skillRoute: Route = { name: 'docs', section: 'develop', page: 'development-skill' };
 
 const links: { label: string; route: Route; match: (route: Route) => boolean }[] = [
-  { label: '首页', route: { name: 'home' }, match: (route) => route.name === 'home' },
   { label: '应用', route: { name: 'apps' }, match: (route) => route.name === 'apps' || route.name === 'app' },
   {
     label: '文档', route: { name: 'docs', section: 'site', page: 'overview' },
     match: (route) => route.name === 'docs' && route.page !== 'development-skill',
   },
   {
-    label: '开发 Skill', route: { name: 'docs', section: 'develop', page: 'development-skill' },
+    label: '开发 Skill', route: skillRoute,
     match: (route) => route.name === 'docs' && route.section === 'develop' && route.page === 'development-skill',
   },
 ];
 
+const footerLinks: { title: string; items: { label: string; to: string }[] }[] = [
+  {
+    title: '找应用',
+    items: [
+      { label: '全部应用', to: href({ name: 'apps' }) },
+      { label: '安装与更新', to: href({ name: 'docs', section: 'site', page: 'install-in-xyzos' }) },
+      { label: '权限与安全', to: href({ name: 'docs', section: 'site', page: 'permissions-and-security' }) },
+      { label: '常见问题', to: href({ name: 'docs', section: 'site', page: 'faq' }) },
+    ],
+  },
+  {
+    title: '做应用',
+    items: [
+      { label: '快速开始', to: href({ name: 'docs', section: 'develop', page: 'quick-start' }) },
+      { label: '开发 Skill', to: href(skillRoute) },
+      { label: '提交应用', to: href({ name: 'docs', section: 'site', page: 'submit' }) },
+      { label: '自建商店', to: href({ name: 'docs', section: 'self-host', page: 'fork' }) },
+    ],
+  },
+  ...(systemLink()
+    ? [{
+        title: systemName,
+        items: [
+          { label: `${systemName} 官网`, to: systemLink() },
+          { label: '安装系统', to: systemLink('docs/first-setup.html') },
+          { label: '使用指南', to: systemLink('docs/index.html') },
+          { label: '更新日志', to: systemLink('changelog/index.html') },
+        ],
+      }]
+    : []),
+];
+
+const external = { target: '_blank', rel: 'noopener noreferrer' };
+
+function Brand() {
+  return (
+    <a className="store-brand" href={href({ name: 'home' })} aria-label="Desk Store 首页">
+      <BrandLogo size={32} />
+      <span>Desk Store</span>
+    </a>
+  );
+}
+
 export function Layout({ route, children }: { route: Route; children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    const update = () => setScrolled(window.scrollY > 12);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    try {
-      window.localStorage.setItem(themeKey, next);
-    } catch {
-      // 偏好只是便利功能，保存失败不影响使用。
-    }
-  };
+  useEffect(() => setOpen(false), [route]);
 
   return (
     <StoreToastProvider>
       <Workspace className="store-page">
-        <header className="store-header">
+        <header className="store-header" data-over={route.name === 'home' && !scrolled && !open ? '' : undefined}>
           <div className="store-header-inner">
-            <a className="store-brand" href={href({ name: 'home' })} aria-label="Desk Store · 开源应用商店">
-              <span className="store-brand-mark">
-                <BrandLogo size={36} />
-              </span>
-              <span className="store-brand-word">
-                <strong>Desk Store</strong>
-                <small>开源应用商店</small>
-              </span>
-            </a>
-            <nav className="store-nav" aria-label="主导航">
+            <Brand />
+            <nav className="store-nav" id="store-nav" aria-label="主导航" data-open={open ? '' : undefined}>
               {links.map((link) => (
-                <a
-                  key={link.label}
-                  href={href(link.route)}
-                  aria-current={link.match(route) ? 'page' : undefined}
-                >
+                <a key={link.label} href={href(link.route)} aria-current={link.match(route) ? 'page' : undefined}>
                   {link.label}
                 </a>
               ))}
-              <a href="https://github.com/xyzphp/desk-store" target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>
+              {systemLink() && (
+                <a className="store-nav-site" href={systemLink()} {...external}>
+                  {systemName} 官网
+                  <Icon name="external-link" size={14} />
+                </a>
+              )}
             </nav>
             <div className="store-header-actions">
+              <a className="store-github" href={repositoryURL} aria-label="在 GitHub 查看源码" {...external}>
+                <GitHubMark />
+                <span>GitHub</span>
+              </a>
               <button
                 type="button"
-                className="store-theme-btn"
-                aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
-                aria-pressed={theme === 'dark'}
-                onClick={toggle}
+                role="switch"
+                className="store-theme"
+                aria-label="浅色主题"
+                aria-checked={theme === 'light'}
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               >
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-                <span>{theme === 'dark' ? '浅色模式' : '深色模式'}</span>
+                <Icon name="sun" size={14} />
+                <Icon name="moon" size={14} />
+              </button>
+              <button
+                type="button"
+                className="store-menu"
+                aria-label={open ? '收起导航' : '展开导航'}
+                aria-expanded={open}
+                aria-controls="store-nav"
+                onClick={() => setOpen(!open)}
+              >
+                <MenuMark open={open} />
               </button>
             </div>
           </div>
@@ -93,8 +128,36 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
         <main className="store-main">{children}</main>
         <footer className="store-footer">
           <div className="store-footer-inner">
-            <span>Desk Store · MIT License</span>
-            <span>应用以源码提交，由 CI 确定性打包并签名发布。</span>
+            <div className="store-footer-brand">
+              <Brand />
+              <p>给桌面系统用的开源应用商店，应用都公开源码，签名后发布。</p>
+              <a className="store-github" href={repositoryURL} {...external}>
+                <GitHubMark />
+                <span>GitHub</span>
+              </a>
+            </div>
+            <nav className="store-footer-nav" aria-label="页脚导航">
+              {footerLinks.map((group) => (
+                <div key={group.title}>
+                  <h2>{group.title}</h2>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.label}>
+                        <a href={item.to} {...(item.to.startsWith('#') ? {} : external)}>
+                          {item.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+          <div className="store-footer-end">
+            <span>Desk Store · MIT 许可证</span>
+            <a href={componentsURL} {...external}>
+              界面组件 desk-ui
+            </a>
           </div>
         </footer>
       </Workspace>

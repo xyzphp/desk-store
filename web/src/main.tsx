@@ -17,7 +17,7 @@ function App() {
       page = <Home />;
       break;
     case 'apps':
-      page = <AppList category={route.category} />;
+      page = <AppList key={route.query ?? ''} category={route.category} search={route.query} />;
       break;
     case 'app':
       page = <AppDetailPage slug={route.slug} />;
@@ -27,7 +27,7 @@ function App() {
       break;
     default:
       page = (
-        <section className="store-section store-section--first">
+        <section className="store-section store-section--first store-shell">
           <h1>页面不存在</h1>
           <a href={href({ name: 'home' })}>返回首页</a>
         </section>

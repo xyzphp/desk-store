@@ -72,6 +72,8 @@ pnpm start     # 生成并用本地联调密钥签名商店数据，再启动网
 # 只改网站代码时可以直接 pnpm dev；改了 apps/ 后重新运行 pnpm data
 ```
 
+网站首页的壁纸、最近更新和智能体应用取自商店数据，不需要单独维护。官网入口的网址在 `web/.env` 设置，本地预览默认指向 `http://localhost:5190/`。
+
 更新组件库：`git submodule update --remote desk-ui`，运行 `pnpm install && pnpm typecheck && pnpm build` 后提交新的子模块指针。
 
 本机默认 Go 为更高的次版本时，可为本次目录构建指定 `GOTOOLCHAIN=go1.26.10`。PowerShell 中先设置 `$env:GOTOOLCHAIN = 'go1.26.10'`，再运行 `pnpm data`，使后端应用的 Wasm 构建沿用商店声明的工具链。

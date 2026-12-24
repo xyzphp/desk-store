@@ -267,6 +267,23 @@ export const appTypeLabels: Record<AppType, string> = {
   mixed: "混合",
 };
 
+/** 有界面的普通应用不标类型，只标 Docker、技能等特殊形态。 */
+export function isSpecialType(type: AppType) {
+  return type !== "app" && type !== "mixed";
+}
+
+/** 应用装好后是否有可以授权给智能体的工具或技能。 */
+export function worksWithAgents(app: { components?: Component[] }) {
+  return (app.components ?? []).some((item) => item === "mcp" || item === "skills");
+}
+
+/** 可以上架展示的应用，最近更新的在前；同一时间更新的保持目录顺序。 */
+export function listedApps(index: StoreIndex): IndexEntry[] {
+  return index.apps
+    .filter((app) => !app.withdrawn)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export const visibilityLabels: Record<string, string> = {
   public: "公开",
   signed_in: "登录即可",
@@ -374,6 +391,14 @@ export function formatDate(value: string) {
   return Number.isNaN(date.getTime())
     ? value
     : date.toLocaleDateString("zh-CN");
+}
+
+/** 卡片上的更新日期，今年的省略年份。 */
+export function formatDay(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const day = `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+  return date.getFullYear() === new Date().getFullYear() ? day : `${date.getFullYear()} 年 ${day}`;
 }
 
 /** 声明容器引擎的版本：可以管理服务器上的全部容器，详情页标为最高风险。 */

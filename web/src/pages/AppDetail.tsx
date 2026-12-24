@@ -1,10 +1,10 @@
+import { useMemo, useState } from 'react';
 import { storeTypeMark } from '../components/storeTypeMark';
 import {
+  AppCardGrid,
   AppIcon,
   Button,
-  CodeBlock,
   DetailLayout,
-  Disclosure,
   HelpTip,
   ImageGallery,
   Inline,
@@ -26,16 +26,20 @@ import {
   categoryLabels,
   fetchAdvisories,
   fetchApp,
+  fetchIndex,
   formatBytes,
   formatDate,
+  isSpecialType,
+  listedApps,
   pricingLabels,
   resolveAsset,
   severityLabels,
-  storeAddress,
   usesContainers,
+  worksWithAgents,
   type AppDetail,
 } from '../api';
-import { useStoreToast } from '../components/ToastContext';
+import { InstallDialog } from '../components/InstallDialog';
+import { StoreAppCard } from '../components/StoreAppCard';
 import { href } from '../router';
 import { useData } from '../useData';
 import {
@@ -160,15 +164,41 @@ function Facts({ app }: { app: AppDetail }) {
   );
 }
 
+/** 其他应用：同分类的在前，不够三个时用最近更新的补齐。 */
+function RelatedApps({ app }: { app: AppDetail }) {
+  const index = useData(fetchIndex, 'index');
+  const related = useMemo(
+    () =>
+      index.status === 'ready'
+        ? listedApps(index.data)
+            .filter((item) => item.slug !== app.slug)
+            .sort((a, b) => Number(b.category === app.category) - Number(a.category === app.category))
+            .slice(0, 3)
+        : [],
+    [app.category, app.slug, index],
+  );
+  if (related.length === 0) return null;
+  return (
+    <section className="store-related" aria-labelledby="store-related">
+      <h2 id="store-related">还可以看看</h2>
+      <AppCardGrid aria-labelledby="store-related" className="store-card-grid">
+        {related.map((item) => (
+          <StoreAppCard key={item.slug} app={item} headingLevel={3} />
+        ))}
+      </AppCardGrid>
+    </section>
+  );
+}
+
 export function AppDetailPage({ slug }: { slug: string }) {
   const state = useData(() => fetchApp(slug), slug);
   const advisoryState = useData(fetchAdvisories, 'advisories');
-  const { copyText } = useStoreToast();
+  const [installing, setInstalling] = useState(false);
 
-  if (state.status === 'loading') return <p className="store-section store-muted">正在读取应用…</p>;
+  if (state.status === 'loading') return <p className="store-section store-shell store-muted">正在读取应用…</p>;
   if (state.status === 'error') {
     return (
-      <section className="store-section store-section--first">
+      <section className="store-section store-section--first store-shell">
         <h1>没有找到这个应用</h1>
         <p className="store-muted">
           读取 {slug} 失败：{state.message}
@@ -178,7 +208,6 @@ export function AppDetailPage({ slug }: { slug: string }) {
     );
   }
   const app = state.data;
-  const externalSource = app.externalSource;
   const latest = app.versions.find((version) => version.version === app.latestVersion) ?? app.versions[0];
   const type = appType(latest?.components);
   const advisories =
@@ -193,11 +222,8 @@ export function AppDetailPage({ slug }: { slug: string }) {
       label: '应用介绍',
       content: (
         <Stack gap="md">
-          <Panel>
-            <MarkdownView className="store-markdown" value={app.description || app.summary} />
-          </Panel>
           {app.screenshots.length > 0 && (
-            <Panel title="截图">
+            <Panel>
               <ImageGallery
                 label={`${app.name} 截图`}
                 items={app.screenshots.map((shot, index) => ({
@@ -207,6 +233,9 @@ export function AppDetailPage({ slug }: { slug: string }) {
               />
             </Panel>
           )}
+          <Panel>
+            <MarkdownView className="store-markdown" value={app.description || app.summary} />
+          </Panel>
         </Stack>
       ),
     },
@@ -257,12 +286,8 @@ export function AppDetailPage({ slug }: { slug: string }) {
   });
 
   return (
-    <div className="store-section store-section--first store-detail-page">
+    <div className="store-section store-section--first store-shell store-detail-page">
       <nav className="store-detail-nav" aria-label="面包屑导航">
-        <a href={href({ name: 'home' })}>首页</a>
-        <span className="store-detail-nav-sep" aria-hidden="true">
-          /
-        </span>
         <a href={href({ name: 'apps' })}>应用</a>
         <span className="store-detail-nav-sep" aria-hidden="true">
           /
@@ -284,10 +309,13 @@ export function AppDetailPage({ slug }: { slug: string }) {
         meta={
           <>
             <a href={href({ name: 'apps', category: app.category })}>
-              <Tag color="blue">{categoryLabels[app.category] ?? app.category}</Tag>
+              <Tag>{categoryLabels[app.category] ?? app.category}</Tag>
             </a>
-            {type !== 'app' && <Tag color="purple">{appTypeLabels[type]}</Tag>}
-            <Tag tone={app.pricing === 'free' ? 'success' : 'warning'}>{pricingLabels[app.pricing]}</Tag>
+            {isSpecialType(type) && <Tag>{appTypeLabels[type]}</Tag>}
+            {worksWithAgents({ components: latest?.components }) && type !== 'skills' && (
+              <Tag className="store-tag-agent">智能体可用</Tag>
+            )}
+            {app.pricing !== 'free' && <Tag tone="warning">{pricingLabels[app.pricing]}</Tag>}
             {app.externalSource && <Tag>外部仓库</Tag>}
             {usesContainers(latest) && <Tag tone="danger">需要容器引擎（等同服务器 root 权限）</Tag>}
             {app.tags
@@ -300,13 +328,12 @@ export function AppDetailPage({ slug }: { slug: string }) {
         actions={
           latest &&
           !app.withdrawn && (
-            <Button
-              variant="primary"
-              icon="download"
-              onClick={() => window.open(resolveAsset(latest.url), '_blank', 'noopener')}
-            >
-              下载 v{latest.version}
-            </Button>
+            <>
+              <Button variant="primary" icon="download" onClick={() => setInstalling(true)}>
+                安装到系统
+              </Button>
+              <Button onClick={() => window.open(resolveAsset(latest.url), '_blank', 'noopener')}>下载安装包</Button>
+            </>
           )
         }
         tabs={{ 'aria-label': '应用详情分区', items: tabs }}
@@ -316,44 +343,6 @@ export function AppDetailPage({ slug }: { slug: string }) {
               <Facts app={app} />
             </Panel>
             {latest && <CapabilitySummaryPanel version={latest} />}
-            <Panel title="安装到系统">
-              <Stack gap="md">
-                <CodeBlock code={storeAddress()} label="商店地址" onCopy={(text) => copyText(text, '商店地址已复制')} />
-                {externalSource && (
-                  <PropertySheet density="compact">
-                    <Property label="分发签名">本商店</Property>
-                    <Property label="独立来源">
-                      <Button
-                        variant="quiet"
-                        icon="copy"
-                        onClick={() => copyText(externalSource.repository, '单应用来源已复制')}
-                      >
-                        复制单应用来源
-                      </Button>
-                    </Property>
-                  </PropertySheet>
-                )}
-                <Disclosure title="安装步骤">
-                  <Stack gap="md">
-                    <ol className="store-install-steps">
-                      <li>在「应用管理 → 商店源」添加商店地址。</li>
-                      <li>在「应用商店」中找到「{app.name}」，点击安装。</li>
-                      <li>确认权限，按提示填写服务地址与凭据。</li>
-                      <li>在账号或角色管理中把应用授权给需要的人。</li>
-                    </ol>
-                    <a
-                      href={href({
-                        name: 'docs',
-                        section: 'site',
-                        page: 'permissions-and-security',
-                      })}
-                    >
-                      权限与安全说明
-                    </a>
-                  </Stack>
-                </Disclosure>
-              </Stack>
-            </Panel>
           </>
         }
       >
@@ -382,6 +371,8 @@ export function AppDetailPage({ slug }: { slug: string }) {
           </Notice>
         )}
       </DetailLayout>
+      <RelatedApps app={app} />
+      <InstallDialog app={app} open={installing} onClose={() => setInstalling(false)} />
     </div>
   );
 }
