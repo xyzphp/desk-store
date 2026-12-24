@@ -27,6 +27,7 @@ import {
   setDragGhostImage,
   SortableList,
   type SortableListItem,
+  useDesktop,
   useGlassRefractionWithin,
   useMessages,
 } from '@xyzos/desk-ui';
@@ -122,7 +123,10 @@ export function BookmarkNavigation({
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const navigation = useRef<HTMLElement>(null);
-  useGlassRefractionWithin(navigation, '.ds-glass-surface:not(.ds-glass-surface--inset)');
+  // 与桌面小组件同一套折射：浏览器不支持或壁纸在动时由组件库改用侧壁明暗。旧版系统没有 glassLens，保持普通玻璃。
+  const { glassLens = false } = useDesktop() as { glassLens?: boolean };
+  const lens = { enabled: glassLens, attached: false, dispersion: 0, highlight: 0 };
+  useGlassRefractionWithin(navigation, '.ds-glass-surface[data-liquid-panel]', lens);
   const content = useRef<HTMLDivElement>(null);
   const settings = useRef<HTMLButtonElement>(null);
   const touched = useRef(false);
@@ -591,6 +595,7 @@ export function BookmarkNavigation({
         ]
           .filter(Boolean)
           .join(' ')}
+        data-liquid-panel={depth > 0 && !!folder?.parentId ? undefined : true}
         data-depth={Math.min(depth, 10)}
       >
         <header className="desk-navigation-group-heading">
@@ -1088,7 +1093,8 @@ export function BookmarkNavigation({
 
   const search = (
     <form
-      className="desk-navigation-search-form"
+      className="desk-navigation-search-form ds-glass-surface"
+      data-liquid-panel
       role="search"
       aria-label={t.searchLabel}
       onSubmit={(event) => {
@@ -1099,7 +1105,7 @@ export function BookmarkNavigation({
       }}
     >
       <SearchField
-        className="desk-navigation-search-input ds-glass-surface"
+        className="desk-navigation-search-input"
         label={t.searchLabel}
         variant="pill"
         placeholder={t.navigation.searchPlaceholder}
@@ -1129,6 +1135,7 @@ export function BookmarkNavigation({
       <aside className="desk-navigation-sidebar">
         <nav
           className="desk-navigation-tree ds-glass-surface ds-scrollable ds-scrollable-hidden"
+          data-liquid-panel
           aria-label={t.navigation.treeAria}
           tabIndex={0}
         >
@@ -1167,7 +1174,7 @@ export function BookmarkNavigation({
           onScroll={() => changed()}
         >
           {favoritesList.length > 0 && (
-            <section className="desk-navigation-favorites ds-glass-surface" aria-label={t.navigation.favorites}>
+            <section className="desk-navigation-favorites ds-glass-surface" data-liquid-panel aria-label={t.navigation.favorites}>
               <header className="desk-navigation-favorites-heading">
                 <strong>{t.navigation.favorites}</strong>
                 <IconButton

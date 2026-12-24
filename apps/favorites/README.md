@@ -32,6 +32,6 @@
 
 ## 构建
 
-`src/` 是界面源码，`node build.mjs` 把窗口、桌面导航页与对话框页分别打包成自包含页面并输出到 `dist/`；组件库直接使用 [Desk UI](https://github.com/xyzphp/desk-ui) 源码，可用环境变量 `DESK_UI_DIR` 指定位置，构建结果的页面头部记录所用组件库的提交号。`backend/` 是 Go 后端，编译为 WebAssembly 模块。
+`src/` 是界面源码，`node build.mjs` 把窗口、桌面导航页与对话框页分别打包成单个页面并输出到 `dist/`；React 和 [Desk UI](https://github.com/xyzphp/desk-ui) 使用系统托管的组件库，外观和玻璃特效随系统更新。`backend/` 是 Go 后端，编译为 WebAssembly 模块。
 
 应用代码与图标按 MIT 许可证分发。

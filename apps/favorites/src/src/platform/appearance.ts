@@ -5,7 +5,7 @@ import { currentContext, onHostEvent } from '../shared/sdk/bridge';
 export interface HostAppearance {
   theme: 'light' | 'dark';
   accent: string;
-  cardStyle: 'frosted' | 'liquid' | 'clear' | 'refractive';
+  cardStyle: 'frosted' | 'liquid' | 'clear';
   chrome: 'windows' | 'macos';
   dockAlign: 'center' | 'left';
   skin: Record<string, string>;
@@ -20,7 +20,8 @@ function read(theme: unknown): HostAppearance {
   return {
     theme: appearance.theme === 'dark' || value.theme === 'dark' ? 'dark' : 'light',
     accent: typeof appearance.accent === 'string' ? appearance.accent : '',
-    cardStyle: appearance.refraction === true ? 'refractive' : appearance.cardStyle ?? fallback.cardStyle,
+    // 浅色液态玻璃的基础材质是 frosted，由 refraction 标明桌面正在使用液态玻璃。
+    cardStyle: appearance.refraction === true ? 'liquid' : appearance.cardStyle ?? fallback.cardStyle,
     chrome: appearance.chrome === 'windows' ? 'windows' : 'macos',
     dockAlign: appearance.dockAlign === 'left' ? 'left' : 'center',
     skin: appearance.skin && typeof appearance.skin === 'object' ? appearance.skin : {},

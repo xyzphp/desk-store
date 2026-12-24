@@ -217,10 +217,16 @@
     width: min(720px, 100%);
     max-width: 720px;
     min-width: 0;
+    border-radius: var(--ds-radius-xxl);
   }
 
-  .desk-navigation-search-input {
+  .desk-navigation-search-form > .desk-navigation-search-input {
+    /* 输入框默认用主题文字色配实色底，这里直接写在玻璃上，跟随面板取色。 */
+    --text: var(--ds-card-surface-text, var(--ds-frosted-overlay-text));
+    --text-2: var(--text);
     flex: 1 1 auto;
+    border-color: transparent;
+    background: transparent;
   }
 
   .desk-navigation-content {
@@ -586,6 +592,14 @@
   .desk-navigation-link-actions > .ds-button--icon[aria-pressed='true'] {
     color: var(--accent);
     text-shadow: none;
+  }
+
+  /* 强调色在通透的玻璃上可能和壁纸混在一起，改用实心图标表示已置顶。 */
+  .ds-desktop[data-liquid-glass] .desk-navigation-link-actions > .ds-button--icon[aria-pressed='true'] {
+    color: var(--text);
+  }
+  .ds-desktop[data-liquid-glass] .desk-navigation-link-actions > .ds-button--icon[aria-pressed='true'] > .ds-icon {
+    fill: currentColor;
   }
 
   .desk-navigation-link.has-pinned .desk-navigation-link-actions {

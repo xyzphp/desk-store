@@ -31,7 +31,7 @@
 
 `permissions` 只供界面显示判断；目标系统对页面、接口与能力按同一授权独立检查。
 
-`appearance` 让页面与桌面使用同一套组件库外观：`{ theme, accent, cardStyle, refraction?, chrome, dockAlign, skin }`。可选布尔值 `refraction` 表示启用折射效果，缺省时使用基础材质。`cardStyle` 为 `frosted` / `liquid` / `clear`（玻璃材质），`chrome` 为 `macos` / `windows`，`dockAlign` 为 `center` / `left`，`skin` 是当前皮肤与系统外观输出的 CSS 自定义属性（目标系统按白名单过滤，只含 `--` 开头的设计令牌，值不含 `url(`、`expression` 与控制字符，合计 ≤ 16 KB）。系统壁纸蒙版使用 `--ds-wallpaper-scrim-color`、`--ds-wallpaper-scrim` 与 `--ds-wallpaper-contrast-scrim`。页面在初始化和每次 `theme` 事件时写入这些变量，并清理快照中已移除的变量，即可实时跟随宿主强度；采用相同令牌的旧组件库可直接使用下发值。蒙版默认浅色 10%、暗色透明，范围由宿主校验为 0–100%。减少透明度、增加对比度、强制颜色与减少动效是浏览器媒体查询，在沙箱页面中自动生效。
+`appearance` 让页面与桌面使用同一套组件库外观：`{ theme, accent, cardStyle, refraction?, chrome, dockAlign, skin }`。可选布尔值 `refraction` 为 `true` 时，桌面正在使用液态玻璃，此时浅色主题的 `cardStyle` 仍是 `frosted`；缺省或为 `false` 时使用 `cardStyle`。`cardStyle` 为 `frosted` / `liquid` / `clear`（玻璃材质），`chrome` 为 `macos` / `windows`，`dockAlign` 为 `center` / `left`，`skin` 是当前皮肤与系统外观输出的 CSS 自定义属性（目标系统按白名单过滤，只含 `--` 开头的设计令牌，值不含 `url(`、`expression` 与控制字符，合计 ≤ 16 KB）。系统壁纸蒙版使用 `--ds-wallpaper-scrim-color`、`--ds-wallpaper-scrim` 与 `--ds-wallpaper-contrast-scrim`。页面在初始化和每次 `theme` 事件时写入这些变量，并清理快照中已移除的变量，即可实时跟随宿主强度；采用相同令牌的旧组件库可直接使用下发值。蒙版默认浅色 10%、暗色透明，范围由宿主校验为 0–100%。减少透明度、增加对比度、强制颜色与减少动效是浏览器媒体查询，在沙箱页面中自动生效。
 
 当前账号在桌面选择的字体不经 `appearance` 下发。目标系统在登录后打开的包内页面里写入 `--font` 和所需的 `@font-face`，更换字体时自动更新，页面不用处理事件。页面写 `font-family: var(--font, system-ui, sans-serif)` 即可跟随，使用托管组件库的页面已经这样写。没有选择字体时不写入 `--font`，由页面的备用值决定。带 `style-src` 或 `font-src` 限制的页面需要允许同源样式、内联样式和同源字体。分享给访客的公开页面不包含账号字体。
 
