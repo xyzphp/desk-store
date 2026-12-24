@@ -1,7 +1,8 @@
 {
   "access": "public",
   "description": "面向浏览器桌面的开源应用商店，支持源码提交与独立仓库登记，由 CI 校验并签名分发。",
-  "homepage": "https://xyzphp.github.io/desk-store/",
+  "homepage": "https://xyzphp.com/store/",
+  "publishURL": "https://xyzphp.github.io/desk-store/",
   "id": "desk-store",
   "keys": [
     {

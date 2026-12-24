@@ -41,7 +41,7 @@ jobs:
       - name: Generate store data
         run: |
           go run ./cmd/appcheck build -out dist/public \
-            -previous "$(jq -r .homepage store.config.json)api/v1" \
+            -previous "$(jq -r '.publishURL // .homepage' store.config.json)api/v1" \
             -download-base "https://github.com/${{ github.repository }}/releases/download"
       - name: Build the website
         run: |

@@ -38,16 +38,16 @@ jobs:
         run: go run ./cmd/appcheck check
       - name: Version rules against the published store
         # 与线上已发布数据对比：改了安装包必须提升版本，已发布的版本号不能复用。
-        run: go run ./cmd/appcheck build -out dist/public -previous "$(jq -r .homepage store.config.json)api/v1"
+        run: go run ./cmd/appcheck build -out dist/public -previous "$(jq -r '.publishURL // .homepage' store.config.json)api/v1"
       - name: Reproducible builds
         # 同一提交构建两次，安装包必须逐字节一致（含从源码构建的界面与后端模块）。
         run: |
-          go run ./cmd/appcheck build -out dist/repro -previous "$(jq -r .homepage store.config.json)api/v1"
+          go run ./cmd/appcheck build -out dist/repro -previous "$(jq -r '.publishURL // .homepage' store.config.json)api/v1"
           diff -r dist/public/api/v1/packages dist/repro/api/v1/packages
       - name: Permission summary of changed apps
         if: github.event_name == 'pull_request'
         run: |
-          base="$(jq -r .homepage store.config.json)api/v1"
+          base="$(jq -r '.publishURL // .homepage' store.config.json)api/v1"
           changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- apps/ | cut -d/ -f2 | sort -u)
           mkdir -p dist
           summary="dist/pr-permission-summary.md"

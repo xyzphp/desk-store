@@ -26,6 +26,7 @@ type Config struct {
 	Name         string              `json:"name"`
 	Description  string              `json:"description"`
 	Homepage     string              `json:"homepage,omitempty"`
+	PublishURL   string              `json:"publishURL,omitempty"` // 发布流程读写的源站；主页是稍后同步的副本时填写
 	Scope        string              `json:"scope,omitempty"`
 	Repository   string              `json:"repository,omitempty"`
 	Access       string              `json:"access"`

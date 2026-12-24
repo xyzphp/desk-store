@@ -8,7 +8,7 @@
 
 An open-source app store for browser desktops. Apps are submitted as source code through pull requests. CI validates, packs them deterministically and signs every release. The static website and its data can run on GitHub Pages or in a Docker container.
 
-**商店网站 / Website：<https://xyzphp.github.io/desk-store/>**
+**商店网站 / Website：<https://xyzphp.com/store/>**
 
 ## 特点
 
