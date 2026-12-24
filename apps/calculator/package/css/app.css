@@ -36,7 +36,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif);
   color: var(--text);
   background: var(--ds-app-background, transparent);
   text-shadow: var(--text-shadow);
@@ -253,6 +253,7 @@ body[data-mode='widget'] .calc-keys {
   border-radius: 10px;
   background: var(--key-bg);
   color: var(--text);
+  font-family: inherit;
   font-size: 16px;
   font-weight: 500;
   cursor: pointer;

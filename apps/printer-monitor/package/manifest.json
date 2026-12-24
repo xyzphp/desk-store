@@ -2,7 +2,7 @@
   "format": 1,
   "slug": "printer-monitor",
   "name": "3d打印监控",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "查看拓竹打印状态、进度和打印中画面，支持桌面状态卡片与系统显示开关。",
   "entry": "index.html",
   "icon": "icon.svg",
