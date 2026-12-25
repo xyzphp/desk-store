@@ -1,0 +1,181 @@
+name: Publish GitHub Store
+
+# 可复用工作流：把 GitHub 仓库中的应用发布为商店，结果放在同一仓库的 store-dist 分支。
+# 目标系统直接读取该分支，不需要 GitHub Pages 或服务器；私有仓库读取时需要只读令牌。
+#   1. build  无密钥：校验全部应用，确定性构建并生成 api/v1/，沿用已发布版本的记录与安装包；
+#   2. sign   读取 DESK_STORE_SIGNING_KEY 签名并核验，再提交到 store-dist 分支。
+# 签名作业不执行应用代码。未配置签名密钥时跳过发布。
+on:
+  workflow_call:
+    inputs:
+      apps-dir:
+        description: 应用源码目录，每个应用一个子目录
+        type: string
+        default: apps
+      config:
+        description: '商店配置文件路径（repository 须为本仓库地址；私有仓库的 access 为 token，公开仓库为 public）'
+        type: string
+        default: store.config.json
+      environment:
+        description: 保存签名私钥的环境名称
+        type: string
+        default: store-publish
+      appcheck-ref:
+        description: 安装 desk-store appcheck 工具所用的 Git 引用或提交号
+        type: string
+        default: main
+    secrets:
+      DESK_STORE_SIGNING_KEY:
+        description: 'Ed25519 签名私钥；优先存放在受保护环境，调用方使用 secrets: inherit'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check the store configuration
+        env:
+          STORE_CONFIG: ${{ inputs.config }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          access=public
+          if [ "$REPOSITORY_PRIVATE" = "true" ]; then
+            access=token
+          fi
+          if [ "$(jq -r '.access // "public"' "$STORE_CONFIG")" != "$access" ]; then
+            echo "::error::$STORE_CONFIG 的 access 与仓库的公开或私有状态不一致，应为 \"$access\""
+            exit 1
+          fi
+          declared=$(jq -r '.repository // ""' "$STORE_CONFIG" | tr '[:upper:]' '[:lower:]')
+          expected=$(printf 'https://github.com/%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          if [ "${declared%/}" != "$expected" ]; then
+            echo "::error::$STORE_CONFIG 的 repository 必须是本仓库地址 https://github.com/$GITHUB_REPOSITORY"
+            exit 1
+          fi
+      - name: Read the published data
+        run: |
+          set -euo pipefail
+          status=0
+          git ls-remote --exit-code origin refs/heads/store-dist > /dev/null || status=$?
+          case "$status" in
+            0)
+              git fetch --depth=1 origin refs/heads/store-dist
+              mkdir -p "$RUNNER_TEMP/published"
+              git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/published"
+              ;;
+            2) echo "首次发布，还没有 store-dist 分支" ;;
+            *) echo "::error::读取 store-dist 分支失败"; exit "$status" ;;
+          esac
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.0.9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install appcheck
+        env:
+          APPCHECK_REF: ${{ inputs.appcheck-ref }}
+        run: go install "github.com/xyzphp/desk-store/cmd/appcheck@${APPCHECK_REF}"
+      - name: Validate and build the catalog
+        env:
+          APPS_DIR: ${{ inputs.apps-dir }}
+          STORE_CONFIG: ${{ inputs.config }}
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/published/api/v1"
+          previous=""
+          if [ -f "$published/index.json" ]; then
+            previous="$published"
+          fi
+          appcheck check "$APPS_DIR"/*/
+          appcheck build -apps "$APPS_DIR" -config "$STORE_CONFIG" -out dist/public -previous "$previous"
+          # 历史版本的安装包不会重新构建，从上次发布的分支带过来。
+          jq -r '.versions[].url | select(startswith("packages/"))' dist/public/api/v1/apps/*.json | sort -u |
+            while IFS= read -r file; do
+              [ -f "dist/public/api/v1/$file" ] && continue
+              if [ ! -f "$published/$file" ]; then
+                echo "::error::缺少已发布的安装包 $file"
+                exit 1
+              fi
+              cp "$published/$file" "dist/public/api/v1/$file"
+            done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: github-store-dist
+          path: dist/public
+          include-hidden-files: false
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: write
+    steps:
+      - name: Check the signing key
+        id: key
+        env:
+          DESK_STORE_SIGNING_KEY: ${{ secrets.DESK_STORE_SIGNING_KEY }}
+        run: |
+          if [ -z "$DESK_STORE_SIGNING_KEY" ]; then
+            echo "::warning::未配置 DESK_STORE_SIGNING_KEY，跳过签名与发布"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.key.outputs.ready == 'true'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.key.outputs.ready == 'true'
+        with:
+          name: github-store-dist
+          path: dist/public
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: steps.key.outputs.ready == 'true'
+        with:
+          go-version: '1.27.3'
+      - name: Install appcheck
+        if: steps.key.outputs.ready == 'true'
+        env:
+          APPCHECK_REF: ${{ inputs.appcheck-ref }}
+        run: go install "github.com/xyzphp/desk-store/cmd/appcheck@${APPCHECK_REF}"
+      - name: Sign and verify output
+        if: steps.key.outputs.ready == 'true'
+        env:
+          DESK_STORE_SIGNING_KEY: ${{ secrets.DESK_STORE_SIGNING_KEY }}
+          STORE_CONFIG: ${{ inputs.config }}
+        run: appcheck sign -out dist/public -config "$STORE_CONFIG" -require-configured
+      - name: Publish to the store-dist branch
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/store-dist"
+          status=0
+          git ls-remote --exit-code origin refs/heads/store-dist > /dev/null || status=$?
+          case "$status" in
+            0)
+              git fetch --depth=1 origin refs/heads/store-dist
+              git worktree add --detach "$site" FETCH_HEAD
+              ;;
+            2)
+              git worktree add --detach "$site"
+              git -C "$site" checkout -q --orphan store-dist
+              ;;
+            *) echo "::error::读取 store-dist 分支失败"; exit "$status" ;;
+          esac
+          git -C "$site" rm -rfq --ignore-unmatch .
+          cp -R dist/public/. "$site/"
+          git -C "$site" add -A -f
+          git -C "$site" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q --allow-empty -m "Publish $GITHUB_SHA"
+          git -C "$site" push origin HEAD:refs/heads/store-dist

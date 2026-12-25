@@ -9,7 +9,7 @@
 | `formats` | 加入 `2`，例如 `[1, 2]` |
 | `advisories` | 安全通告文件的相对地址，默认 `advisories.json`；不提供通告的商店省略 |
 | `scope` | 可选：来源范围，默认为 `catalog`（应用目录）；`app` 表示仅包含 1 个应用的单应用签名来源（如 GitHub 独立仓库） |
-| `repository` | 可选：关联源码仓库地址（单应用来源指向 `https://github.com/<owner>/<repo>`） |
+| `repository` | 可选：关联源码仓库地址。通过 GitHub 仓库地址添加的商店必填，须与添加时填写的 `https://github.com/<owner>/<repo>` 一致。系统依次从该仓库的 `store-dist` 分支和 GitHub Pages 读取公开商店，私有商店只读 `store-dist` 分支 |
 | `access` | 现有为 `public`、`token`；预留 `license`（许可证密钥）与 `account`（账号登录）供后续商业商店扩展 |
 
 ## 2. index.json 与 apps/{slug}.json

@@ -47,6 +47,8 @@ const footerLinks: { title: string; items: { label: string; to: string }[] }[] =
           { label: '安装系统', to: systemLink('docs/first-setup.html') },
           { label: '使用指南', to: systemLink('docs/index.html') },
           { label: '更新日志', to: systemLink('changelog/index.html') },
+          { label: '用户协议', to: systemLink('legal/terms.html') },
+          { label: '隐私说明', to: systemLink('legal/privacy.html') },
         ],
       }]
     : []),

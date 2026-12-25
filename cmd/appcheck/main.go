@@ -7,6 +7,7 @@
 //	appcheck sign [-out dist/public] [-require-configured] [-dev-key 文件]   私钥取自 DESK_STORE_SIGNING_KEY
 //	appcheck verify [-out dist/public]
 //	appcheck init-app-source -repo <owner/repo> [-name 名称] [-slug 应用标识] [-dir 目录] [-force]
+//	appcheck init-github-store -repo <owner/repo> [-private] [-name 名称] [-dir 目录] [-force]
 //	appcheck keygen
 package main
 
@@ -52,6 +53,8 @@ func main() {
 		err = verify(os.Args[2:])
 	case "init-app-source":
 		err = initAppSource(os.Args[2:])
+	case "init-github-store":
+		err = initGitHubStore(os.Args[2:])
 	case "keygen":
 		err = keygen()
 	case "help", "-h", "--help":
@@ -76,6 +79,7 @@ func usage() {
   sign [-out dist/public] [-require-configured] [-dev-key 文件]   私钥取自 `+signingKeyEnv+`
   verify [-out dist/public]               校验输出中的签名与哈希
   init-app-source -repo <owner/repo>      初始化 GitHub 单应用来源配置与发布工作流
+  init-github-store -repo <owner/repo> [-private]   初始化 GitHub 仓库商店（可放多个应用）
   keygen                                  生成签名密钥对`)
 }
 
@@ -167,7 +171,7 @@ func loadPackage(target string) (*appspec.Package, error) {
 func pack(args []string) error {
 	flags := flag.NewFlagSet("pack", flag.ExitOnError)
 	output := flags.String("o", "", "输出文件，默认 <slug>-<version>.zip")
-	if err := flags.Parse(reorder(args)); err != nil {
+	if err := flags.Parse(reorder(flags, args)); err != nil {
 		return err
 	}
 	if flags.NArg() != 1 {
@@ -195,7 +199,7 @@ func pack(args []string) error {
 func summary(args []string) error {
 	flags := flag.NewFlagSet("summary", flag.ExitOnError)
 	base := flags.String("base", "", "已发布数据（api/v1 目录或 URL），用于列出权限变化")
-	if err := flags.Parse(reorder(args)); err != nil {
+	if err := flags.Parse(reorder(flags, args)); err != nil {
 		return err
 	}
 	if flags.NArg() != 1 {
@@ -366,7 +370,7 @@ func initAppSource(args []string) error {
 	slug := flags.String("slug", "", "可选：应用标识（apps/<slug>/）")
 	dir := flags.String("dir", ".", "输出目录，默认当前目录")
 	force := flags.Bool("force", false, "覆盖已存在的 store.config.json 与工作流文件")
-	if err := flags.Parse(reorder(args)); err != nil {
+	if err := flags.Parse(reorder(flags, args)); err != nil {
 		return err
 	}
 	res, err := build.InitAppSource(build.InitAppSourceOptions{
@@ -389,6 +393,39 @@ func initAppSource(args []string) error {
 	return nil
 }
 
+func initGitHubStore(args []string) error {
+	flags := flag.NewFlagSet("init-github-store", flag.ExitOnError)
+	repo := flags.String("repo", "", "GitHub 仓库（https://github.com/<owner>/<repo> 或 <owner>/<repo>）")
+	name := flags.String("name", "", "商店显示名称，默认使用仓库名")
+	description := flags.String("description", "", "商店简介")
+	private := flags.Bool("private", false, "私有仓库：读取商店需要只读令牌")
+	dir := flags.String("dir", ".", "输出目录，默认当前目录")
+	force := flags.Bool("force", false, "覆盖已存在的 store.config.json 与工作流文件")
+	if err := flags.Parse(reorder(flags, args)); err != nil {
+		return err
+	}
+	res, err := build.InitGitHubStore(build.InitGitHubStoreOptions{
+		Dir: *dir, Repository: *repo, Name: *name, Description: *description, Private: *private, Force: *force,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("已生成 GitHub 仓库商店配置（商店 ID：%s）：\n", res.StoreID)
+	for _, file := range res.CreatedFiles {
+		fmt.Printf("  - %s\n", file)
+	}
+	fmt.Println("后续步骤：")
+	fmt.Println("  1. 运行 appcheck keygen，把公钥写入 store.config.json 的 keys，并记下指纹；")
+	fmt.Println("  2. 在 GitHub 环境 store-publish 配置 DESK_STORE_SIGNING_KEY（Free 私有仓库改用 Actions 仓库密钥）；")
+	fmt.Println("  3. 推送到 main，等待 Actions 生成 store-dist 分支；")
+	if *private {
+		fmt.Println("  4. 在目标系统添加仓库地址 " + res.Repository + " 和只读令牌（Contents: Read-only）。")
+	} else {
+		fmt.Println("  4. 在目标系统添加仓库地址 " + res.Repository + "。")
+	}
+	return nil
+}
+
 func keygen() error {
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -404,12 +441,12 @@ func keygen() error {
 }
 
 // reorder 把参数中的选项移到位置参数之前，允许 `pack apps/x -o out.zip` 这样的写法。
-func reorder(args []string) []string {
+func reorder(flags *flag.FlagSet, args []string) []string {
 	var options, positional []string
 	for i := 0; i < len(args); i++ {
 		if strings.HasPrefix(args[i], "-") {
 			options = append(options, args[i])
-			if !strings.Contains(args[i], "=") && i+1 < len(args) {
+			if !strings.Contains(args[i], "=") && !isSwitch(flags, args[i]) && i+1 < len(args) {
 				options = append(options, args[i+1])
 				i++
 			}
@@ -418,4 +455,14 @@ func reorder(args []string) []string {
 		positional = append(positional, args[i])
 	}
 	return append(options, positional...)
+}
+
+// isSwitch 判断选项是否为开关（如 -force、-private），开关后面的参数不是它的值。
+func isSwitch(flags *flag.FlagSet, option string) bool {
+	known := flags.Lookup(strings.TrimLeft(option, "-"))
+	if known == nil {
+		return false
+	}
+	value, ok := known.Value.(interface{ IsBoolFlag() bool })
+	return ok && value.IsBoolFlag()
 }
