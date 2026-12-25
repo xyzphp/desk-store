@@ -273,3 +273,48 @@ func TestEntitlementPropagatedToCatalog(t *testing.T) {
 		t.Fatalf("detail entitlement: %+v", detail.Versions)
 	}
 }
+
+func TestInitGitHubStoreBuildsSeveralApps(t *testing.T) {
+	root := t.TempDir()
+	res, err := InitGitHubStore(InitGitHubStoreOptions{Dir: root, Repository: "https://github.com/alice/team-store.git", Name: "团队商店", Private: true})
+	if err != nil {
+		t.Fatalf("init: %v", err)
+	}
+	if res.StoreID != "gh-alice-team-store" || res.Repository != "https://github.com/alice/team-store" {
+		t.Fatalf("unexpected init result: %+v", res)
+	}
+	workflow, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "publish-store.yml"))
+	if err != nil || !strings.Contains(string(workflow), "publish-github-store.yml@main") {
+		t.Fatalf("workflow: %v %s", err, workflow)
+	}
+	// 已有配置时不覆盖。
+	if _, err := InitGitHubStore(InitGitHubStoreOptions{Dir: root, Repository: "alice/team-store"}); err == nil {
+		t.Fatal("existing files must not be overwritten without -force")
+	}
+	writeNotesApp(t, root, "1.0.0", nil)
+	second := filepath.Join(root, "apps", "other")
+	writeFile(t, filepath.Join(second, "store.json"), `{"summary":"第二个","category":"tools","authors":[{"name":"示例"}],"license":"MIT"}`)
+	writeFile(t, filepath.Join(second, "package", "manifest.json"), `{"format":1,"slug":"other","name":"其他","version":"1.0.0","description":"","entry":"index.html","icon":"icon.svg"}`)
+	writeFile(t, filepath.Join(second, "package", "index.html"), "<!doctype html>")
+	writeFile(t, filepath.Join(second, "package", "icon.svg"), "<svg/>")
+	out := filepath.Join(root, "out")
+	result, err := Run(Options{AppsDir: filepath.Join(root, "apps"), ConfigPath: filepath.Join(root, "store.config.json"), OutDir: out})
+	if err != nil || result.Apps != 2 {
+		t.Fatalf("build: %v %+v", err, result)
+	}
+	var info appspec.StoreInfo
+	if err := readJSON(filepath.Join(APIDir(out), "store.json"), &info); err != nil {
+		t.Fatal(err)
+	}
+	if info.Access != "token" || info.Scope != "" || info.Repository != res.Repository {
+		t.Fatalf("store.json: %+v", info)
+	}
+	// 公开仓库只有访问方式不同。
+	public := t.TempDir()
+	if _, err := InitGitHubStore(InitGitHubStoreOptions{Dir: public, Repository: "alice/team-store"}); err != nil {
+		t.Fatal(err)
+	}
+	if config, err := LoadConfig(filepath.Join(public, "store.config.json")); err != nil || config.Access != "public" || config.Repository != res.Repository {
+		t.Fatalf("public config: %v %+v", err, config)
+	}
+}

@@ -105,7 +105,27 @@ server {
 }
 ```
 
-## 5. 密钥轮换与安全通告
+## 5. GitHub 仓库商店
+
+不需要商店网站时，可以只用一个 GitHub 仓库发布。公开和私有仓库的做法相同，仓库里放一个或多个应用都可以。
+
+```sh
+go install github.com/xyzphp/desk-store/cmd/appcheck@main
+appcheck init-github-store -repo https://github.com/<owner>/<repo>            # 公开仓库
+appcheck init-github-store -private -repo https://github.com/<owner>/<repo>   # 私有仓库
+appcheck keygen
+```
+
+1. 在仓库目录运行 `init-github-store`，生成 `store.config.json` 和 `.github/workflows/publish-store.yml`。商店 ID 由仓库地址得出，首次发布后不可修改。已有同名文件时不覆盖，需要时加 `-force`。
+2. 每个应用放进 `apps/<slug>/`，目录结构见[应用目录](../develop/02-app-directory.md)。
+3. 运行 `keygen`，把公钥对象加入 `store.config.json` 的 `keys`，私钥存为 `DESK_STORE_SIGNING_KEY`。公开仓库以及 Pro、Team、Enterprise 账号的私有仓库，在 **Settings → Environments** 创建 `store-publish` 环境并存为环境 Secret，建议只允许 `main` 分支部署。GitHub Free 的私有仓库没有环境 Secret，改在 **Settings → Secrets and variables → Actions** 保存；此时能写入仓库的人都可能用到这把私钥，请只给可信的人写权限。
+4. 推送 `main`。工作流先在没有私钥的作业里校验和构建，再由另一个作业签名，把结果提交到 `store-dist` 分支。没有配置私钥时跳过签名和发布，并给出提示。
+
+安装者在系统的「商店来源」中选择「GitHub 仓库」，填写仓库地址并核对指纹。私有仓库还要填写细粒度令牌，只选这个仓库，`Contents` 设为 `Read-only`。GitHub 会缓存分支文件约 5 分钟，发布后稍等再检查更新。
+
+工作流会核对 `store.config.json` 的 `repository` 与当前仓库一致，`access` 与仓库可见性一致（私有为 `token`，公开为 `public`）。仓库改名或切换可见性后需要同步修改配置。旧版本的安装包留在 `store-dist` 分支，更新不会使已有安装失效。
+
+## 6. 密钥轮换与安全通告
 
 - **平滑轮换密钥**：生成新密钥后，先把新公钥**追加**到 `keys` 并替换环境 Secret（保留旧公钥使历史版本可继续验签）；待全部客户端核对更新指纹后，再移除旧公钥。
 - **发布安全通告**：通过 PR 更新 `advisories/` 源文件，合并后发布流水线会自动生成并签署 `api/v1/advisories.json` 与 `advisories.json.sig`，供客户端检查更新时向受影响版本告警。

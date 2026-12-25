@@ -99,28 +99,33 @@ func InitAppSource(options InitAppSourceOptions) (InitAppSourceResult, error) {
 		Access:      "public",
 		Keys:        []appspec.PublicKey{},
 	}
+	created, err := writeSourceFiles(dir, options.Force, cfg, "publish-app.yml", singleAppWorkflowTemplate)
+	if err != nil {
+		return InitAppSourceResult{}, err
+	}
+	return InitAppSourceResult{StoreID: storeID, Repository: repoURL, Homepage: pagesURL, CreatedFiles: created}, nil
+}
+
+// writeSourceFiles 写入商店配置与发布工作流；未指定覆盖时，任何一个文件已存在都不改动仓库。
+func writeSourceFiles(dir string, force bool, cfg Config, workflowName, workflow string) ([]string, error) {
 	configPath := filepath.Join(dir, "store.config.json")
-	workflowPath := filepath.Join(dir, ".github", "workflows", "publish-app.yml")
-	if !options.Force {
-		for _, target := range []string{configPath, workflowPath} {
+	workflowPath := filepath.Join(dir, ".github", "workflows", workflowName)
+	files := []string{configPath, workflowPath}
+	if !force {
+		for _, target := range files {
 			if _, err := os.Stat(target); err == nil {
-				return InitAppSourceResult{}, fmt.Errorf("%s 已存在（如需覆盖请加 -force）", target)
+				return nil, fmt.Errorf("%s 已存在（如需覆盖请加 -force）", target)
 			}
 		}
 	}
-	if err := writeJSON(configPath, cfg); err != nil {
-		return InitAppSourceResult{}, err
-	}
 	if err := os.MkdirAll(filepath.Dir(workflowPath), 0o755); err != nil {
-		return InitAppSourceResult{}, err
+		return nil, err
 	}
-	if err := os.WriteFile(workflowPath, []byte(singleAppWorkflowTemplate), 0o644); err != nil {
-		return InitAppSourceResult{}, err
+	if err := writeJSON(configPath, cfg); err != nil {
+		return nil, err
 	}
-	return InitAppSourceResult{
-		StoreID:      storeID,
-		Repository:   repoURL,
-		Homepage:     pagesURL,
-		CreatedFiles: []string{configPath, workflowPath},
-	}, nil
+	if err := os.WriteFile(workflowPath, []byte(workflow), 0o644); err != nil {
+		return nil, err
+	}
+	return files, nil
 }

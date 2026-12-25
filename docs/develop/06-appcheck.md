@@ -19,6 +19,7 @@ go run ./cmd/appcheck <子命令> [参数]
 | `sign -out dist/public [-config 文件] [-dev-key 文件]` | 核对外部登记及作者签名，使用商店发布密钥或本地联调密钥签名 | `go run ./cmd/appcheck sign -out dist/public -dev-key dist/dev-signing.key` |
 | `verify <目录>` | 离线核验商店静态目录的签名与安装包 SHA-256 | `go run ./cmd/appcheck verify dist/public` |
 | `keygen` | 生成新的 Ed25519 密钥对与公钥指纹 | `go run ./cmd/appcheck keygen` |
+| `init-github-store -repo <仓库> [-private]` | 把公开或私有 GitHub 仓库设为商店，可放多个应用，生成配置与发布到 `store-dist` 分支的工作流，见[GitHub 仓库商店](../self-host/01-fork.md#5-github-仓库商店) | `appcheck init-github-store -private -repo https://github.com/alice/store` |
 | `init-app-source -repo <仓库>` | 在独立应用仓库生成单应用来源配置与发布工作流 | `appcheck init-app-source -repo https://github.com/alice/weather` |
 
 ## 2. 格式 2 自动构建与静态核验
