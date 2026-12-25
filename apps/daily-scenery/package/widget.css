@@ -196,6 +196,10 @@ button {
   white-space: nowrap;
 }
 
+.ds-wp-title.is-error {
+  color: #fecaca;
+}
+
 .ds-wp-date {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.78);

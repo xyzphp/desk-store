@@ -23,6 +23,8 @@ let busy = false;
 let errorText = '';
 let locale = 'zh-CN';
 let refreshTimer = 0;
+let stateSeq = 0;
+let pendingRefresh = false;
 
 const root = document.getElementById('app');
 
@@ -110,19 +112,26 @@ const wallpaperCall = (action, payload) =>
 
 async function loadState() {
   if (!sdkReady) return;
+  const token = ++stateSeq;
   try {
     const next = await wallpaperCall('get', { includeImages: false });
+    if (token !== stateSeq) return;
     state = next;
     if (next?.locale) locale = next.locale;
     errorText = '';
     render();
   } catch (err) {
+    if (token !== stateSeq) return;
     errorText = err?.message || copy().failed;
     render();
   }
 }
 
 function scheduleRefresh() {
+  if (busy) {
+    pendingRefresh = true;
+    return;
+  }
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
     refreshTimer = 0;
@@ -133,30 +142,50 @@ function scheduleRefresh() {
 async function applyPatch(patch) {
   if (busy || !sdkReady) return;
   busy = true;
+  pendingRefresh = false;
+  const token = ++stateSeq;
   render();
   try {
-    state = await wallpaperCall('update', { ...patch, includeImages: false });
+    const next = await wallpaperCall('update', { ...patch, includeImages: false });
+    if (token !== stateSeq) return;
+    state = next;
     errorText = '';
   } catch (err) {
-    errorText = err?.message || copy().failed;
+    if (token === stateSeq) errorText = err?.message || copy().failed;
   } finally {
     busy = false;
     render();
+    if (pendingRefresh) {
+      pendingRefresh = false;
+      scheduleRefresh();
+    }
   }
 }
 
 async function activateWallpaper() {
   if (busy || !sdkReady) return;
   busy = true;
+  pendingRefresh = false;
+  const token = ++stateSeq;
   render();
   try {
-    await wallpaperCall('activate', {});
-    await loadState();
+    const next = await wallpaperCall('activate', { includeImages: false });
+    if (token !== stateSeq) return;
+    if (next && typeof next === 'object' && Array.isArray(next.scenes)) {
+      state = next;
+    } else {
+      await loadState();
+    }
+    errorText = '';
   } catch (err) {
-    errorText = err?.message || copy().failed;
+    if (token === stateSeq) errorText = err?.message || copy().failed;
   } finally {
     busy = false;
     render();
+    if (pendingRefresh) {
+      pendingRefresh = false;
+      scheduleRefresh();
+    }
   }
 }
 
@@ -169,6 +198,7 @@ function render() {
   const dark = document.documentElement.dataset.theme === 'dark';
   const scenes = (Array.isArray(state.scenes) ? state.scenes : []).filter((sc) => !sc.custom);
   const compact = document.body.dataset.size === '2x2';
+  root.dataset.active = state.active ? 'true' : 'false';
 
   const statusPill = state.active
     ? `<span class="wp-pill is-live"><span class="wp-dot"></span><span>${esc(t.active)}</span></span>`
@@ -214,6 +244,7 @@ function render() {
 root.addEventListener('click', (event) => {
   const btn = event.target.closest('button');
   if (!btn || btn.disabled) return;
+  const autoActivate = !state?.active && Boolean(state?.canActivate);
   if (btn.hasAttribute('data-activate')) {
     void activateWallpaper();
     return;
@@ -223,11 +254,15 @@ root.addEventListener('click', (event) => {
     return;
   }
   if (btn.hasAttribute('data-motion')) {
-    void applyPatch({ motion: state?.motion === false });
+    void applyPatch({ motion: state?.motion === false, ...(autoActivate ? { activate: true } : {}) });
     return;
   }
-  if (btn.dataset.scene && btn.dataset.scene !== state?.scene) {
-    void applyPatch({ scene: btn.dataset.scene });
+  if (btn.dataset.scene) {
+    if (btn.dataset.scene === state?.scene) {
+      if (autoActivate) void activateWallpaper();
+      return;
+    }
+    void applyPatch({ scene: btn.dataset.scene, ...(autoActivate ? { activate: true } : {}) });
   }
 });
 

@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "rain-window",
   "name": "雨窗",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "雨滴滑过窗玻璃，窗外风景随桌面主题切换。可选河湾、城市和森林，或上传自己的昼夜底图。",
   "entry": "index.html",
   "icon": "icon.jpg",

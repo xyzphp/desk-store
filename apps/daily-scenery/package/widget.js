@@ -26,6 +26,9 @@ let locale = 'zh-CN';
 let posterUrl = '';
 let historyUrls = [];
 let refreshTimer = 0;
+let stateSeq = 0;
+let pendingRefresh = false;
+let errorTimer = 0;
 
 const root = document.getElementById('app');
 
@@ -130,21 +133,42 @@ function absorbSnapshot(next) {
   }
 }
 
+function setError(message) {
+  if (errorTimer) {
+    clearTimeout(errorTimer);
+    errorTimer = 0;
+  }
+  errorText = message || '';
+  if (errorText) {
+    errorTimer = setTimeout(() => {
+      errorTimer = 0;
+      errorText = '';
+      render();
+    }, 5000);
+  }
+}
+
 async function loadState() {
   if (!sdkReady) return;
+  const token = ++stateSeq;
   try {
     const next = await wallpaperCall('get', { includeImages: true, includeHistory: isTall() });
+    if (token !== stateSeq) return;
     absorbSnapshot(next);
-    errorText = '';
+    setError('');
     render();
   } catch (err) {
-    errorText = err?.message || '';
+    if (token !== stateSeq) return;
+    setError(err?.message || '');
     render();
   }
 }
 
 function scheduleRefresh() {
-  if (busy) return;
+  if (busy) {
+    pendingRefresh = true;
+    return;
+  }
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
     refreshTimer = 0;
@@ -156,26 +180,33 @@ async function runAction(action, payload, isNext = false) {
   if (busy || !sdkReady) return;
   busy = true;
   changing = isNext;
+  pendingRefresh = false;
+  setError('');
+  const token = ++stateSeq;
   render();
   try {
-    if (action === 'activate') {
-      await wallpaperCall('activate', {});
-      await loadState();
-    } else {
-      const next = await wallpaperCall(action, {
-        ...payload,
-        includeImages: true,
-        includeHistory: isTall(),
-      });
+    const next = await wallpaperCall(action, {
+      ...payload,
+      includeImages: true,
+      includeHistory: isTall(),
+    });
+    if (token !== stateSeq) return;
+    if (next && typeof next === 'object' && 'rotation' in next) {
       absorbSnapshot(next);
+    } else {
+      await loadState();
     }
-    errorText = '';
+    setError('');
   } catch (err) {
-    errorText = err?.message || '';
+    if (token === stateSeq) setError(err?.message || '');
   } finally {
     busy = false;
     changing = false;
     render();
+    if (pendingRefresh) {
+      pendingRefresh = false;
+      scheduleRefresh();
+    }
   }
 }
 
@@ -184,9 +215,11 @@ function render() {
   const compact = document.body.dataset.size === '2x2';
   const imgSrc = posterUrl || './wallpapers/bing-default.jpg';
   const imgInfo = state?.rotation?.image;
-  const caption = imgInfo?.title || errorText || t.title;
-  const dateText = imgInfo?.date || '';
+  const caption = errorText || imgInfo?.title || t.title;
+  const hasError = Boolean(errorText);
+  const dateText = hasError ? '' : imgInfo?.date || '';
   const mode = state?.rotation?.options?.mode || 'daily';
+  root.dataset.active = state?.active ? 'true' : 'false';
 
   const statusPill = state?.active
     ? `<span class="ds-wp-pill is-live"><span class="ds-wp-dot"></span><span>${esc(t.active)}</span></span>`
@@ -241,7 +274,7 @@ function render() {
     </header>
     <footer class="ds-wp-bottom">
       <div class="ds-wp-caption">
-        <span class="ds-wp-title" title="${esc(caption)}">${esc(caption)}</span>
+        <span class="ds-wp-title${hasError ? ' is-error' : ''}" title="${esc(caption)}">${esc(caption)}</span>
         ${dateText ? `<span class="ds-wp-date">${esc(dateText)}</span>` : ''}
       </div>
       ${modesHtml}
@@ -253,24 +286,25 @@ function render() {
 root.addEventListener('click', (event) => {
   const btn = event.target.closest('button');
   if (!btn || btn.disabled) return;
+  const autoActivate = !state?.active && Boolean(state?.canActivate);
   if (btn.hasAttribute('data-activate')) {
     void runAction('activate', {});
     return;
   }
   if (btn.hasAttribute('data-next')) {
-    void runAction('next', {}, true);
+    void runAction('next', autoActivate ? { activate: true } : {}, true);
     return;
   }
   if (btn.hasAttribute('data-open-settings')) {
     void wallpaperCall('openSettings', {}).catch(() => {});
     return;
   }
-  if (btn.dataset.mode && btn.dataset.mode !== state?.rotation?.options?.mode) {
-    void runAction('update', { mode: btn.dataset.mode });
+  if (btn.dataset.mode && (btn.dataset.mode !== state?.rotation?.options?.mode || autoActivate)) {
+    void runAction('update', { mode: btn.dataset.mode, ...(autoActivate ? { activate: true } : {}) });
     return;
   }
-  if (btn.dataset.history && btn.dataset.history !== state?.rotation?.image?.id) {
-    void runAction('selectHistory', { imageId: btn.dataset.history });
+  if (btn.dataset.history && (btn.dataset.history !== state?.rotation?.image?.id || autoActivate)) {
+    void runAction('selectHistory', { imageId: btn.dataset.history, ...(autoActivate ? { activate: true } : {}) });
   }
 });
 
@@ -319,6 +353,7 @@ window.addEventListener('message', (event) => {
 
 window.addEventListener('pagehide', () => {
   if (refreshTimer) clearTimeout(refreshTimer);
+  if (errorTimer) clearTimeout(errorTimer);
   revokeUrls();
 });
 

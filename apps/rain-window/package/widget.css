@@ -200,6 +200,11 @@ button {
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+.wp-widget[data-active='false'] .wp-scene[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--text) 38%, transparent);
+  box-shadow: none;
+}
+
 .wp-scene:focus-visible,
 .wp-pill:focus-visible,
 .wp-icon-btn:focus-visible,
