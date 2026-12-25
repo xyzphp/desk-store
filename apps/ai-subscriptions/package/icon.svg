@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="80" x2="900" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="52%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#312e81" />
+    </linearGradient>
+    <linearGradient id="card" x1="210" y1="210" x2="820" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#e0e7ff" stop-opacity="0.92" />
+    </linearGradient>
+    <linearGradient id="spark" x1="650" y1="160" x2="840" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="yen" x1="360" y1="350" x2="620" y2="690" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#4338ca" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="225" fill="url(#bg)" />
+  <rect x="14" y="14" width="996" height="996" rx="212" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="10" />
+  <rect x="208" y="246" width="540" height="580" rx="84" fill="#1e1b4b" fill-opacity="0.28" transform="translate(18 24)" />
+  <rect x="208" y="246" width="540" height="580" rx="84" fill="url(#card)" />
+  <rect x="268" y="314" width="180" height="32" rx="16" fill="#c7d2fe" />
+  <rect x="268" y="366" width="112" height="22" rx="11" fill="#dbeafe" />
+  <path
+    d="M366 436 L478 564 L590 436"
+    fill="none"
+    stroke="url(#yen)"
+    stroke-width="46"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M478 552 L478 730 M372 596 L584 596 M372 672 L584 672"
+    fill="none"
+    stroke="url(#yen)"
+    stroke-width="44"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="760" cy="264" r="134" fill="#1e1b4b" fill-opacity="0.24" transform="translate(8 14)" />
+  <circle cx="760" cy="264" r="134" fill="#0f172a" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.34" stroke-width="10" />
+  <path
+    d="M760 166 C768 226 798 256 858 264 C798 272 768 302 760 362 C752 302 722 272 662 264 C722 256 752 226 760 166 Z"
+    fill="url(#spark)"
+  />
+</svg>
