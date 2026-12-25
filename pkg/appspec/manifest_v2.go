@@ -85,7 +85,7 @@ type Platform struct {
 var PlatformCapabilities = map[string]bool{
 	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true,
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true,
-	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true,
+	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true, "wallpaper.control": true,
 	"terminal.ssh": true, "terminal.host-key": true,
 	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。
 	"containers":     true,
@@ -346,6 +346,13 @@ func (m *Manifest) validatePlatform() error {
 		if name == "containers" {
 			if err := m.validateContainersCapability(); err != nil {
 				return err
+			}
+		}
+		if name == "wallpaper.control" {
+			raw, ok := p.Provides["wallpaper"]
+			trimmed := strings.TrimSpace(string(raw))
+			if !ok || trimmed == "" || trimmed == "null" {
+				return errors.New("platform.uses 中的 wallpaper.control 需要声明 platform.provides.wallpaper")
 			}
 		}
 		if seen[name] {

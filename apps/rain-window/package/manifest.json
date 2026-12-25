@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "rain-window",
   "name": "雨窗",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "雨滴滑过窗玻璃，窗外风景随桌面主题切换。可选河湾、城市和森林，或上传自己的昼夜底图。",
   "entry": "index.html",
   "icon": "icon.jpg",
@@ -15,7 +15,22 @@
   "requires": {
     "platform": 1
   },
+  "surfaces": {
+    "widgets": [
+      {
+        "id": "controls",
+        "title": "雨窗",
+        "title_en": "Rain Window",
+        "description": "在桌面快捷切换窗外场景、开关动态水滴与调节雨滴密度。",
+        "entry": "widget.html",
+        "sizes": ["2x2", "3x2", "4x2", "3x3"],
+        "default_size": "3x2",
+        "transparent": true
+      }
+    ]
+  },
   "platform": {
+    "uses": ["wallpaper.control"],
     "provides": {
       "wallpaper": {
         "light": {

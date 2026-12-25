@@ -84,6 +84,18 @@
 
 只能与 `surfaces.desktop` 一起声明。桌面模式页会收到 `wallpaper` 事件：`{ name, motion, image?, media?, assets?, slideshow? }`——内置壁纸只给 `name`；用户上传的底图以 `image`（Blob）给出；商店壁纸给出 `media` 描述与 `assets`（`{ 资源路径: Blob }`）。页面用组件库 `Wallpaper` 渲染同一张壁纸作为最底层，页面内的 `backdrop-filter` 因而与桌面玻璃效果一致。`motion` 为 `false` 时（页面隐藏或用户关闭动态壁纸）应停止动画。
 
+### `wallpaper.control`：自作用域壁纸控制
+
+只能与 `platform.provides.wallpaper` 一起声明，供壁纸应用在桌面小组件或窗口中直接调整**自身**壁纸参数（不暴露其他应用或无关系统设置）：
+
+- `get`：读取本应用壁纸启用状态、场景、雨滴/水族馆参数或每日轮换与历史缩略图（需鉴权图片由宿主以 `Blob` 返回）；
+- `activate`：将本应用设为当前桌面壁纸（需调用者具备系统外观设置权限）；
+- `update`：保存场景、动态水滴、水族馆运行模式/鱼群/气泡或轮换策略；
+- `next` / `selectHistory`：轮换壁纸一键换图或选用最近历史图片；
+- `openSettings`：直达本应用在「系统设置 → 外观设置」中的完整配置页。
+
+当桌面壁纸启用状态或本应用壁纸参数在别处变化时，宿主会下发 `wallpaper:control` 事件通知刷新。
+
 ### `notify`：站内通知
 
 - **前端调用**：`{ capability: "notify", action: "send", payload: { title, body? } }`，仅发给**调用者本人**；
