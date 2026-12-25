@@ -230,11 +230,10 @@ func buildCatalog(options Options) (Result, error) {
 	}
 	info := appspec.StoreInfo{
 		Schema: appspec.CatalogSchema, ID: config.ID, Name: config.Name, Description: config.Description,
-		Homepage: config.Homepage, Access: config.Access, Formats: []int{1, 2}, Keys: config.Keys,
+		Homepage: config.Homepage, Repository: config.Repository, Access: config.Access, Formats: []int{1, 2}, Keys: config.Keys,
 	}
 	if config.Scope == appspec.StoreScopeApp {
 		info.Scope = appspec.StoreScopeApp
-		info.Repository = config.Repository
 	}
 	if info.Keys == nil {
 		info.Keys = []appspec.PublicKey{}
