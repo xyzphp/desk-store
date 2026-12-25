@@ -1,0 +1,36 @@
+{
+  "format": 2,
+  "slug": "customer-service",
+  "name": "客服",
+  "version": "1.0.0",
+  "description": "接待从飞书等渠道来咨询的访客：按队列分给客服账号，查看并回复会话，转接给同事，把问题转成任务。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": {
+    "width": 1160,
+    "height": 760,
+    "min_width": 320,
+    "min_height": 240
+  },
+  "requires": {
+    "platform": 1
+  },
+  "access": {
+    "default_grant": "none",
+    "permissions": [
+      {
+        "name": "manage",
+        "title": "客服管理"
+      }
+    ]
+  },
+  "platform": {
+    "uses": [
+      "support",
+      "files.save",
+      "workspace.state",
+      "ui",
+      "ui.window-help"
+    ]
+  }
+}

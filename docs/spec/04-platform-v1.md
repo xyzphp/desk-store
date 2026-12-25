@@ -81,6 +81,7 @@
 SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
 
 普通命令继续使用 `{name, command}`。密码常用项密文绑定应用安装、所有者、连接及常用项编号，宿主排除响应中的明文和密文。修改密码会更新修订标识，删除后旧编号失效。密码内容不进入安装包、恢复草稿或操作日志，终端回显由远端程序控制。带密码的常用项拒绝通过兼容的 `run` 接口执行。
+| `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
 
 文件读取地址（`files.pick` 与 `open_with`）：页面直接 `fetch(url)` 读取，不带 Cookie、允许跨源；地址绑定当前会话、应用与文件，**一次性**，在 `expiresAt`（毫秒时间戳）前有效，读取时重新检查授权。应用不能列出用户的文件或成员。
 
@@ -101,6 +102,21 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 内容接口 `files/content/{sessionId}/{transferId}` 使用 prepare 返回的地址，下载 GET、上传 PUT、预检 OPTIONS。地址随机、90 秒内一次有效，绑定账号、应用安装、登录会话、SSH 会话与确定的路径、方向、大小，预检不消耗地址。上传不带浏览器凭据，原生下载仅凭该地址鉴权。控制接口保留 Origin / CSRF，内容请求及持续传输复核会话、锁屏、清单和连接授权。每会话同时一个文件操作，最多保留 8 个任务，单次最长 30 分钟。普通账号、角色与共享关系沿用终端授权，远端文件权限由 SSH 账号决定。个人令牌、MCP、Wasm 与其他应用排除该能力。
 
 上传流式写入同目录随机临时文件，成功后重命名；覆盖使用原子替换并继承原权限，新文件为 0600。取消或失败尝试清理，设备断线可能留下临时文件。下载使用 attachment、octet-stream、nosniff、no-store，完成表示已传输至浏览器。关闭窗口、锁屏、退出、断连或撤权终止任务。恢复状态仅记录页面与最近目录，排除传输地址、任务、本地文件和内容。
+
+### 2.2 客服
+
+仅 `customer-service` 窗口可使用 `support`，兼容标记为 `uses.support`。应用只负责界面，访客会话、分配规则、渠道凭据和收发都由宿主保存和处理。宿主逐次检查登录会话、应用权限、应用内权限 `manage`（客服管理）和会话归属，不对访问令牌开放。
+
+| 路径 | 用途 |
+| --- | --- |
+| GET `desk`、PUT `state` | 自己的接待状态、队列和进行中的会话，约每 4 秒读取一次，`viewing` 表示正在看的会话 |
+| GET `queues`、GET `records` | 可以转接的队列和客服、已结束的会话 |
+| GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`transfer`、`close`、`reopen`、`tasks` |
+| POST `messages/{id}/retry`、PUT `visitors/{id}` | 重新发送，修改访客备注名 |
+| GET `projects`、GET `projects/{id}` | 可以创建任务的项目及成员 |
+| GET `manage`，POST `queues`，PUT / DELETE `queues/{id}`，PUT `entries/{id}`，PUT `settings`，GET `visitors/{id}/export`，DELETE `visitors/{id}` | 需要 `manage` |
+
+会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。返回内容不含机器人凭据，也不含访客在渠道里的编号。
 
 ## 3. 声明式扩展点
 

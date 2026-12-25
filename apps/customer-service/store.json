@@ -1,0 +1,19 @@
+{
+  "summary": "接待从飞书等渠道来咨询的访客，按队列分配，并把问题转成任务。",
+  "category": "communication",
+  "tags": [
+    "客服",
+    "会话",
+    "队列",
+    "任务"
+  ],
+  "pricing": "free",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Desk Store",
+      "url": "https://github.com/xyzphp/desk-store"
+    }
+  ],
+  "repository": "https://github.com/xyzphp/desk-store"
+}

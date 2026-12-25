@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <title>客服 · 对话气泡与耳机</title>
+  <defs>
+    <linearGradient id="tile" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#55E68B"/>
+      <stop offset=".48" stop-color="#22C163"/>
+      <stop offset="1" stop-color="#0D8A46"/>
+    </linearGradient>
+    <linearGradient id="tile-rim" x1="140" y1="12" x2="884" y2="1012" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D6FFE4" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#6BE59B" stop-opacity=".42"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="512" y1="12" x2="512" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="250" y1="200" x2="780" y2="860" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".52" stop-color="#EDF3F0"/>
+      <stop offset="1" stop-color="#BFD2C7"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="250" y1="200" x2="780" y2="860" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="110" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2B6E4A"/>
+      <stop offset="1" stop-color="#0B3D24"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="330" y1="480" x2="700" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F9A50"/>
+      <stop offset="1" stop-color="#2BCB6E"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#04391C" flood-opacity=".4"/>
+    </filter>
+    <filter id="sh2" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="11" stdDeviation="10" flood-color="#04391C" flood-opacity=".36"/>
+    </filter>
+    <clipPath id="clip"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
+  </defs>
+  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#tile)"/>
+  <g clip-path="url(#clip)">
+    <path d="M12 12H1012V300C820 420 640 250 430 330C260 395 130 420 12 372Z" fill="url(#gloss)"/>
+    <path d="M12 830C240 760 420 900 660 830C820 784 930 790 1012 820V1012H12Z" fill="#06592C" fill-opacity=".26"/>
+  </g>
+  <rect x="17.500" y="17.500" width="989" height="989" rx="226.500" stroke="url(#tile-rim)" stroke-width="11"/>
+  <g filter="url(#sh)">
+    <path d="M512 262C686 262 812 374 812 526C812 678 686 790 512 790C478 790 445 786 415 777L296 838C281 846 264 833 268 816L290 716C240 668 212 602 212 526C212 374 338 262 512 262Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="12"/>
+  </g>
+  <g fill="url(#dot)">
+    <circle cx="386" cy="528" r="42"/>
+    <circle cx="512" cy="528" r="42"/>
+    <circle cx="638" cy="528" r="42"/>
+  </g>
+  <g filter="url(#sh2)">
+    <path d="M186 510V474C186 296 332 160 512 160S838 296 838 474V510" stroke="url(#metal)" stroke-width="52" stroke-linecap="round"/>
+    <g transform="translate(130 440)"><rect width="112" height="210" rx="52" fill="url(#cup)" stroke="#8FF0B6" stroke-opacity=".5" stroke-width="10"/></g>
+    <g transform="translate(782 440)"><rect width="112" height="210" rx="52" fill="url(#cup)" stroke="#8FF0B6" stroke-opacity=".5" stroke-width="10"/></g>
+  </g>
+</svg>

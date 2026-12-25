@@ -1,0 +1,331 @@
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+.cs-app {
+  height: 100%;
+}
+
+.cs-app, .cs-layout, .cs-main, .cs-list-pane, .cs-detail-pane {
+  background: var(--ds-app-background, transparent);
+}
+
+/* 侧边导航用 Desk UI 的 AppLayout / NavSidebar / NavItem，与系统设置一致，这里只补位置。 */
+.cs-layout {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cs-nav-count {
+  margin-inline-start: auto;
+}
+
+.cs-state {
+  display: grid;
+  gap: 6px;
+  padding: 4px 6px 6px;
+}
+
+.cs-state-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.cs-main, .cs-page, .cs-list-pane, .cs-detail-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.cs-main {
+  overflow: hidden;
+}
+
+.cs-split {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+}
+
+.cs-list-pane {
+  border-inline-end: 1px solid var(--border);
+}
+
+.cs-tools {
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+
+.cs-header {
+  min-height: 52px;
+  padding: 10px 20px;
+}
+
+.cs-header .ds-toolbar-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cs-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cs-chat-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-chat-actions {
+  flex-wrap: wrap;
+}
+
+.cs-back {
+  display: none;
+}
+
+/* 访客名单行省略，点击查看资料。 */
+.cs-visitor {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cs-visitor:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.cs-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cs-list-pane .cs-scroll {
+  padding: 4px 8px 12px;
+}
+
+.cs-pad {
+  padding: 16px 20px 24px;
+}
+
+.cs-row-end {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.cs-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-task-name {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-thread {
+  padding: 12px 20px;
+}
+
+.cs-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+/* 只有客服能看到的事件，居中小字。 */
+.cs-event {
+  margin: 10px 0;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cs-delivery {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.cs-delivery[data-state='failed'] {
+  color: var(--ds-danger);
+}
+
+.cs-reply {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.cs-reply-hint {
+  text-align: center;
+}
+
+.cs-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.cs-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cs-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cs-members {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-members > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cs-member-name {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cs-pair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cs-rule {
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) auto;
+}
+
+.cs-fatal {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+}
+
+.cs-pages.cs-pages {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .cs-nav {
+    width: var(--ds-sidebar-width-compact);
+  }
+}
+
+/* 手机与矮横屏：菜单、列表、对话一次只显示一个。 */
+@media (max-width: 680px), (max-height: 480px) and (max-width: 960px) {
+  .cs-pages.cs-pages {
+    display: flex;
+    flex: none;
+  }
+
+  .cs-layout .cs-nav {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+  }
+
+  .cs-layout[data-pane-layout='main'] > .cs-nav,
+  .cs-layout[data-pane-layout='menu'] > .cs-main,
+  .cs-split[data-detail='true'] > .cs-list-pane,
+  .cs-split[data-detail='false'] > .cs-detail-pane {
+    display: none;
+  }
+
+  .cs-split {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .cs-list-pane {
+    border: 0;
+  }
+
+  .cs-back {
+    display: inline-flex;
+  }
+
+  .cs-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .cs-thread, .cs-pad {
+    padding-inline: 14px;
+  }
+
+  .cs-rule {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cs-rule > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cs-app :is(input, select, textarea) {
+    font-size: 16px;
+  }
+
+  .cs-app :is(button, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 40px;
+  }
+}

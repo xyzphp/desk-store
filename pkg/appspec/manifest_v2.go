@@ -88,7 +88,9 @@ var PlatformCapabilities = map[string]bool{
 	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true,
 	"terminal.ssh": true, "terminal.host-key": true,
 	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。
-	"containers":     true,
+	"containers": true,
+	// 客服：访客会话的查看、回复与分配，仅 customer-service 可用。
+	"support":        true,
 	"ui.window-help": true, "terminal.commands": true, "terminal.sharing": true, "terminal.password-commands": true, "terminal.files": true,
 }
 
@@ -342,6 +344,9 @@ func (m *Manifest) validatePlatform() error {
 		}
 		if (name == "terminal.ssh" || name == "terminal.host-key" || name == "terminal.commands" || name == "terminal.sharing" || name == "terminal.password-commands" || name == "terminal.files") && m.Slug != "ssh-terminal" {
 			return errors.New("terminal.ssh 仅供 SSH 终端使用")
+		}
+		if name == "support" && m.Slug != "customer-service" {
+			return errors.New("support 仅供「客服」应用使用")
 		}
 		if name == "containers" {
 			if err := m.validateContainersCapability(); err != nil {
