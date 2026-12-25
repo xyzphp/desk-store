@@ -288,9 +288,12 @@ function renderSubRow(item: SubscriptionItem, dense = false): string {
 function render() {
   const en = isEN();
   const size = document.body.dataset.size || '3x2';
-  const compact = size === '2x2';
-  const wide2 = size === '4x2';
-  const tall = size === '3x3' || size === '4x3';
+  const [colStr, rowStr] = size.split('x');
+  const cols = Number(colStr) || 3;
+  const rows = Number(rowStr) || 2;
+  const compact = cols <= 2 && rows <= 2;
+  const wide2 = cols >= 4 && rows === 2;
+  const tall = rows >= 3;
 
   if (locked) {
     root.innerHTML = `<div class="aisub-empty">${esc(en ? 'Locked' : '桌面已锁定')}</div>`;
@@ -380,7 +383,7 @@ function render() {
               })
               .join('')}</div>
             <div class="aisub-cat-legend">${s.byCategory
-              .slice(0, 3)
+              .slice(0, cols >= 4 ? 4 : 3)
               .map((c) => {
                 const meta = CATEGORY_MAP[c.category];
                 const label = en ? meta?.labelEn ?? c.category : meta?.labelZh ?? c.category;
@@ -391,7 +394,7 @@ function render() {
         : '';
 
     const listRows = (upcoming.length > 0 ? upcoming : overview.subscriptions)
-      .slice(0, 12)
+      .slice(0, 40)
       .map((item) => renderSubRow(item, false))
       .join('');
 

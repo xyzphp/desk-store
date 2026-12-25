@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "ai-subscriptions",
   "name": "AI 订阅账单",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "按账号隔离管理个人 AI 订阅账单，支持多币种自动换算人民币、包月/包年折算、到期提醒、桌面小组件汇总与 MCP 查询。",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -35,7 +35,7 @@
         "title_en": "AI Subscriptions",
         "description": "查看每月人民币折算花费、本月到期金额、年度预计与近期续费订阅。",
         "entry": "widget.html",
-        "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3"],
+        "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3", "3x4", "4x4"],
         "default_size": "3x2",
         "allow_rail": false,
         "transparent": true
