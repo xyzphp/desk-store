@@ -60,12 +60,13 @@ type BackendRouteAudit struct {
 
 // BackendRoute 是前端或其他入口可以调用的后端路由。
 type BackendRoute struct {
-	Path       string             `json:"path"`
-	Methods    []string           `json:"methods"`
-	Visibility string             `json:"visibility"`
-	RateLimit  string             `json:"rate_limit,omitempty"`
-	TokenScope string             `json:"token_scope,omitempty"`
-	Audit      *BackendRouteAudit `json:"audit,omitempty"`
+	Path         string             `json:"path"`
+	Methods      []string           `json:"methods"`
+	Visibility   string             `json:"visibility"`
+	RateLimit    string             `json:"rate_limit,omitempty"`
+	TokenScope   string             `json:"token_scope,omitempty"`
+	PublicIntake bool               `json:"public_intake,omitempty"`
+	Audit        *BackendRouteAudit `json:"audit,omitempty"`
 }
 
 // BackendStorage 声明使用的存储范围、个人数据模式、SQL 方言与配额（MB）。
@@ -319,6 +320,20 @@ func (m *Manifest) validateRoutes() error {
 		}
 		if route.RateLimit != "" && !rateLimitPattern.MatchString(route.RateLimit) {
 			return fmt.Errorf("backend.routes 第 %d 项的 rate_limit 格式应为 次数/s|min|h", i+1)
+		}
+		if route.PublicIntake {
+			if route.Visibility != "public" {
+				return fmt.Errorf("backend.routes 第 %d 项声明了 public_intake，visibility 必须为 public", i+1)
+			}
+			if len(route.Methods) != 1 || route.Methods[0] != http.MethodPost {
+				return fmt.Errorf("backend.routes 第 %d 项声明了 public_intake，methods 只能为 [\"POST\"]", i+1)
+			}
+			if route.RateLimit == "" {
+				return fmt.Errorf("backend.routes 第 %d 项声明了 public_intake，必须声明 rate_limit", i+1)
+			}
+			if m.Backend.Storage == nil || !m.Backend.Storage.Shared {
+				return fmt.Errorf("backend.routes 第 %d 项声明了 public_intake，必须声明 backend.storage.shared: true", i+1)
+			}
 		}
 		if err := validateRouteAudit(route, i+1); err != nil {
 			return err

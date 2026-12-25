@@ -193,6 +193,12 @@ func (m Manifest) formatTwoCapabilities() []string {
 		if len(b.TokenScopes) > 0 {
 			marks = append(marks, "backend.token_scopes")
 		}
+		for _, route := range b.Routes {
+			if route.PublicIntake {
+				marks = append(marks, "backend.public_intake")
+				break
+			}
+		}
 		if b.DeclaresPublicHTTP() {
 			marks = append(marks, "backend.http.public")
 		}
