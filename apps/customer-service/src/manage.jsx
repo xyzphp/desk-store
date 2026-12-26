@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Button, CheckboxGroup, Drawer, EmptyState, Field, HelpTip, IconButton, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Tag, TagInput, Textarea,
+  Button, CheckboxGroup, Drawer, EmptyState, Field, HelpTip, IconButton, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, support, toast } from './bridge.js';
 import { useAction } from './hooks.js';
@@ -43,18 +43,19 @@ export function Queues({ text, manage, platformName }) {
           </List>
         )}
       </div>
-      {editing ? <QueueDrawer queue={editing} text={text} accounts={manage.data.accounts} platformName={platformName} onClose={() => setEditing(null)}
+      {editing ? <QueueDrawer queue={editing} text={text} accounts={manage.data.accounts} bases={manage.data.knowledge} platformName={platformName} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); void manage.reload(); }} /> : null}
     </div>
   );
 }
 
-function QueueDrawer({ queue, text, accounts, platformName, onClose, onSaved }) {
+function QueueDrawer({ queue, text, accounts, bases, platformName, onClose, onSaved }) {
   const t = text.queues;
   const [form, setForm] = useState(() => ({
     name: queue.name ?? '', publicName: queue.publicName && queue.publicName !== queue.name ? queue.publicName : '', description: queue.description ?? '', mode: queue.mode ?? 'auto',
     capacity: queue.capacity ?? 5, waitMinutes: queue.waitMinutes ?? 3, hours: queue.hours ?? null,
     members: (queue.members ?? []).map(({ id, name, backup, allowed }) => ({ id, name, backup, allowed })),
+    aiMode: queue.aiMode ?? 'off', knowledge: (queue.knowledge ?? []).filter((id) => bases.some((base) => base.id === id)), personalKnowledge: queue.personalKnowledge ?? false,
   }));
   const [error, setError] = useState('');
   const [busy, run] = useAction(setError);
@@ -69,7 +70,8 @@ function QueueDrawer({ queue, text, accounts, platformName, onClose, onSaved }) 
     setError('');
     const body = {
       name: form.name.trim(), publicName: form.publicName.trim(), description: form.description.trim(), mode: form.mode, capacity: form.capacity ?? 5, waitMinutes: form.waitMinutes ?? 0,
-      hours: form.hours, members: form.members.map(({ id, backup }) => ({ id, backup })), revision: queue.revision ?? 0,
+      hours: form.hours, members: form.members.map(({ id, backup }) => ({ id, backup })),
+      aiMode: form.aiMode, knowledge: form.knowledge, personalKnowledge: form.personalKnowledge, revision: queue.revision ?? 0,
     };
     await support(queue.id ? 'PUT' : 'POST', queue.id ? `queues/${queue.id}` : 'queues', { body });
     toast(queue.id ? text.saved : t.created);
@@ -124,6 +126,21 @@ function QueueDrawer({ queue, text, accounts, platformName, onClose, onSaved }) 
             </div>
           </>
         ) : null}
+        <SettingsRow label={t.drafts} tip={t.draftsTip}>
+          <Switch aria-label={t.drafts} checked={form.aiMode === 'draft'} disabled={busy} onCheckedChange={(on) => set({ aiMode: on ? 'draft' : 'off' })} />
+        </SettingsRow>
+        {form.aiMode === 'draft' ? (
+          <>
+            <Field label={t.knowledge} tip={t.knowledgeTip} hint={bases.length === 0 ? t.noKnowledge : undefined}>
+              <MultiSelect value={form.knowledge} disabled={busy || bases.length === 0} onValueChange={(knowledge) => set({ knowledge })}>
+                {bases.map((base) => <option key={base.id} value={base.id}>{base.name}</option>)}
+              </MultiSelect>
+            </Field>
+            <SettingsRow label={t.personalKnowledge} tip={t.personalKnowledgeTip}>
+              <Switch aria-label={t.personalKnowledge} checked={form.personalKnowledge} disabled={busy} onCheckedChange={(personalKnowledge) => set({ personalKnowledge })} />
+            </SettingsRow>
+          </>
+        ) : null}
       </Stack>
     </Drawer>
   );
@@ -153,13 +170,13 @@ export function Entries({ text, manage, platformName }) {
           </List>
         )}
       </div>
-      {editing ? <EntryDrawer entry={editing} text={text} queues={queues} platformName={platformName} onClose={() => setEditing(null)}
+      {editing ? <EntryDrawer entry={editing} text={text} queues={queues} model={manage.data.model} platformName={platformName} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); void manage.reload(); }} /> : null}
     </div>
   );
 }
 
-function EntryDrawer({ entry, text, queues, platformName, onClose, onSaved }) {
+function EntryDrawer({ entry, text, queues, model, platformName, onClose, onSaved }) {
   const t = text.entries;
   const [bound, setBound] = useState(entry.queues);
   const [mode, setMode] = useState(entry.mode);
@@ -201,6 +218,7 @@ function EntryDrawer({ entry, text, queues, platformName, onClose, onSaved }) {
         <Field label={t.mode} tip={t.modeTip} hint={t.modeTips[mode]}>
           <SegmentedControl aria-label={t.mode} value={mode} disabled={busy} options={Object.entries(t.modes).map(([value, label]) => ({ value, label }))} onChange={setMode} />
         </Field>
+        {mode === 'smart' && !model ? <Notice tone="warning">{t.noModel}</Notice> : null}
         <Field label={t.welcome} tip={t.welcomeTip}><Textarea rows={3} maxLength={300} value={welcome} disabled={busy} onChange={(event) => setWelcome(event.target.value)} /></Field>
         <section className="cs-section">
           <h3 className="cs-subtitle">{t.rules}<HelpTip text={t.rulesTip} /></h3>

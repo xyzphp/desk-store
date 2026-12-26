@@ -59,8 +59,8 @@ export function platform(capability, action, payload, timeoutMs) {
 }
 
 /** 客服请求。path 是能力内的相对路径（例如 conversations/<id>/messages），能看什么、能做什么都由宿主判断。 */
-export function support(method, path, { query = {}, body } = {}) {
-  return platform('support', 'request', { method, path, query, body });
+export function support(method, path, { query = {}, body, timeoutMs } = {}) {
+  return platform('support', 'request', { method, path, query, body }, timeoutMs);
 }
 
 /** 把文字保存成自己「文件管理」里的文件。 */

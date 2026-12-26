@@ -240,6 +240,95 @@ html, body, #root {
   overflow-wrap: anywhere;
 }
 
+.cs-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-pad-tight {
+  padding-block-start: 4px;
+}
+
+/* 知识库里的一段内容，保留原来的换行。 */
+.cs-passage {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cs-passage[data-short] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.cs-hits {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-hit {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-hit:first-child {
+  padding-block-start: 0;
+}
+
+.cs-hit:last-child {
+  border-bottom: 0;
+}
+
+.cs-hit-head, .cs-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cs-hit-head .cs-visitor {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cs-agent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* 草稿不是已经发出的消息，用虚线边框区分。 */
+.cs-draft {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-height: 40vh;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px dashed var(--border);
+  border-radius: var(--ds-radius-md);
+}
+
+.cs-draft-close {
+  margin-inline-start: auto;
+}
+
 .cs-pair {
   display: grid;
   gap: 12px;

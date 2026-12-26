@@ -6,6 +6,8 @@ import { confirm, openApp, requestId, saveFile, support, toast } from './bridge.
 import { errorText, formatTime } from './format.js';
 import { useAction } from './hooks.js';
 import { TaskDialog, TransferDialog } from './dialogs.jsx';
+import { DraftCard } from './agents.jsx';
+import { ItemDrawer, LookupDrawer } from './knowledge.jsx';
 
 /** 连续的消息放进同一段，中间夹着只有客服能看到的事件。 */
 function segments(messages) {
@@ -27,6 +29,9 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
   const [error, setError] = useState('');
   const [dialog, setDialog] = useState('');
   const [busy, run] = useAction(setError);
+  const [opened, setOpened] = useState(null);
+  // 已经放进回复框的草稿，发送时一起告诉系统采用了哪一份。
+  const [taken, setTaken] = useState({});
   const outgoing = useRef({});
   const scroll = useRef(null);
   const anchor = useRef({ bottom: true, height: 0 });
@@ -55,18 +60,27 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     setFailure('');
     setError('');
     setDialog('');
+    setOpened(null);
     anchor.current = { bottom: true, height: 0 };
     void load();
   }, [id, load]);
 
-  // 列表每几秒刷新一次：会话有变化或还有消息没送出时，重新读取对话。
+  // 列表每几秒刷新一次：有新消息、会话有变化或还有消息没送出时，重新读取对话。
   const shown = data?.conversation;
   const sending = data?.messages.some((message) => message.state === 'pending') ?? false;
   useEffect(() => {
-    if (shown && (sending || item?.revision !== shown.revision)) void load();
+    if (shown && (sending || item?.revision !== shown.revision || item.seq !== shown.seq)) void load();
     // 只跟随列表的刷新，不跟随对话自身的变化。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
+
+  // 草稿几秒就能写好，写的时候看得勤一些。
+  const writing = data?.draft?.state === 'queued' || data?.draft?.state === 'working';
+  useEffect(() => {
+    if (!writing) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, 1500);
+    return () => clearInterval(timer);
+  }, [writing, load]);
 
   const mine = shown?.state === 'active' && shown.userId === me.id;
   useEffect(() => {
@@ -105,9 +119,10 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     // 同一段文字重试时用同一个编号，不会发出两次。
     if (outgoing.current.text !== value || outgoing.current.id !== id) outgoing.current = { id, text: value, clientId: requestId() };
     anchor.current.bottom = true;
-    void act('messages', { clientId: outgoing.current.clientId, text: value }, () => {
+    void act('messages', { clientId: outgoing.current.clientId, text: value, draftId: taken[id] ?? '' }, () => {
       outgoing.current = {};
       setDraft('');
+      setTaken((current) => ({ ...current, [id]: undefined }));
     });
   };
   const claim = async () => {
@@ -122,6 +137,19 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     await support('POST', `messages/${message.id}/retry`, { body: {} });
     await load();
   });
+  const written = data.draft && data.draft.id !== taken[id] ? data.draft : null;
+  const takeWritten = async () => {
+    if (draft.trim() && !(await confirm({ title: text.draft.replaceTitle, message: text.draft.replaceMessage, okText: text.draft.replace }))) return;
+    setDraft(written.text);
+    setTaken((current) => ({ ...current, [id]: written.id }));
+  };
+  const write = () => act('drafts', {}, () => setTaken((current) => ({ ...current, [id]: undefined })));
+  const discard = () => run(async () => {
+    setError('');
+    await support('POST', `drafts/${written.id}/discard`, { body: {} });
+    await load();
+  });
+  const lastQuestion = data.messages.findLast((message) => message.kind === 'visitor')?.text ?? '';
   const earlier = () => run(async () => {
     const older = await support('GET', `conversations/${id}`, { query: { before: String(data.messages[0].seq) } });
     anchor.current.height = scroll.current?.scrollHeight ?? 0;
@@ -135,10 +163,11 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     author: message.kind === 'visitor' ? conversation.visitor : message.kind === 'auto' ? t.auto : message.user,
     time: formatTime(message.at),
     dateTime: new Date(message.at).toISOString(),
-    actions: t.states[message.state] ? (
+    actions: t.states[message.state] || message.draftBy ? (
       <span className="cs-delivery" data-state={message.state}>
+        {message.draftBy ? text.draft.by(message.draftBy) : null}
         {t.states[message.state]}
-        {message.state !== 'pending' && (mine || me.manage) ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => resend(message)}>{t.resend}</Button> : null}
+        {t.states[message.state] && message.state !== 'pending' && (mine || me.manage) ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => resend(message)}>{t.resend}</Button> : null}
       </span>
     ) : null,
   });
@@ -186,8 +215,16 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         ) : <MessageThread key={group.id} label={t.messages} items={group.messages.map(row)} />))}
       </div>
       <div className="cs-reply" data-guide="reply">
+        {mine && conversation.reachable && written ? (
+          <DraftCard draft={written} text={text} busy={busy} onUse={takeWritten} onAgain={write} onDiscard={discard} onOpenItem={(itemId) => setOpened({ id: itemId })}
+            onAnswer={() => setOpened({ question: written.question || lastQuestion, gapId: written.id })} />
+        ) : null}
         {mine && conversation.reachable ? (
           <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
+            tools={<>
+              {data.agent ? <Button size="sm" variant="quiet" icon="sparkles" title={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write}>{text.draft.write}</Button> : null}
+              <Button size="sm" variant="quiet" icon="book-open" disabled={busy} onClick={() => setDialog('lookup')}>{text.sections.knowledge}</Button>
+            </>}
             labels={{ send: t.send, sending: t.sending, stop: t.stop }} inputProps={{ placeholder: t.placeholder, maxLength: 2000, rows: 2 }} />
         ) : (
           <>
@@ -199,6 +236,9 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
           </>
         )}
       </div>
+      {dialog === 'lookup' ? <LookupDrawer question={lastQuestion.slice(0, 500)} text={text} platformName={platformName} onClose={() => setDialog('')} onOpenItem={(itemId) => { setDialog(''); setOpened({ id: itemId }); }}
+        onInsert={(value) => { setDialog(''); setDraft([draft.trimEnd(), value].filter(Boolean).join('\n').slice(0, 2000)); }} /> : null}
+      {opened ? <ItemDrawer id={opened.id} question={opened.question} gapId={opened.gapId} text={text} platformName={platformName} onClose={() => setOpened(null)} onSaved={() => setOpened(null)} /> : null}
       <TransferDialog open={dialog === 'transfer'} text={text} conversation={conversation} platformName={platformName} onClose={() => setDialog('')}
         onDone={() => { setDialog(''); toast(text.transfer.done); void load(); onChanged(); }} />
       <TaskDialog open={dialog === 'task'} text={text} conversation={conversation} messages={data.messages} platformName={platformName} onClose={() => setDialog('')}

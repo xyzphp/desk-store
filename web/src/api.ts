@@ -336,7 +336,7 @@ export const pricingLabels: Record<Pricing, string> = {
 export const capabilityLabels: Record<string, string> = {
   "uses.containers": "容器引擎（等同服务器 root 权限）",
   "containers.1": "容器引擎 v1",
-  "uses.support": "接待客服访客",
+  "uses.support": "接待客服访客，用系统的 AI 模型写草稿",
   gateway_page: "上游页面",
   gateway_api: "调用系统接口",
   desktop_widget: "桌面卡片",

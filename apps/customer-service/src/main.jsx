@@ -6,12 +6,16 @@ import { errorText } from './format.js';
 import { useLoad } from './hooks.js';
 import { messages } from './messages.js';
 import { Desk, Records } from './desk.jsx';
+import { Agents } from './agents.jsx';
+import { Knowledge } from './knowledge.jsx';
 import { Entries, Queues, Settings } from './manage.jsx';
 import './style.css';
 
 const sections = [
   { id: 'desk', icon: 'messages-square' },
   { id: 'records', icon: 'archive' },
+  { id: 'knowledge', icon: 'book-open' },
+  { id: 'agents', icon: 'bot' },
   { id: 'queues', icon: 'users', manage: true },
   { id: 'entries', icon: 'message-circle', manage: true },
   { id: 'settings', icon: 'settings', manage: true },
@@ -26,6 +30,7 @@ function readWorkspace(value) {
     filter: ['mine', 'waiting', 'all'].includes(state.filter) ? state.filter : 'mine',
     conversation: id(state.conversation),
     record: id(state.record),
+    knowledge: state.knowledge === 'gaps' ? 'gaps' : id(state.knowledge),
   };
 }
 
@@ -90,7 +95,7 @@ function App({ context }) {
       steps.push({ title: text.sections.desk, description: text.guide.list, target: () => main.current?.querySelector('[data-guide="list"]') });
       if (view.conversation) steps.push({ title: text.chat.reply, description: text.guide.chat, target: () => main.current?.querySelector('[data-guide="reply"]') });
     }
-    for (const id of ['records', ...(me?.manage ? ['queues', 'entries'] : [])]) steps.push({ title: text.sections[id], description: text.guide[id], target: () => nav.current?.querySelector(`[data-section="${id}"]`) });
+    for (const id of ['records', 'knowledge', 'agents', ...(me?.manage ? ['queues', 'entries'] : [])]) steps.push({ title: text.sections[id], description: text.guide[id], target: () => nav.current?.querySelector(`[data-section="${id}"]`) });
     return steps;
   }, [text, section, view.conversation, me?.manage]);
 
@@ -126,7 +131,7 @@ function App({ context }) {
           ))}
         </NavSidebar>
         <AppMain ref={main} role="main" className="cs-main">
-          {section === 'records' ? <Records {...shared} /> : section === 'queues' ? <Queues {...shared} /> : section === 'entries' ? <Entries {...shared} />
+          {section === 'records' ? <Records {...shared} /> : section === 'knowledge' ? <Knowledge {...shared} /> : section === 'agents' ? <Agents {...shared} /> : section === 'queues' ? <Queues {...shared} /> : section === 'entries' ? <Entries {...shared} />
             : section === 'settings' ? <Settings {...shared} /> : <Desk {...shared} onState={setState} />}
         </AppMain>
       </AppLayout>

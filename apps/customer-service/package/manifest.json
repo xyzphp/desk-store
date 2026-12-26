@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "customer-service",
   "name": "客服",
-  "version": "1.0.0",
-  "description": "接待从飞书等渠道来咨询的访客：按队列分给客服账号，查看并回复会话，转接给同事，把问题转成任务。",
+  "version": "1.1.0",
+  "description": "接待从飞书等渠道来咨询的访客：按队列分给客服账号，查看并回复会话，转接给同事，把问题转成任务。可以建知识库，让自己的智能体写回复草稿。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
@@ -21,6 +21,10 @@
       {
         "name": "manage",
         "title": "客服管理"
+      },
+      {
+        "name": "knowledge",
+        "title": "知识库管理"
       }
     ]
   },
