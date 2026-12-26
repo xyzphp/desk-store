@@ -185,7 +185,6 @@ export function mountFavoritesWidget() {
   const iconInFlight = new Set<number>();
   let librarySignature = '';
   let ignoreBackendChangedUntil = 0;
-  let lastTabsOverflow = false;
 
   // 每个小组件实例独立持久化配置
   let prefsLoaded = false;
@@ -195,12 +194,9 @@ export function mountFavoritesWidget() {
     showDomain: true,
     showLabels: true,
   };
-  let hasExplicitSource = false;
 
   // 当前视图交互状态
   let view: ViewState = 'browse';
-  let activeTab: SourceMode | null = null;
-  let drillFolderId: number | null = null;
   let searchQuery = '';
   let openPicker: 'source' | 'parent' | null = null;
 
@@ -456,7 +452,6 @@ export function mountFavoritesWidget() {
         const parsedSrc = parseSource(entry.source);
         if (parsedSrc) {
           config.source = parsedSrc;
-          hasExplicitSource = true;
         }
         if (entry.style === 'icon' || entry.style === 'card' || entry.style === 'chip') {
           config.style = entry.style;
@@ -480,7 +475,6 @@ export function mountFavoritesWidget() {
       showLabels: config.showLabels,
       updatedAt: Date.now(),
     };
-    hasExplicitSource = true;
     prefsWriteQueue = prefsWriteQueue
       .catch(() => undefined)
       .then(async () => {
@@ -584,17 +578,11 @@ export function mountFavoritesWidget() {
   const isBarMode = () => parseGridSize().rows === 1;
 
   function effectiveSource(byId: Map<number, BookmarkNode>): SourceMode {
-    const chosen = activeTab ?? config.source;
-    const fid = folderIdFromSource(chosen);
+    const fid = folderIdFromSource(config.source);
     if (fid !== null) {
-      return byId.get(fid)?.kind === 'folder' ? chosen : 'all';
+      return byId.get(fid)?.kind === 'folder' ? config.source : 'pinned';
     }
-    // 首次未手动设置时：如果还没有置顶链接，自动落到「全部书签」以免空白
-    if (!hasExplicitSource && chosen === 'pinned') {
-      const hasPinned = nodes.some((n) => n.kind === 'link' && n.desktopPinned);
-      if (!hasPinned && nodes.some((n) => n.kind === 'link')) return 'all';
-    }
-    return chosen;
+    return config.source;
   }
 
   function computeDisplayItems() {
@@ -606,10 +594,9 @@ export function mountFavoritesWidget() {
     let items: BookmarkNode[] = [];
     let heading = tr().pinned;
     let folderContextId = 0;
-    let breadcrumb = '';
 
     if (q && !barMode) {
-      heading = src === 'pinned' ? tr().pinned : src === 'all' ? tr().all : byId.get(folderIdFromSource(src) ?? 0)?.title ?? tr().all;
+      heading = src === 'pinned' ? tr().pinned : src === 'all' ? tr().all : byId.get(folderIdFromSource(src) ?? 0)?.title ?? tr().pinned;
       items = nodes
         .filter((n) => {
           if (n.kind !== 'link') return false;
@@ -617,13 +604,6 @@ export function mountFavoritesWidget() {
           return `${n.title} ${n.url ?? ''} ${path}`.toLowerCase().includes(q);
         })
         .sort(nodePosSort);
-    } else if (!barMode && drillFolderId !== null && byId.get(drillFolderId)?.kind === 'folder') {
-      const folder = byId.get(drillFolderId)!;
-      heading = folder.title;
-      folderContextId = folder.id;
-      breadcrumb = folderPathLabel(folder.id, byId);
-      const kids = children.get(folder.id) ?? [];
-      items = [...kids.filter((n) => n.kind === 'folder'), ...kids.filter((n) => n.kind === 'link')];
     } else if (src === 'pinned') {
       heading = tr().pinned;
       folderContextId = 0;
@@ -631,41 +611,27 @@ export function mountFavoritesWidget() {
     } else if (src === 'all') {
       heading = tr().all;
       folderContextId = 0;
-      if (barMode) {
-        items = nodes.filter((n) => n.kind === 'link').sort(nodePosSort);
-      } else {
-        const rootKids = children.get(0) ?? [];
-        const rootLinks = rootKids.filter((n) => n.kind === 'link');
-        const rootFolders = rootKids.filter((n) => n.kind === 'folder');
-        // 根目录链接优先，其次所有文件夹，若根目录只有子文件夹则同时展示前若干常用链接方便直达
-        items = rootLinks.length > 0 ? [...rootLinks, ...rootFolders] : [...rootFolders, ...nodes.filter((n) => n.kind === 'link').sort(nodePosSort)];
-      }
+      items = nodes.filter((n) => n.kind === 'link').sort(nodePosSort);
     } else {
       const fid = folderIdFromSource(src) ?? 0;
       const folder = byId.get(fid);
-      heading = folder?.title ?? tr().all;
+      heading = folder?.title ?? tr().pinned;
       folderContextId = fid;
-      const kids = children.get(fid) ?? [];
-      if (barMode) {
-        // 单行快捷栏直接展示该文件夹及其子目录内的链接
-        const folderIds = new Set<number>([fid]);
-        const collect = (id: number, depth: number) => {
-          if (depth > 8) return;
-          for (const child of children.get(id) ?? []) {
-            if (child.kind === 'folder' && !folderIds.has(child.id)) {
-              folderIds.add(child.id);
-              collect(child.id, depth + 1);
-            }
+      const folderIds = new Set<number>([fid]);
+      const collect = (id: number, depth: number) => {
+        if (depth > 8) return;
+        for (const child of children.get(id) ?? []) {
+          if (child.kind === 'folder' && !folderIds.has(child.id)) {
+            folderIds.add(child.id);
+            collect(child.id, depth + 1);
           }
-        };
-        collect(fid, 0);
-        items = nodes.filter((n) => n.kind === 'link' && folderIds.has(n.parentId)).sort(nodePosSort);
-      } else {
-        items = [...kids.filter((n) => n.kind === 'link'), ...kids.filter((n) => n.kind === 'folder')];
-      }
+        }
+      };
+      collect(fid, 0);
+      items = nodes.filter((n) => n.kind === 'link' && folderIds.has(n.parentId)).sort(nodePosSort);
     }
 
-    return { byId, children, src, heading, folderContextId, breadcrumb, items };
+    return { byId, children, src, heading, folderContextId, items };
   }
 
   function computeLibrarySignature(list: BookmarkNode[], ids: Set<number>): string {
@@ -783,7 +749,7 @@ export function mountFavoritesWidget() {
   function openQuickAdd() {
     const { byId } = buildIndex();
     const src = effectiveSource(byId);
-    const fid = drillFolderId ?? folderIdFromSource(src) ?? 0;
+    const fid = folderIdFromSource(src) ?? 0;
     draftUrl = '';
     draftTitle = '';
     draftParentId = byId.get(fid)?.kind === 'folder' ? fid : 0;
@@ -1039,7 +1005,7 @@ export function mountFavoritesWidget() {
     const { cols, rows } = parseGridSize();
     const compact = cols <= 2 && rows <= 2;
     const tall = rows >= 3;
-    const { byId, children, src, heading, breadcrumb, items } = computeDisplayItems();
+    const { byId, children, src, heading, items } = computeDisplayItems();
     const folders = flatFolderOptions(byId, children);
 
     if (locked) {
@@ -1131,7 +1097,7 @@ export function mountFavoritesWidget() {
 
     const headIcon = src === 'pinned' ? SVG.pin : src === 'all' ? SVG.bookmark : SVG.folder;
     const head = `<header class="fav-head">
-      <button type="button" class="fav-title-btn" data-open-settings title="${esc(t.settings)}">
+      <button type="button" class="fav-title-btn" data-open-source-picker title="${esc(t.sourceLabel)}">
         ${headIcon}
         <span class="fav-title-text">${esc(heading)}</span>
         ${!compact && loadedOnce ? `<span class="fav-count">${items.length}</span>` : ''}
@@ -1149,26 +1115,6 @@ export function mountFavoritesWidget() {
       return;
     }
 
-    // 大尺寸（rows >= 3）在「置顶 / 全部」模式下显示顶层分组快速切换栏，单分组绑定保持专注视图
-    const topFolders = (children.get(0) ?? []).filter((n) => n.kind === 'folder').slice(0, 24);
-    const showTabs = tall && !searchQuery.trim() && (config.source === 'pinned' || config.source === 'all');
-    const tabsHtml = showTabs
-      ? `<div class="fav-tabs-bar">
-            <button type="button" class="fav-tabs-nav" data-tabs-step="-1"${lastTabsOverflow ? '' : ' hidden'} aria-label="${esc(t.back)}">${SVG.back}</button>
-            <div class="fav-tabs fav-scroll-x" data-wheel-x>
-              <button type="button" class="fav-tab${src === 'pinned' && drillFolderId === null ? ' is-active' : ''}" data-tab="pinned">${esc(t.pinned)}</button>
-              <button type="button" class="fav-tab${src === 'all' && drillFolderId === null ? ' is-active' : ''}" data-tab="all">${esc(t.all)}</button>
-              ${topFolders
-                .map(
-                  (f) =>
-                    `<button type="button" class="fav-tab${src === `folder:${f.id}` && drillFolderId === null ? ' is-active' : ''}" data-tab="folder:${f.id}">${esc(f.title)}</button>`,
-                )
-                .join('')}
-            </div>
-            <button type="button" class="fav-tabs-nav" data-tabs-step="1"${lastTabsOverflow ? '' : ' hidden'} aria-label="Next">${SVG.next}</button>
-          </div>`
-      : '';
-
     const searchHtml = tall
       ? `<div class="fav-search-wrap">
           <span class="fav-search-icon">${SVG.search}</span>
@@ -1176,14 +1122,6 @@ export function mountFavoritesWidget() {
           ${searchQuery ? `<button type="button" class="fav-search-clear" data-clear-search aria-label="${esc(t.cancel)}">${SVG.close}</button>` : ''}
         </div>`
       : '';
-
-    const crumbHtml =
-      drillFolderId !== null && !searchQuery.trim()
-        ? `<div class="fav-crumb">
-            <button type="button" class="fav-back-btn" data-drill-back>${SVG.back}<span>${esc(t.back)}</span></button>
-            <span class="fav-crumb-path">${esc(breadcrumb)}</span>
-          </div>`
-        : '';
 
     const visibleItems = items.slice(0, 160);
     ensureVisibleIcons(visibleItems);
@@ -1218,32 +1156,14 @@ export function mountFavoritesWidget() {
     root.innerHTML = `<div class="fav-widget">
       ${head}
       ${searchHtml}
-      ${tabsHtml}
-      ${crumbHtml}
       ${bodyHtml}
     </div>${toastText ? `<div class="fav-toast">${esc(toastText)}</div>` : ''}`;
   }
 
   let resetBodyScroll = false;
 
-  function syncTabsNavState() {
-    const tabsEl = root.querySelector<HTMLElement>('.fav-tabs');
-    const prevBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="-1"]');
-    const nextBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="1"]');
-    if (!tabsEl || !prevBtn || !nextBtn) return;
-    const barWidth = tabsEl.parentElement?.clientWidth || tabsEl.clientWidth;
-    const overflow = tabsEl.scrollWidth - barWidth > 2;
-    lastTabsOverflow = overflow;
-    prevBtn.hidden = !overflow;
-    nextBtn.hidden = !overflow;
-    if (overflow) {
-      prevBtn.disabled = tabsEl.scrollLeft <= 1;
-      nextBtn.disabled = tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 2;
-    }
-  }
-
   function render() {
-    // 保留搜索框输入焦点与各类容器滚动位置，避免异步回填图标或切页签时跳回顶部/最左
+    // 保留搜索框输入焦点与各类容器滚动位置，避免异步回填图标时跳回顶部/最左
     const activeEl = document.activeElement as HTMLInputElement | null;
     const isSearchFocused = activeEl?.hasAttribute('data-search') === true;
     const selStart = isSearchFocused ? activeEl.selectionStart : null;
@@ -1252,7 +1172,6 @@ export function mountFavoritesWidget() {
     const prevBodyTop = resetBodyScroll ? 0 : (root.querySelector<HTMLElement>('.fav-body')?.scrollTop ?? 0);
     const prevPanelTop = root.querySelector<HTMLElement>('.fav-panel')?.scrollTop ?? 0;
     const prevPickerTop = root.querySelector<HTMLElement>('.fav-picker-menu')?.scrollTop ?? 0;
-    const prevTabsLeft = root.querySelector<HTMLElement>('.fav-tabs')?.scrollLeft ?? 0;
     const prevBarLeft = root.querySelector<HTMLElement>('.fav-bar-list')?.scrollLeft ?? 0;
     const prevPillsLeft = root.querySelector<HTMLElement>('.fav-bar-pills')?.scrollLeft ?? 0;
     resetBodyScroll = false;
@@ -1268,13 +1187,6 @@ export function mountFavoritesWidget() {
     if (nextPanel && prevPanelTop) nextPanel.scrollTop = prevPanelTop;
     const nextPicker = root.querySelector<HTMLElement>('.fav-picker-menu');
     if (nextPicker && prevPickerTop) nextPicker.scrollTop = prevPickerTop;
-    const nextTabs = root.querySelector<HTMLElement>('.fav-tabs');
-    if (nextTabs) {
-      if (prevTabsLeft) nextTabs.scrollLeft = prevTabsLeft;
-      nextTabs.addEventListener('scroll', syncTabsNavState, { passive: true });
-      syncTabsNavState();
-      window.requestAnimationFrame(syncTabsNavState);
-    }
     const nextBar = root.querySelector<HTMLElement>('.fav-bar-list');
     if (nextBar && prevBarLeft) nextBar.scrollLeft = prevBarLeft;
     const nextPills = root.querySelector<HTMLElement>('.fav-bar-pills');
@@ -1298,6 +1210,12 @@ export function mountFavoritesWidget() {
     }
     if (btn.hasAttribute('data-open-add')) {
       openQuickAdd();
+      return;
+    }
+    if (btn.hasAttribute('data-open-source-picker')) {
+      view = 'settings';
+      openPicker = 'source';
+      render();
       return;
     }
     if (btn.hasAttribute('data-open-settings')) {
@@ -1325,11 +1243,11 @@ export function mountFavoritesWidget() {
       const parsed = parseSource(pickVal);
       if (parsed) {
         config.source = parsed;
-        activeTab = null;
-        drillFolderId = null;
+        resetBodyScroll = true;
         saveInstancePrefs();
       }
       openPicker = null;
+      view = 'browse';
       render();
       return;
     }
@@ -1345,40 +1263,26 @@ export function mountFavoritesWidget() {
       const parsed = parseSource(barSource);
       if (parsed) {
         config.source = parsed;
-        activeTab = null;
-        drillFolderId = null;
         saveInstancePrefs();
         render();
       }
       return;
     }
     if (btn.hasAttribute('data-open-app')) {
-      const fid = drillFolderId ?? folderIdFromSource(config.source) ?? 0;
+      const fid = folderIdFromSource(config.source) ?? 0;
       openMainApp(fid ? { folderId: fid } : undefined);
       return;
     }
     if (btn.hasAttribute('data-switch-all')) {
       config.source = 'all';
-      activeTab = null;
-      drillFolderId = null;
+      resetBodyScroll = true;
       saveInstancePrefs();
       render();
       return;
     }
     if (btn.hasAttribute('data-clear-search')) {
       searchQuery = '';
-      render();
-      return;
-    }
-    if (btn.hasAttribute('data-drill-back')) {
-      const { byId } = buildIndex();
-      const cur = drillFolderId !== null ? byId.get(drillFolderId) : undefined;
-      const boundId = folderIdFromSource(activeTab ?? config.source);
-      if (cur && cur.parentId && cur.parentId !== boundId) {
-        drillFolderId = cur.parentId;
-      } else {
-        drillFolderId = null;
-      }
+      resetBodyScroll = true;
       render();
       return;
     }
@@ -1393,36 +1297,6 @@ export function mountFavoritesWidget() {
       config.style = styleVal;
       saveInstancePrefs();
       render();
-      return;
-    }
-    const tabStep = btn.dataset.tabsStep;
-    if (tabStep) {
-      const tabsEl = root.querySelector<HTMLElement>('.fav-tabs');
-      if (tabsEl) {
-        const dir = Number(tabStep) < 0 ? -1 : 1;
-        tabsEl.scrollBy({ left: dir * Math.max(120, Math.round(tabsEl.clientWidth * 0.65)), behavior: 'smooth' });
-      }
-      return;
-    }
-    const tabVal = btn.dataset.tab;
-    if (tabVal) {
-      const parsed = parseSource(tabVal);
-      if (parsed) {
-        activeTab = parsed;
-        drillFolderId = null;
-        resetBodyScroll = true;
-        render();
-        const activeTabEl = root.querySelector<HTMLElement>('.fav-tab.is-active');
-        activeTabEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-      }
-      return;
-    }
-    if (btn.dataset.folderId) {
-      const id = Number(btn.dataset.folderId);
-      if (Number.isSafeInteger(id) && id !== 0) {
-        drillFolderId = id;
-        render();
-      }
       return;
     }
     if (btn.dataset.linkId) {
@@ -1456,26 +1330,12 @@ export function mountFavoritesWidget() {
   root.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement | HTMLSelectElement | null;
     if (!target) return;
-    if (target.hasAttribute('data-pref-source')) {
-      const parsed = parseSource(target.value);
-      if (parsed) {
-        config.source = parsed;
-        activeTab = null;
-        drillFolderId = null;
-        saveInstancePrefs();
-        render();
-      }
-      return;
-    }
     if (target.hasAttribute('data-pref-domain') && target instanceof HTMLInputElement) {
       config.showDomain = target.checked;
       saveInstancePrefs();
       return;
     }
-    if (target.dataset.field === 'parent') {
-      const id = Number(target.value);
-      if (Number.isSafeInteger(id)) draftParentId = id;
-    } else if (target.dataset.field === 'pinned' && target instanceof HTMLInputElement) {
+    if (target.dataset.field === 'pinned' && target instanceof HTMLInputElement) {
       draftPinned = target.checked;
     }
   });
@@ -1487,7 +1347,7 @@ export function mountFavoritesWidget() {
     void submitQuickAdd();
   });
 
-  // 鼠标滚轮横向滚动单行栏与分组标签条
+  // 鼠标滚轮横向滚动单行栏与分组胶囊
   root.addEventListener(
     'wheel',
     (event) => {
@@ -1498,7 +1358,6 @@ export function mountFavoritesWidget() {
       if (!delta) return;
       event.preventDefault();
       scroller.scrollLeft += delta;
-      if (scroller.classList.contains('fav-tabs')) syncTabsNavState();
     },
     { passive: false },
   );
@@ -1575,8 +1434,6 @@ export function mountFavoritesWidget() {
       void loadLibrary(false);
     }
   });
-
-  window.addEventListener('resize', syncTabsNavState);
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && sdkReady && !locked) scheduleRefresh();
