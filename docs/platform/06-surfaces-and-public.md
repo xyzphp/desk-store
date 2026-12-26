@@ -55,7 +55,7 @@
 
 1. **存储只读隔离**：`visibility: "public"` 路由与 `public` 入口**仅允许只读访问 `public` 存储**，不能读写 `shared` 或 `account` 存储。业务侧应在发布公开数据时显式写入 `public` 库，撤回时同步清理。
 2. **禁止用户态宿主能力**：公开路由无法调用 `api_call`、`ai.complete`、`ai.image`、`files.save` 与 `image.sanitize`；若需输出作者已登记引用的文件，可通过 `files.reference.read` 或 `send_file: "file:<id>"` 在核实业务公开状态后输出。
-3. **配置请求限频**：所有公开路由建议显式设置 `rate_limit`（如 `"120/min"` 或 `"60/min"`），保护后端并发资源：
+3. **配置请求限频**：所有公开路由建议显式设置 `rate_limit`（如 `"120/min"` 或 `"60/min"`），保护后端并发资源。次数按访客地址分别计算，全部访客合计不超过它的 20 倍：
 
 ```json
 {
