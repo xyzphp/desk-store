@@ -126,6 +126,8 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 `desk` 的 `me` 返回 `supervise`、`manage`、`data` 和 `phone`，没有 `supervise` 时是旧版宿主，只有 `manage` 一项管理权限。查看全部会话和接管同事的会话需要 `supervise`。队列带 `shared`，为 `false` 时成员看不到彼此正在接待和已结束的会话。
 
+`manage` 的入口带 `platform`，`web` 表示网站；`canConnect` 和 `canAddSites` 表示当前账号能否添加机器人和网站，后者在旧版宿主上不返回。对话里的 `page` 事件是访客发起咨询时所在的页面，`title` 为页面标题，`note` 为不带参数的网址。
+
 会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。
 
 `conversations/{id}` 在会话由当前用户负责时，另返回 `agent` 和 `draft`。宿主只把草稿交给负责的客服，从不自动发送。采用草稿时，在 `messages` 的请求里带上 `draftId`。模型调用由宿主完成并计入本应用的 AI 上限，应用不需要声明 `ai.complete`。

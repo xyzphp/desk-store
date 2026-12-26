@@ -147,13 +147,17 @@ const entryTones = { ready: 'success', off: 'muted', connecting: 'warning' };
 export function Entries({ text, manage, onEdit }) {
   const t = text.entries;
   if (!manage.data) return <LoadState state={manage} text={text} />;
-  const { entries, queues, canConnect } = manage.data;
-  const add = canConnect ? <Button size="sm" icon="external-link" onClick={() => openApp('settings', { section: 'message-channel-management' })}>{t.connect}</Button> : undefined;
-  return entries.length === 0 ? <EmptyState compact actions={add}>{canConnect ? t.empty : t.askAdmin}</EmptyState> : (
+  const { entries, queues, canConnect, canAddSites } = manage.data;
+  const link = (section, label) => <Button size="sm" icon="external-link" onClick={() => openApp('settings', { section })}>{label}</Button>;
+  const add = canConnect || canAddSites ? <>
+    {canAddSites ? link('connected-sites', t.addSite) : null}
+    {canConnect ? link('message-channel-management', t.connect) : null}
+  </> : undefined;
+  return entries.length === 0 ? <EmptyState compact actions={add}>{add ? t.empty : t.askAdmin}</EmptyState> : (
     <Stack gap="sm">
       <List aria-label={text.settings.tabs.entries}>
         {entries.map((entry) => (
-          <ListItem key={entry.id} icon="message-circle" title={entry.name} onSelect={() => onEdit({ entry })}
+          <ListItem key={entry.id} icon={entry.platform === 'web' ? 'globe' : 'message-circle'} title={entry.name} onSelect={() => onEdit({ entry })}
             subtitle={entry.queues.length ? entry.queues.map((id) => queues.find((queue) => queue.id === id)?.name).filter(Boolean).join(' → ') : t.noQueues}
             trailing={<Tag tone={entryTones[entry.status] ?? 'danger'} shape="pill" dot>{t.states[entry.status] ?? t.states.failed}</Tag>} />
         ))}

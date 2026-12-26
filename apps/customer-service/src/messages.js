@@ -68,6 +68,7 @@ const zh = {
     taskOpen: '进行中',
   },
   events: {
+    page: (e) => `从${e.title ? `「${e.title}」` : '网站'}发来咨询：${e.note}`,
     queued: (e) => `进入「${e.queue}」排队${{
       returning: '，上次由这里接待', keyword: e.word ? `，提到了「${e.word}」` : '', choice: '，访客自己选择', smart: '，智能判断',
       unclear: '，访客没有选出队列', unanswered: '，访客没有选择队列',
@@ -189,10 +190,11 @@ const zh = {
     created: '队列已创建',
   },
   entries: {
-    tip: '访客从入口进来。一个飞书机器人就是一个入口，在系统设置的「渠道管理」里添加，用途选择「客服接待」。',
+    tip: '访客从入口进来。每个网站、每个飞书机器人各是一个入口。网站在系统设置的「网站接入」里添加，机器人在「渠道管理」里添加，用途选择「客服接待」。',
+    addSite: '添加网站',
     connect: '添加机器人',
-    empty: '还没有入口，先添加一个用于客服的机器人',
-    askAdmin: '还没有入口，请管理员在系统设置的「渠道管理」里添加用于客服的机器人',
+    empty: '还没有入口，先接入一个网站或机器人',
+    askAdmin: '还没有入口，请管理员在系统设置的「网站接入」或「渠道管理」里添加',
     editTitle: (name) => `设置「${name}」`,
     states: { ready: '已连接', connecting: '连接中', off: '已停用', login_expired: '编号或密钥失效', replaced: '在别处连接', failed: '连接失败' },
     noQueues: '没有绑定队列，访客还不能咨询',
@@ -206,7 +208,7 @@ const zh = {
     noModel: '还没有设置默认模型，会改为让访客选择',
     modeTips: { order: '进第一个现在有人的队列', choice: '列出队列，请访客回复数字', smart: '由模型按队列说明选择，拿不准时让访客选择', fixed: '始终进第一个队列' },
     welcome: '欢迎语',
-    welcomeTip: '访客开始新的咨询时自动发送。留空时不发送。',
+    welcomeTip: '访客开始新的咨询时自动发送。网站上在打开咨询窗口时就会显示。留空时不发送。',
     rules: '关键词',
     rulesTip: '访客的第一条消息里出现任意一个词，就进对应的队列。按顺序匹配。',
     words: '关键词',
@@ -384,7 +386,7 @@ const zh = {
     replaceMessage: '回复框里现有的文字会被覆盖。',
   },
   guide: {
-    intro: '访客从飞书机器人发来的咨询都在这里。客服不需要装别的软件。',
+    intro: '访客从网站和飞书机器人发来的咨询都在这里。客服不需要装别的软件。',
     state: '上班时切到「接待」，新会话会自动分给你。临时有事切到「忙碌」，下班切到「离开」。',
     list: '「我的」是你负责的会话，「排队」是还没人接待的，可以直接领取。处理完的在「已结束」里，可以查找，也可以重新打开。',
     settings: '选择帮你写草稿的智能体。管理员允许时，也可以改成在自己的微信或飞书里接待。',
@@ -464,6 +466,7 @@ const en = {
     taskOpen: 'In progress',
   },
   events: {
+    page: (e) => `Wrote from ${e.title ? `“${e.title}”` : 'the website'}: ${e.note}`,
     queued: (e) => `Waiting in "${e.queue}"${{
       returning: ', served here last time', keyword: e.word ? `, mentioned "${e.word}"` : '', choice: ', chosen by the visitor', smart: ', chosen by a model',
       unclear: ', no clear choice', unanswered: ', no choice made',
@@ -585,10 +588,11 @@ const en = {
     created: 'Queue created',
   },
   entries: {
-    tip: 'Visitors come in through entries. One Feishu bot is one entry. Add it in Settings under Channel management with the purpose Customer service.',
+    tip: 'Visitors come in through entries. Every website and every Feishu bot is one entry. Add websites in Settings under Websites, and bots under Channel management with the purpose Customer service.',
+    addSite: 'Add a website',
     connect: 'Add a bot',
-    empty: 'No entries yet. Add a bot for customer service first',
-    askAdmin: 'No entries yet. Ask an administrator to add a customer service bot under Channel management',
+    empty: 'No entries yet. Connect a website or a bot first',
+    askAdmin: 'No entries yet. Ask an administrator to add one in Settings under Websites or Channel management',
     editTitle: (name) => `Set up "${name}"`,
     states: { ready: 'Connected', connecting: 'Connecting', off: 'Off', login_expired: 'ID or secret no longer valid', replaced: 'Connected elsewhere', failed: 'Connection failed' },
     noQueues: 'No queue yet. Visitors cannot write here',
@@ -602,7 +606,7 @@ const en = {
     noModel: 'No default model is set. Visitors are asked instead',
     modeTips: { order: 'The first queue with someone available', choice: 'The visitor replies with a number', smart: 'A model reads the queue descriptions and asks the visitor when unsure', fixed: 'Always the first queue' },
     welcome: 'Welcome message',
-    welcomeTip: 'Sent when a visitor starts a new conversation. Nothing is sent if empty.',
+    welcomeTip: 'Sent when a visitor starts a new conversation. On websites it shows as soon as the chat opens. Nothing is sent if empty.',
     rules: 'Keywords',
     rulesTip: 'A first message with any of the words goes to that queue. Rules are tried in order.',
     words: 'Words',
@@ -780,7 +784,7 @@ const en = {
     replaceMessage: 'The text in the reply box is overwritten.',
   },
   guide: {
-    intro: 'Everything visitors write to your Feishu bots arrives here. Staff need no other software.',
+    intro: 'Everything visitors write on your websites and to your Feishu bots arrives here. Staff need no other software.',
     state: 'Switch to Open when you start work and new conversations are given to you. Use Busy for a break and Away when you leave.',
     list: 'Mine are the ones you serve. Waiting are the ones nobody has taken yet. Ended ones can be searched and reopened.',
     settings: 'Choose an agent to write drafts for you. If allowed, you can also serve from your own WeChat or Feishu.',
