@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "favorites",
   "name": "收藏夹",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "description": "导入浏览器书签、整理分组与图标，支持桌面导航模式及自适应尺寸的收藏夹桌面小组件与随手收藏。",
   "entry": "index.html",
   "icon": "icon.svg",

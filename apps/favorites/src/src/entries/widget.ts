@@ -58,6 +58,7 @@ const SVG = {
   close:
     '<svg class="fav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
   back: '<svg class="fav-svg is-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  next: '<svg class="fav-svg is-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
   chevron:
     '<svg class="fav-svg is-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   external:
@@ -197,6 +198,7 @@ export function mountFavoritesWidget() {
   let activeTab: SourceMode | null = null;
   let drillFolderId: number | null = null;
   let searchQuery = '';
+  let openPicker: 'source' | 'parent' | null = null;
 
   // 随手收藏草稿
   let draftUrl = '';
@@ -751,6 +753,7 @@ export function mountFavoritesWidget() {
     draftParentId = byId.get(fid)?.kind === 'folder' ? fid : 0;
     draftPinned = src === 'pinned';
     formError = '';
+    openPicker = null;
     view = 'add';
     render();
     window.requestAnimationFrame(() => {
@@ -867,6 +870,38 @@ export function mountFavoritesWidget() {
     </button>`;
   }
 
+  function renderGlassPicker(
+    kind: 'source' | 'parent',
+    currentValue: string,
+    options: { value: string; label: string }[],
+  ): string {
+    const isOpen = openPicker === kind;
+    const active = options.find((opt) => opt.value === currentValue) ?? options[0];
+    const leadIcon = currentValue === 'pinned' ? SVG.pin : currentValue === 'all' || currentValue === '0' ? SVG.bookmark : SVG.folder;
+    return `<div class="fav-picker">
+      <button type="button" class="fav-picker-trigger${isOpen ? ' is-open' : ''}" data-toggle-picker="${kind}" aria-expanded="${isOpen}">
+        <span class="fav-picker-trigger-main">
+          ${leadIcon}
+          <span class="fav-picker-trigger-label">${esc(active?.label ?? '')}</span>
+        </span>
+        <span class="fav-picker-chevron">${SVG.chevron}</span>
+      </button>
+      ${
+        isOpen
+          ? `<div class="fav-picker-menu fav-scroll" role="listbox">${options
+              .map((opt) => {
+                const selected = opt.value === currentValue;
+                return `<button type="button" class="fav-picker-opt${selected ? ' is-selected' : ''}" role="option" aria-selected="${selected}" data-pick-kind="${kind}" data-pick-value="${esc(opt.value)}">
+                  <span class="fav-picker-opt-label">${esc(opt.label)}</span>
+                  ${selected ? `<span class="fav-picker-opt-check">${SVG.check}</span>` : ''}
+                </button>`;
+              })
+              .join('')}</div>`
+          : ''
+      }
+    </div>`;
+  }
+
   function renderQuickBar() {
     const t = tr();
     const { cols } = parseGridSize();
@@ -892,26 +927,32 @@ export function mountFavoritesWidget() {
     }
 
     if (view === 'settings') {
-      const opts = [
-        `<option value="pinned"${config.source === 'pinned' ? ' selected' : ''}>${esc(t.pinned)}</option>`,
-        `<option value="all"${config.source === 'all' ? ' selected' : ''}>${esc(t.all)}</option>`,
-        ...folders.map(
-          (f) => `<option value="folder:${f.id}"${config.source === `folder:${f.id}` ? ' selected' : ''}>${esc(f.label)}</option>`,
-        ),
-      ].join('');
+      const sourcePills = [
+        { value: 'pinned', label: t.pinned },
+        { value: 'all', label: t.all },
+        ...folders.map((f) => ({ value: `folder:${f.id}`, label: f.label })),
+      ];
       root.innerHTML = `<div class="fav-bar">
-        <div class="fav-bar-form">
-          <select class="fav-select" data-pref-source aria-label="${esc(t.sourceLabel)}">${opts}</select>
+        <div class="fav-bar-pills fav-scroll-x" data-wheel-x>
+          ${sourcePills
+            .map(
+              (item) =>
+                `<button type="button" class="fav-tab${config.source === item.value ? ' is-active' : ''}" data-bar-source="${esc(item.value)}">${esc(item.label)}</button>`,
+            )
+            .join('')}
+        </div>
+        <span class="fav-bar-divider" aria-hidden="true"></span>
+        <div class="fav-bar-tools">
           ${
             cols >= 4
               ? `<button type="button" class="fav-btn${config.showLabels ? ' is-primary' : ''}" data-toggle-labels>${esc(
-                  config.showLabels ? (isEN() ? 'Titles On' : '显示名称') : isEN() ? 'Icons Only' : '仅图标',
+                  config.showLabels ? (isEN() ? 'Titles' : '显名') : isEN() ? 'Icons' : '仅图标',
                 )}</button>`
               : ''
           }
           ${cols >= 5 ? `<button type="button" class="fav-btn" data-open-app>${esc(t.openManager)}</button>` : ''}
+          <button type="button" class="fav-icon-btn is-active" data-close-panel title="${esc(t.done)}" aria-label="${esc(t.done)}">${SVG.check}</button>
         </div>
-        <button type="button" class="fav-icon-btn is-active" data-close-panel title="${esc(t.done)}" aria-label="${esc(t.done)}">${SVG.check}</button>
       </div>`;
       return;
     }
@@ -970,10 +1011,10 @@ export function mountFavoritesWidget() {
     }
 
     if (view === 'add') {
-      const folderOpts = [
-        `<option value="0"${draftParentId === 0 ? ' selected' : ''}>${esc(t.rootFolder)}</option>`,
-        ...folders.map((f) => `<option value="${f.id}"${draftParentId === f.id ? ' selected' : ''}>${esc(f.label)}</option>`),
-      ].join('');
+      const folderOptions = [
+        { value: '0', label: t.rootFolder },
+        ...folders.map((f) => ({ value: String(f.id), label: f.label })),
+      ];
       root.innerHTML = `<div class="fav-widget">
         <header class="fav-head">
           <span class="fav-title-btn">${SVG.plus}<span class="fav-title-text">${esc(t.quickAdd)}</span></span>
@@ -992,7 +1033,7 @@ export function mountFavoritesWidget() {
             !compact
               ? `<div class="fav-field">
                   <label class="fav-label">${esc(t.folderLabel)}</label>
-                  <select class="fav-select" data-field="parent">${folderOpts}</select>
+                  ${renderGlassPicker('parent', String(draftParentId), folderOptions)}
                 </div>
                 <label class="fav-check">
                   <input type="checkbox" data-field="pinned"${draftPinned ? ' checked' : ''} />
@@ -1011,13 +1052,11 @@ export function mountFavoritesWidget() {
     }
 
     if (view === 'settings') {
-      const opts = [
-        `<option value="pinned"${config.source === 'pinned' ? ' selected' : ''}>${esc(t.pinned)}</option>`,
-        `<option value="all"${config.source === 'all' ? ' selected' : ''}>${esc(t.all)}</option>`,
-        ...folders.map(
-          (f) => `<option value="folder:${f.id}"${config.source === `folder:${f.id}` ? ' selected' : ''}>${esc(f.label)}</option>`,
-        ),
-      ].join('');
+      const sourceOptions = [
+        { value: 'pinned', label: t.pinned },
+        { value: 'all', label: t.all },
+        ...folders.map((f) => ({ value: `folder:${f.id}`, label: f.label })),
+      ];
       root.innerHTML = `<div class="fav-widget">
         <header class="fav-head">
           <span class="fav-title-btn">${SVG.settings}<span class="fav-title-text">${esc(t.settings)}</span></span>
@@ -1026,7 +1065,7 @@ export function mountFavoritesWidget() {
         <div class="fav-panel fav-scroll">
           <div class="fav-field">
             <label class="fav-label">${esc(t.sourceLabel)}</label>
-            <select class="fav-select" data-pref-source>${opts}</select>
+            ${renderGlassPicker('source', config.source, sourceOptions)}
           </div>
           <div class="fav-field">
             <label class="fav-label">${esc(t.styleLabel)}</label>
@@ -1074,18 +1113,22 @@ export function mountFavoritesWidget() {
     }
 
     // 大尺寸（rows >= 3）在「置顶 / 全部」模式下显示顶层分组快速切换栏，单分组绑定保持专注视图
-    const topFolders = (children.get(0) ?? []).filter((n) => n.kind === 'folder').slice(0, 12);
+    const topFolders = (children.get(0) ?? []).filter((n) => n.kind === 'folder').slice(0, 24);
     const showTabs = tall && !searchQuery.trim() && (config.source === 'pinned' || config.source === 'all');
     const tabsHtml = showTabs
-      ? `<div class="fav-tabs fav-scroll-x" data-wheel-x>
-            <button type="button" class="fav-tab${src === 'pinned' && drillFolderId === null ? ' is-active' : ''}" data-tab="pinned">${esc(t.pinned)}</button>
-            <button type="button" class="fav-tab${src === 'all' && drillFolderId === null ? ' is-active' : ''}" data-tab="all">${esc(t.all)}</button>
-            ${topFolders
-              .map(
-                (f) =>
-                  `<button type="button" class="fav-tab${src === `folder:${f.id}` && drillFolderId === null ? ' is-active' : ''}" data-tab="folder:${f.id}">${esc(f.title)}</button>`,
-              )
-              .join('')}
+      ? `<div class="fav-tabs-bar">
+            <button type="button" class="fav-tabs-nav" data-tabs-step="-1" hidden aria-label="${esc(t.back)}">${SVG.back}</button>
+            <div class="fav-tabs fav-scroll-x" data-wheel-x>
+              <button type="button" class="fav-tab${src === 'pinned' && drillFolderId === null ? ' is-active' : ''}" data-tab="pinned">${esc(t.pinned)}</button>
+              <button type="button" class="fav-tab${src === 'all' && drillFolderId === null ? ' is-active' : ''}" data-tab="all">${esc(t.all)}</button>
+              ${topFolders
+                .map(
+                  (f) =>
+                    `<button type="button" class="fav-tab${src === `folder:${f.id}` && drillFolderId === null ? ' is-active' : ''}" data-tab="folder:${f.id}">${esc(f.title)}</button>`,
+                )
+                .join('')}
+            </div>
+            <button type="button" class="fav-tabs-nav" data-tabs-step="1" hidden aria-label="Next">${SVG.next}</button>
           </div>`
       : '';
 
@@ -1144,17 +1187,59 @@ export function mountFavoritesWidget() {
     </div>${toastText ? `<div class="fav-toast">${esc(toastText)}</div>` : ''}`;
   }
 
+  let resetBodyScroll = false;
+
+  function syncTabsNavState() {
+    const tabsEl = root.querySelector<HTMLElement>('.fav-tabs');
+    const prevBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="-1"]');
+    const nextBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="1"]');
+    if (!tabsEl || !prevBtn || !nextBtn) return;
+    const overflow = tabsEl.scrollWidth - tabsEl.clientWidth > 2;
+    prevBtn.hidden = !overflow;
+    nextBtn.hidden = !overflow;
+    if (overflow) {
+      prevBtn.disabled = tabsEl.scrollLeft <= 1;
+      nextBtn.disabled = tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 2;
+    }
+  }
+
   function render() {
-    // 保留搜索框输入焦点与光标位置
+    // 保留搜索框输入焦点与各类容器滚动位置，避免异步回填图标或切页签时跳回顶部/最左
     const activeEl = document.activeElement as HTMLInputElement | null;
     const isSearchFocused = activeEl?.hasAttribute('data-search') === true;
     const selStart = isSearchFocused ? activeEl.selectionStart : null;
     const selEnd = isSearchFocused ? activeEl.selectionEnd : null;
 
+    const prevBodyTop = resetBodyScroll ? 0 : (root.querySelector<HTMLElement>('.fav-body')?.scrollTop ?? 0);
+    const prevPanelTop = root.querySelector<HTMLElement>('.fav-panel')?.scrollTop ?? 0;
+    const prevPickerTop = root.querySelector<HTMLElement>('.fav-picker-menu')?.scrollTop ?? 0;
+    const prevTabsLeft = root.querySelector<HTMLElement>('.fav-tabs')?.scrollLeft ?? 0;
+    const prevBarLeft = root.querySelector<HTMLElement>('.fav-bar-list')?.scrollLeft ?? 0;
+    const prevPillsLeft = root.querySelector<HTMLElement>('.fav-bar-pills')?.scrollLeft ?? 0;
+    resetBodyScroll = false;
+
     const barMode = isBarMode();
     document.body.dataset.mode = barMode ? 'bar' : 'grid';
     if (barMode) renderQuickBar();
     else renderGridWidget();
+
+    const nextBody = root.querySelector<HTMLElement>('.fav-body');
+    if (nextBody && prevBodyTop) nextBody.scrollTop = prevBodyTop;
+    const nextPanel = root.querySelector<HTMLElement>('.fav-panel');
+    if (nextPanel && prevPanelTop) nextPanel.scrollTop = prevPanelTop;
+    const nextPicker = root.querySelector<HTMLElement>('.fav-picker-menu');
+    if (nextPicker && prevPickerTop) nextPicker.scrollTop = prevPickerTop;
+    const nextTabs = root.querySelector<HTMLElement>('.fav-tabs');
+    if (nextTabs) {
+      if (prevTabsLeft) nextTabs.scrollLeft = prevTabsLeft;
+      nextTabs.addEventListener('scroll', syncTabsNavState, { passive: true });
+      syncTabsNavState();
+      window.requestAnimationFrame(syncTabsNavState);
+    }
+    const nextBar = root.querySelector<HTMLElement>('.fav-bar-list');
+    if (nextBar && prevBarLeft) nextBar.scrollLeft = prevBarLeft;
+    const nextPills = root.querySelector<HTMLElement>('.fav-bar-pills');
+    if (nextPills && prevPillsLeft) nextPills.scrollLeft = prevPillsLeft;
 
     if (isSearchFocused) {
       const nextInput = root.querySelector<HTMLInputElement>('[data-search]');
@@ -1178,13 +1263,54 @@ export function mountFavoritesWidget() {
     }
     if (btn.hasAttribute('data-open-settings')) {
       view = view === 'settings' ? 'browse' : 'settings';
+      openPicker = null;
       render();
       return;
     }
     if (btn.hasAttribute('data-close-panel')) {
       view = 'browse';
+      openPicker = null;
       formError = '';
       render();
+      return;
+    }
+    const pickerKind = btn.dataset.togglePicker;
+    if (pickerKind === 'source' || pickerKind === 'parent') {
+      openPicker = openPicker === pickerKind ? null : pickerKind;
+      render();
+      return;
+    }
+    const pickKind = btn.dataset.pickKind;
+    const pickVal = btn.dataset.pickValue;
+    if (pickKind === 'source' && pickVal) {
+      const parsed = parseSource(pickVal);
+      if (parsed) {
+        config.source = parsed;
+        activeTab = null;
+        drillFolderId = null;
+        saveInstancePrefs();
+      }
+      openPicker = null;
+      render();
+      return;
+    }
+    if (pickKind === 'parent' && pickVal !== undefined) {
+      const id = Number(pickVal);
+      if (Number.isSafeInteger(id)) draftParentId = id;
+      openPicker = null;
+      render();
+      return;
+    }
+    const barSource = btn.dataset.barSource;
+    if (barSource) {
+      const parsed = parseSource(barSource);
+      if (parsed) {
+        config.source = parsed;
+        activeTab = null;
+        drillFolderId = null;
+        saveInstancePrefs();
+        render();
+      }
       return;
     }
     if (btn.hasAttribute('data-open-app')) {
@@ -1230,13 +1356,25 @@ export function mountFavoritesWidget() {
       render();
       return;
     }
+    const tabStep = btn.dataset.tabsStep;
+    if (tabStep) {
+      const tabsEl = root.querySelector<HTMLElement>('.fav-tabs');
+      if (tabsEl) {
+        const dir = Number(tabStep) < 0 ? -1 : 1;
+        tabsEl.scrollBy({ left: dir * Math.max(120, Math.round(tabsEl.clientWidth * 0.65)), behavior: 'smooth' });
+      }
+      return;
+    }
     const tabVal = btn.dataset.tab;
     if (tabVal) {
       const parsed = parseSource(tabVal);
       if (parsed) {
         activeTab = parsed;
         drillFolderId = null;
+        resetBodyScroll = true;
         render();
+        const activeTabEl = root.querySelector<HTMLElement>('.fav-tab.is-active');
+        activeTabEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       }
       return;
     }
@@ -1315,20 +1453,29 @@ export function mountFavoritesWidget() {
     'wheel',
     (event) => {
       const scroller = (event.target as Element | null)?.closest<HTMLElement>('[data-wheel-x]');
-      if (!scroller || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      if (scroller.scrollWidth <= scroller.clientWidth) return;
+      if (!scroller) return;
+      if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
       event.preventDefault();
-      scroller.scrollLeft += event.deltaY;
+      scroller.scrollLeft += delta;
+      if (scroller.classList.contains('fav-tabs')) syncTabsNavState();
     },
     { passive: false },
   );
 
   root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && view !== 'browse') {
-      event.preventDefault();
-      view = 'browse';
-      formError = '';
-      render();
+    if (event.key === 'Escape') {
+      if (openPicker) {
+        event.preventDefault();
+        openPicker = null;
+        render();
+      } else if (view !== 'browse') {
+        event.preventDefault();
+        view = 'browse';
+        formError = '';
+        render();
+      }
     }
   });
 
@@ -1337,13 +1484,17 @@ export function mountFavoritesWidget() {
     if (!host || event.source !== host || event.origin !== hostOrigin || !msg || typeof msg !== 'object') return;
     if (msg.type === 'xyzos:widget:theme') {
       applyTheme(msg.theme, msg.glass as WidgetGlass | undefined);
-      if (typeof msg.size === 'string') document.body.dataset.size = msg.size;
-      render();
+      if (typeof msg.size === 'string' && msg.size !== document.body.dataset.size) {
+        document.body.dataset.size = msg.size;
+        render();
+      }
       return;
     }
     if (msg.type === 'xyzos:widget:size' && typeof msg.size === 'string') {
-      document.body.dataset.size = msg.size;
-      render();
+      if (msg.size !== document.body.dataset.size) {
+        document.body.dataset.size = msg.size;
+        render();
+      }
       return;
     }
     if (msg.type === 'xyzos:widget:sync') {
@@ -1371,7 +1522,6 @@ export function mountFavoritesWidget() {
       render();
     } else if (msg.event === 'theme') {
       applyTheme(msg.data);
-      render();
     } else if (msg.event === 'backend:changed') {
       scheduleRefresh();
     } else if (msg.event === 'lock') {
@@ -1384,6 +1534,8 @@ export function mountFavoritesWidget() {
       void loadLibrary(false);
     }
   });
+
+  window.addEventListener('resize', syncTabsNavState);
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && sdkReady && !locked) scheduleRefresh();
