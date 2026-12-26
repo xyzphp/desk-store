@@ -113,10 +113,7 @@ for (const [output, entry, title, plugins] of pages) {
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, page(title, await bundle(entry, plugins)), 'utf8');
 }
-const widgets = [
-  ['widget.html', 'widget-grid.ts', '收藏分组'],
-  ['quickbar.html', 'quickbar.ts', '书签快捷栏'],
-];
+const widgets = [['widget.html', 'widget.ts', '收藏夹']];
 for (const [output, entry, title] of widgets) {
   const target = join(distDir, output);
   await mkdir(dirname(target), { recursive: true });

@@ -1,6 +1,5 @@
 import './widget.css';
 
-export type FavoritesWidgetMode = 'grid' | 'bar';
 type SourceMode = 'pinned' | 'all' | `folder:${number}`;
 type GridStyle = 'icon' | 'card' | 'chip';
 type ViewState = 'browse' | 'add' | 'settings';
@@ -144,7 +143,7 @@ function nodePosSort(a: BookmarkNode, b: BookmarkNode) {
   return a.position - b.position || a.id - b.id;
 }
 
-export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
+export function mountFavoritesWidget() {
   const host = window.parent !== window ? window.parent : null;
   const hostOrigin = (() => {
     try {
@@ -156,8 +155,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
   })();
 
   const urlParams = new URLSearchParams(window.location.search);
-  const defaultSize = mode === 'bar' ? '4x1' : '3x2';
-  document.body.dataset.mode = mode;
+  const defaultSize = '3x2';
   document.body.dataset.size = urlParams.get('size') || defaultSize;
   if (urlParams.get('theme') === 'dark' || urlParams.get('theme') === 'light') {
     document.documentElement.dataset.theme = urlParams.get('theme')!;
@@ -168,7 +166,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
   let seq = 0;
   let sdkReady = false;
   let appId = 'favorites';
-  let instanceKey = mode === 'bar' ? 'quickbar:default' : 'bookmarks:default';
+  let instanceKey = 'bookmarks:default';
   let locale = 'zh-CN';
   let locked = false;
   let loading = true;
@@ -572,10 +570,12 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
   function parseGridSize() {
     const size = document.body.dataset.size || defaultSize;
     const [cStr, rStr] = size.split('x');
-    const cols = Number(cStr) || (mode === 'bar' ? 4 : 3);
-    const rows = Number(rStr) || (mode === 'bar' ? 1 : 2);
+    const cols = Number(cStr) || 3;
+    const rows = Number(rStr) || 2;
     return { size, cols, rows };
   }
+
+  const isBarMode = () => parseGridSize().rows === 1;
 
   function effectiveSource(byId: Map<number, BookmarkNode>): SourceMode {
     const chosen = activeTab ?? config.source;
@@ -595,13 +595,14 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
     const { byId, children } = buildIndex();
     const src = effectiveSource(byId);
     const q = searchQuery.trim().toLowerCase();
+    const barMode = isBarMode();
 
     let items: BookmarkNode[] = [];
     let heading = tr().pinned;
     let folderContextId = 0;
     let breadcrumb = '';
 
-    if (q && mode === 'grid') {
+    if (q && !barMode) {
       heading = src === 'pinned' ? tr().pinned : src === 'all' ? tr().all : byId.get(folderIdFromSource(src) ?? 0)?.title ?? tr().all;
       items = nodes
         .filter((n) => {
@@ -610,7 +611,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
           return `${n.title} ${n.url ?? ''} ${path}`.toLowerCase().includes(q);
         })
         .sort(nodePosSort);
-    } else if (drillFolderId !== null && byId.get(drillFolderId)?.kind === 'folder') {
+    } else if (!barMode && drillFolderId !== null && byId.get(drillFolderId)?.kind === 'folder') {
       const folder = byId.get(drillFolderId)!;
       heading = folder.title;
       folderContextId = folder.id;
@@ -624,7 +625,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
     } else if (src === 'all') {
       heading = tr().all;
       folderContextId = 0;
-      if (mode === 'bar') {
+      if (barMode) {
         items = nodes.filter((n) => n.kind === 'link').sort(nodePosSort);
       } else {
         const rootKids = children.get(0) ?? [];
@@ -639,7 +640,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
       heading = folder?.title ?? tr().all;
       folderContextId = fid;
       const kids = children.get(fid) ?? [];
-      if (mode === 'bar') {
+      if (barMode) {
         // 单行快捷栏直接展示该文件夹及其子目录内的链接
         const folderIds = new Set<number>([fid]);
         const collect = (id: number, depth: number) => {
@@ -763,7 +764,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
     const href = normalizeQuickUrl(draftUrl);
     if (!href) {
       formError = t.invalidUrl;
-      if (mode === 'bar') showToast(t.invalidUrl);
+      if (isBarMode()) showToast(t.invalidUrl);
       else render();
       root.querySelector<HTMLInputElement>('[data-field="url"]')?.focus();
       return;
@@ -822,7 +823,7 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
     } catch (err) {
       saving = false;
       formError = err instanceof Error ? err.message : isEN() ? 'Failed to save' : '保存失败';
-      if (mode === 'bar') showToast(formError);
+      if (isBarMode()) showToast(formError);
       else render();
     }
   }
@@ -1150,7 +1151,9 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
     const selStart = isSearchFocused ? activeEl.selectionStart : null;
     const selEnd = isSearchFocused ? activeEl.selectionEnd : null;
 
-    if (mode === 'bar') renderQuickBar();
+    const barMode = isBarMode();
+    document.body.dataset.mode = barMode ? 'bar' : 'grid';
+    if (barMode) renderQuickBar();
     else renderGridWidget();
 
     if (isSearchFocused) {
@@ -1395,3 +1398,5 @@ export function mountFavoritesWidget(mode: FavoritesWidgetMode) {
   render();
   if (host) void callSdk('ready', {}).catch(() => undefined);
 }
+
+mountFavoritesWidget();

@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "favorites",
   "name": "收藏夹",
-  "version": "1.0.23",
-  "description": "导入浏览器书签、整理分组与图标，支持桌面导航模式以及多分组、单行快捷栏桌面小组件与随手收藏。",
+  "version": "1.0.24",
+  "description": "导入浏览器书签、整理分组与图标，支持桌面导航模式及自适应尺寸的收藏夹桌面小组件与随手收藏。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
@@ -37,23 +37,12 @@
     "widgets": [
       {
         "id": "bookmarks",
-        "title": "收藏分组",
+        "title": "收藏夹",
         "title_en": "Bookmarks",
-        "description": "按文件夹或置顶展示常用网址，支持多卡片分目录、快速搜索与随手新增收藏。",
+        "description": "在桌面直接打开常用网址或指定分组，单行可作快捷栏、大尺寸支持搜索与分组切换，并可随手收藏。",
         "entry": "widget.html",
-        "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3", "3x4", "4x4"],
+        "sizes": ["3x1", "4x1", "5x1", "6x1", "2x2", "3x2", "4x2", "3x3", "4x3", "3x4", "4x4"],
         "default_size": "3x2",
-        "allow_rail": false,
-        "transparent": true
-      },
-      {
-        "id": "quickbar",
-        "title": "书签快捷栏",
-        "title_en": "Bookmark Bar",
-        "description": "单行透明玻璃书签栏，一键打开置顶或指定分组网站，支持原地随手收藏。",
-        "entry": "quickbar.html",
-        "sizes": ["3x1", "4x1", "5x1", "6x1"],
-        "default_size": "4x1",
         "allow_rail": false,
         "transparent": true
       }
