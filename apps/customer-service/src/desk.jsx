@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar, Button, EmptyState, IconButton, Inline, List, ListItem, SearchField, SegmentedControl, Select, Sidebar, SplitLayout, Stack, Tag } from '@xyzos/desk-ui';
-import { support } from './bridge.js';
+import { support, toast } from './bridge.js';
 import { formatTime, waitedMinutes } from './format.js';
 import { useAction } from './hooks.js';
 import { Chat } from './chat.jsx';
@@ -15,7 +15,8 @@ function Row({ item, text, now, me, selected, onSelect }) {
       leading={<Avatar name={item.visitor} size={40} shape="rounded" decorative />}
       title={<span className="cs-row-head"><span>{item.visitor}</span><span className="cs-note">{formatTime(item.closedAt || item.lastAt)}</span></span>}
       subtitle={colleague ? t.servedBy(colleague, last) : last}
-      trailing={item.unread > 0 && !colleague ? <Tag tone="danger"><span aria-label={t.unread(item.unread)}>{item.unread > 99 ? '99+' : item.unread}</span></Tag>
+      trailing={item.agent ? <Tag>{t.answering}</Tag> : item.needsPerson && !colleague ? <Tag tone="danger">{t.needsPerson}</Tag>
+        : item.unread > 0 && !colleague ? <Tag tone="danger"><span aria-label={t.unread(item.unread)}>{item.unread > 99 ? '99+' : item.unread}</span></Tag>
         : item.state === 'waiting' ? <Tag tone="warning">{t.waited(waitedMinutes(item.waitingAt, now))}</Tag> : undefined} />
   );
 }
@@ -37,6 +38,20 @@ function useRecords(active, query, queue) {
     return () => clearTimeout(timer);
   }, [active, query, read]);
   return { ...list, busy, read };
+}
+
+/** 让自己的智能体先回答访客。上班和下班分开设置，这里切换的是现在这一项。 */
+function AnsweringButton({ text, me, onChanged }) {
+  const t = text.answering;
+  const [busy, run] = useAction(useCallback((message) => toast(message, 'error'), []));
+  const shift = me.state === 'away' ? 'away' : 'open';
+  const on = me.answering[shift];
+  const toggle = () => run(async () => {
+    await support('PUT', 'answering', { body: { [shift]: !on } });
+    toast(on ? t.turnedOff[shift] : t.turnedOn[shift]);
+    onChanged();
+  });
+  return <IconButton className="cs-answering" variant="quiet" icon="bot" pressed={on} data-guide="answering" label={on ? t.on[shift] : t.off[shift]} disabled={busy} onClick={toggle} />;
 }
 
 /** 会话：左边是列表，右边是选中的对话；窄窗口一次只显示一边。 */
@@ -95,6 +110,7 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
                 options={['open', 'busy', 'away'].map((value) => ({ value, label: text.state[value], description: text.state.tips[value] }))} />
             </div>
             <span className="cs-footer-end">
+              {me.answering?.allowed ? <AnsweringButton text={text} me={me} onChanged={desk.reload} /> : null}
               {phone?.active ? (
                 <IconButton className="cs-phone" data-stuck={phone.stuck ? '' : undefined} variant="quiet" icon="smartphone" onClick={() => onSettings('mine')}
                   label={(phone.stuck ? text.phone.stuckShort : text.phone.on)(text.phone.platforms[phone.platform] ?? text.phone.platforms.other)} />

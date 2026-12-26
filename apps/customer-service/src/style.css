@@ -68,6 +68,10 @@ html, body, #root {
   color: var(--accent);
 }
 
+.cs-answering[aria-pressed='true'] {
+  color: var(--accent);
+}
+
 .cs-phone[data-stuck] {
   color: var(--ds-warning);
 }
@@ -316,6 +320,19 @@ html, body, #root {
   overflow: auto;
   border: 1px dashed var(--border);
   border-radius: var(--ds-radius-md);
+}
+
+/* 智能体正在回答：写明一发送就由自己接手。 */
+.cs-serving {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+
+.cs-serving-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .cs-draft-close {

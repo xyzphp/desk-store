@@ -138,6 +138,7 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     await support('POST', `messages/${message.id}/retry`, { body: {} });
     await load();
   });
+  const answerer = (agent) => act('agent', { agent }, () => toast(agent ? t.handedToAgent(data.agent.name) : t.handedToMe));
   const written = data.draft && data.draft.id !== taken[id] ? data.draft : null;
   const takeWritten = async () => {
     if (draft.trim() && !(await confirm({ title: text.draft.replaceTitle, message: text.draft.replaceMessage, okText: text.draft.replace }))) return;
@@ -161,12 +162,12 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     id: message.id,
     text: message.text,
     own: message.kind !== 'visitor',
-    author: message.kind === 'visitor' ? conversation.visitor : message.kind === 'auto' ? t.auto : message.user,
+    author: message.kind === 'visitor' ? conversation.visitor : message.kind === 'auto' ? t.auto : message.kind === 'agent' ? message.draftBy || t.agent : message.user,
     time: formatTime(message.at),
     dateTime: new Date(message.at).toISOString(),
     actions: t.states[message.state] || message.draftBy ? (
       <span className="cs-delivery" data-state={message.state}>
-        {message.draftBy ? text.draft.by(message.draftBy) : null}
+        {message.kind === 'agent' ? t.byAgent : message.draftBy ? text.draft.by(message.draftBy) : null}
         {t.states[message.state]}
         {t.states[message.state] && message.state !== 'pending' && (mine || me.supervise) ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => resend(message)}>{t.resend}</Button> : null}
       </span>
@@ -208,6 +209,12 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         ) : <MessageThread key={group.id} label={t.messages} items={group.messages.map(row)} />))}
       </div>
       <div className="cs-reply" data-guide="reply">
+        {mine && conversation.agent ? (
+          <div className="cs-serving" role="status">
+            <Icon name="bot" /><Text size="sm" className="cs-serving-text">{t.agentServing(data.agent?.name || t.agent)}</Text>
+            <Button size="sm" disabled={busy} onClick={() => answerer(false)}>{t.takeMyself}</Button>
+          </div>
+        ) : null}
         {mine && conversation.reachable && written ? (
           <DraftCard draft={written} text={text} busy={busy} onUse={takeWritten} onAgain={write} onDiscard={discard} onOpenItem={(itemId) => setOpened({ id: itemId })}
             onAnswer={() => setOpened({ question: written.question || lastQuestion, gapId: written.id })} />
@@ -215,7 +222,8 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         {mine && conversation.reachable ? (
           <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
             tools={<>
-              {data.agent ? <IconButton icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
+              {data.agent?.answers && !conversation.agent ? <IconButton icon="bot" label={t.giveToAgent(data.agent.name)} disabled={busy} onClick={() => answerer(true)} /> : null}
+              {data.agent && !conversation.agent ? <IconButton icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
               <IconButton icon="book-open" label={text.knowledge.lookup} disabled={busy} onClick={() => setDialog('lookup')} />
             </>}
             labels={{ send: t.send, sending: t.sending, stop: t.stop }} inputProps={{ placeholder: t.placeholder, maxLength: 2000, rows: 2 }} />

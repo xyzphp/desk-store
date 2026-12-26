@@ -70,13 +70,14 @@ function App({ context }) {
 
   const setState = useCallback(async (state) => {
     try {
-      await support('PUT', 'state', { body: { state } });
+      const { away } = await support('PUT', 'state', { body: { state } }) ?? {};
+      if (away) toast(text.answering.back(away));
       desk.setData((current) => (current ? { ...current, me: { ...current.me, state } } : current));
       await desk.reload();
     } catch (failure) {
       toast(errorText(failure), 'error');
     }
-  }, [desk.reload, desk.setData]);
+  }, [desk.reload, desk.setData, text]);
 
   const tourSteps = useMemo(() => {
     const target = (name) => () => root.current?.querySelector(`[data-guide="${name}"]`);
@@ -88,9 +89,10 @@ function App({ context }) {
       { title: text.desk.filter, description: guide.list, target: target('filter') },
       ...(view.conversation ? [{ title: text.chat.reply, description: guide.chat, target: target('reply') }] : []),
       { title: text.knowledge.label, description: guide.knowledge, target: target('knowledge') },
+      ...(me?.answering?.allowed ? [{ title: text.answering.title, description: guide.answering, target: target('answering') }] : []),
       { title: text.settings.title, description: me?.manage ? guide.manage : guide.settings, target: target('settings') },
     ];
-  }, [text, view.section, view.conversation, me?.manage]);
+  }, [text, view.section, view.conversation, me?.manage, me?.answering?.allowed]);
 
   if (!me) {
     return (

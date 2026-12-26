@@ -23,7 +23,7 @@ export function SettingsDrawer({ text, me, tab, platformName, onTab, onClose, on
       <Drawer open size="md" title={t.title} titlebarPlatform={platformName} onCancel={onClose}>
         {me.manage ? <Tabs aria-label={t.title} items={tabs} value={tab} onChange={onTab} /> : mine}
       </Drawer>
-      {editing?.queue ? <QueueDrawer {...edited} queue={editing.queue} accounts={manage.data.accounts} bases={manage.data.knowledge} sharing={manage.data.settings.phone !== undefined} /> : null}
+      {editing?.queue ? <QueueDrawer {...edited} queue={editing.queue} accounts={manage.data.accounts} bases={manage.data.knowledge} sharing={manage.data.settings.phone !== undefined} answers={me.answering !== undefined} /> : null}
       {editing?.entry ? <EntryDrawer {...edited} entry={editing.entry} queues={manage.data.queues} model={manage.data.model} /> : null}
     </>
   );
@@ -33,7 +33,7 @@ function Mine({ text, me, onChanged }) {
   return (
     <Stack gap="lg">
       {me.phone?.allowed ? <Phone text={text} onChanged={onChanged} /> : null}
-      <Agents text={text} />
+      <Agents text={text} onChanged={onChanged} />
     </Stack>
   );
 }
@@ -84,13 +84,13 @@ function Phone({ text, onChanged }) {
   );
 }
 
-/** 每个队列由哪个智能体写草稿，以及写草稿时要遵守的说明。选择后立即保存。 */
-function Agents({ text }) {
+/** 每个队列用哪个智能体，它要遵守的说明，以及要不要让它直接回答访客。选择后立即保存。 */
+function Agents({ text, onChanged }) {
   const t = text.agents;
   const state = useLoad(() => support('GET', 'reception'), 'reception');
   const [written, setWritten] = useState({});
   const [busy, run] = useAction(useCallback((message) => toast(message, 'error'), []));
-  const { allowed, agents = [], queues = [] } = state.data ?? {};
+  const { allowed, agents = [], queues = [], answering } = state.data ?? {};
   const textOf = (agent) => written[agent.id] ?? agent.instructions;
   useEffect(() => {
     // 已经保存的说明不再当作修改。
@@ -106,6 +106,12 @@ function Agents({ text }) {
     });
     toast(text.saved);
     await state.reload();
+  });
+  const answer = (patch) => run(async () => {
+    await support('PUT', 'answering', { body: patch });
+    toast(text.saved);
+    await state.reload();
+    onChanged();
   });
   const setQueue = (id, patch) => save(queues.map((queue) => (queue.id === id ? { ...queue, ...patch } : queue)));
   const chosen = agents.filter((agent) => queues.some((queue) => queue.agentId === agent.id));
@@ -127,6 +133,17 @@ function Agents({ text }) {
                 </span>
               </SettingsRow>
             ))}
+            {answering && queues.some((queue) => queue.answers) ? (
+              <div className="cs-section" data-guide="answering-settings">
+                <h4 className="cs-subtitle">{text.answering.title}<HelpTip text={text.answering.tip} /></h4>
+                {['open', 'away'].map((shift) => (
+                  <SettingsRow key={shift} label={text.answering[`${shift}Label`]} tip={text.answering[`${shift}Tip`]}>
+                    <Switch aria-label={text.answering[`${shift}Label`]} checked={answering[shift]} disabled={busy || !answering.ready && !answering[shift]} onCheckedChange={(on) => answer({ [shift]: on })} />
+                  </SettingsRow>
+                ))}
+                {answering.ready ? null : <Notice tone="warning">{queues.some((queue) => queue.answers && queue.agentId) ? text.answering.noKnowledge : text.answering.noAgent}</Notice>}
+              </div>
+            ) : null}
             {chosen.map((agent) => (
               <div key={agent.id} className="cs-section">
                 <Field label={t.instructions(agent.name)} tip={t.instructionsTip} hint={agent.model ? t.model(agent.model) : t.noModel}>

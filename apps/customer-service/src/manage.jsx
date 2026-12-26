@@ -40,13 +40,13 @@ export function Queues({ text, manage, onEdit }) {
   );
 }
 
-export function QueueDrawer({ queue, text, accounts, bases, sharing, platformName, onClose, onSaved }) {
+export function QueueDrawer({ queue, text, accounts, bases, sharing, answers, platformName, onClose, onSaved }) {
   const t = text.queues;
   const [form, setForm] = useState(() => ({
     name: queue.name ?? '', publicName: queue.publicName && queue.publicName !== queue.name ? queue.publicName : '', description: queue.description ?? '', mode: queue.mode ?? 'auto',
     capacity: queue.capacity ?? 5, waitMinutes: queue.waitMinutes ?? 3, hours: queue.hours ?? null,
     members: (queue.members ?? []).map(({ id, name, backup, allowed }) => ({ id, name, backup, allowed })),
-    aiMode: queue.aiMode ?? 'off', knowledge: (queue.knowledge ?? []).filter((id) => bases.some((base) => base.id === id)), personalKnowledge: queue.personalKnowledge ?? false, shared: queue.shared ?? true,
+    aiMode: queue.aiMode ?? 'off', knowledge: (queue.knowledge ?? []).filter((id) => bases.some((base) => base.id === id)), personalKnowledge: queue.personalKnowledge ?? false, humanTopics: queue.humanTopics ?? [], shared: queue.shared ?? true,
   }));
   const [error, setError] = useState('');
   const [busy, run] = useAction(setError);
@@ -59,16 +59,18 @@ export function QueueDrawer({ queue, text, accounts, bases, sharing, platformNam
   });
   const save = () => run(async () => {
     setError('');
+    if (form.aiMode === 'answer' && queue.aiMode !== 'answer' && !(await confirm({ title: t.answerTitle(form.name.trim()), message: t.answerMessage, okText: t.answerOk }))) return;
     const body = {
       name: form.name.trim(), publicName: form.publicName.trim(), description: form.description.trim(), mode: form.mode, capacity: form.capacity ?? 5, waitMinutes: form.waitMinutes ?? 0,
       hours: form.hours, members: form.members.map(({ id, backup }) => ({ id, backup })),
-      aiMode: form.aiMode, knowledge: form.knowledge, personalKnowledge: form.personalKnowledge, ...(sharing ? { shared: form.shared } : {}), revision: queue.revision ?? 0,
+      aiMode: form.aiMode, knowledge: form.knowledge, personalKnowledge: form.personalKnowledge, ...(answers ? { humanTopics: form.humanTopics } : {}), ...(sharing ? { shared: form.shared } : {}), revision: queue.revision ?? 0,
     };
     await support(queue.id ? 'PUT' : 'POST', queue.id ? `queues/${queue.id}` : 'queues', { body });
     toast(queue.id ? text.saved : t.created);
     onSaved();
   });
-  const invalid = !form.name.trim() || (form.hours && (form.hours.days.length === 0 || !form.hours.from || !form.hours.to || form.hours.from === form.hours.to));
+  const unfounded = form.aiMode === 'answer' && form.knowledge.length === 0 && !form.personalKnowledge;
+  const invalid = !form.name.trim() || unfounded || (form.hours && (form.hours.days.length === 0 || !form.hours.from || !form.hours.to || form.hours.from === form.hours.to));
   return (
     <Drawer open size="md" title={queue.id ? t.editTitle(queue.name) : t.add} busy={busy} closeOnBackdrop={false} titlebarPlatform={platformName} onCancel={onClose}
       footer={<Actions text={text} busy={busy} disabled={invalid} onClose={onClose} onSave={save} />}>
@@ -122,12 +124,13 @@ export function QueueDrawer({ queue, text, accounts, bases, sharing, platformNam
             </div>
           </>
         ) : null}
-        <SettingsRow label={t.drafts} tip={t.draftsTip}>
-          <Switch aria-label={t.drafts} checked={form.aiMode === 'draft'} disabled={busy} onCheckedChange={(on) => set({ aiMode: on ? 'draft' : 'off' })} />
+        <SettingsRow label={t.ai} tip={t.aiTip}>
+          <SegmentedControl aria-label={t.ai} value={form.aiMode} disabled={busy} onChange={(aiMode) => set({ aiMode })}
+            options={['off', 'draft', ...(answers ? ['answer'] : [])].map((value) => ({ value, label: t.aiModes[value] }))} />
         </SettingsRow>
-        {form.aiMode === 'draft' ? (
+        {form.aiMode !== 'off' ? (
           <>
-            <Field label={t.knowledge} tip={t.knowledgeTip} hint={bases.length === 0 ? t.noKnowledge : undefined}>
+            <Field label={t.knowledge} tip={t.knowledgeTip} hint={bases.length === 0 ? t.noKnowledge : unfounded ? t.needsKnowledge : undefined}>
               <MultiSelect value={form.knowledge} disabled={busy || bases.length === 0} onValueChange={(knowledge) => set({ knowledge })}>
                 {bases.map((base) => <option key={base.id} value={base.id}>{base.name}</option>)}
               </MultiSelect>
@@ -135,6 +138,11 @@ export function QueueDrawer({ queue, text, accounts, bases, sharing, platformNam
             <SettingsRow label={t.personalKnowledge} tip={t.personalKnowledgeTip}>
               <Switch aria-label={t.personalKnowledge} checked={form.personalKnowledge} disabled={busy} onCheckedChange={(personalKnowledge) => set({ personalKnowledge })} />
             </SettingsRow>
+            {form.aiMode === 'answer' ? (
+              <Field label={t.topics} tip={t.topicsTip}>
+                <TagInput aria-label={t.topics} placeholder={t.topicsPlaceholder} value={form.humanTopics} maxTags={20} disabled={busy} onValueChange={(topics) => set({ humanTopics: topics.map((topic) => topic.slice(0, 20)) })} />
+              </Field>
+            ) : null}
           </>
         ) : null}
       </Stack>

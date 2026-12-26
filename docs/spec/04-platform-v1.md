@@ -112,9 +112,10 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 | 路径 | 用途 |
 | --- | --- |
 | GET `desk`、PUT `state` | 自己的接待状态、队列和进行中的会话，约每 4 秒读取一次，`viewing` 表示正在看的会话 |
+| PUT `answering` | 让自己的智能体直接回答访客 `{ open, away }`，分别对应上班和离开时，不写的不变 |
 | GET / PUT `phone` | 自己绑定的消息渠道，是否在那里接待访客 `{ bindingId, active, drafts }`。管理员没有开放时 `allowed` 为 `false` |
 | GET `queues`、GET `records` | 可以转接的队列和客服、已结束的会话 |
-| GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks` |
+| GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks`、`agent` |
 | GET / PUT `reception`、POST `drafts/{id}/discard` | 自己在每个队列使用的智能体和接待说明，丢弃草稿 |
 | GET / POST `knowledge`，PUT / DELETE `knowledge/{id}`，GET / POST `knowledge/{id}/items`，GET / PUT / DELETE `items/{id}`，POST `items/{id}/report` | 知识库和内容，修改全局的需要 `knowledge` |
 | POST `search`、POST `answer` | 在知识库里查找、生成回答，后者可能需要两分钟 |
@@ -130,7 +131,9 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。
 
-`conversations/{id}` 在会话由当前用户负责时，另返回 `agent` 和 `draft`。宿主只把草稿交给负责的客服，从不自动发送。采用草稿时，在 `messages` 的请求里带上 `draftId`。模型调用由宿主完成并计入本应用的 AI 上限，应用不需要声明 `ai.complete`。
+`conversations/{id}` 在会话由当前用户负责时，另返回 `agent` 和 `draft`。宿主只把草稿交给负责的客服，从不自动发送。`agent.answers` 表示现在可以交给智能体直接回答，用 `agent` 动作的 `{ agent }` 切换。采用草稿时，在 `messages` 的请求里带上 `draftId`。模型调用由宿主完成并计入本应用的 AI 上限，应用不需要声明 `ai.complete`。
+
+队列的 `aiMode` 为 `off`、`draft` 或 `answer`，`answer` 允许客服打开代答，`humanTopics` 是必须由人处理的话题。会话的 `agent` 表示智能体正在回答，`needsPerson` 表示等人工处理。消息的 `kind` 为 `agent` 时由智能体直接发出，`draftBy` 是它的名称。`desk` 的 `me` 没有 `answering` 时是不支持代答的旧版宿主。
 
 返回内容不含机器人凭据，也不含访客在渠道里的编号。
 

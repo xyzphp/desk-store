@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "customer-service",
   "name": "客服",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "接待从网站、飞书来咨询的访客：按队列分给客服账号，在网页或自己的微信、飞书里回复，转接给同事，把问题转成任务。可以建知识库，让自己的智能体写回复草稿。",
   "entry": "index.html",
   "icon": "icon.svg",
