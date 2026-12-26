@@ -89,3 +89,30 @@ func TestWallpaperPackMedia(t *testing.T) {
 		})
 	}
 }
+
+func TestWallpaperControlRequiresWallpaperExtension(t *testing.T) {
+	without := Manifest{
+		Format:   2,
+		Entry:    "index.html",
+		Platform: &Platform{Uses: []string{"wallpaper.control"}},
+	}
+	if err := without.validatePlatform(); err == nil {
+		t.Fatal("wallpaper.control without provides.wallpaper must be rejected")
+	}
+	with := Manifest{
+		Format: 2,
+		Entry:  "index.html",
+		Platform: &Platform{
+			Uses: []string{"wallpaper.control"},
+			Provides: map[string]json.RawMessage{
+				"wallpaper": json.RawMessage(`{"light":{"poster":"wallpapers/a.jpg"},"dark":{"poster":"wallpapers/a.jpg"},"rotation":{"provider":"bing"}}`),
+			},
+		},
+	}
+	if err := with.validatePlatform(); err != nil {
+		t.Fatalf("wallpaper.control with provides.wallpaper: %v", err)
+	}
+	if !slices.Contains(with.formatTwoCapabilities(), "uses.wallpaper.control") {
+		t.Fatal("uses.wallpaper.control capability mark missing")
+	}
+}

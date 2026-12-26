@@ -2,12 +2,27 @@
   "format": 2,
   "slug": "daily-scenery",
   "name": "每日风景",
-  "version": "1.0.4",
+  "version": "1.1.1",
   "description": "每天换一张新风景，自选图片来源，保存最近 10 张，随时切换或幻灯片轮播。",
   "entry": "index.html",
   "icon": "icon.jpg",
   "requires": { "platform": 1 },
+  "surfaces": {
+    "widgets": [
+      {
+        "id": "controls",
+        "title": "每日风景",
+        "title_en": "Daily Scenery",
+        "description": "在桌面预览今日风景、一键换图、切换轮换模式与回看历史壁纸。",
+        "entry": "widget.html",
+        "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3"],
+        "default_size": "3x2",
+        "transparent": true
+      }
+    ]
+  },
   "platform": {
+    "uses": ["wallpaper.control"],
     "provides": {
       "wallpaper": {
         "light": { "poster": "wallpapers/bing-default.jpg" },

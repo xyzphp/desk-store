@@ -2,14 +2,29 @@
   "format": 2,
   "slug": "nature-scenes",
   "name": "自然风景",
-  "version": "1.0.2",
+  "version": "1.1.1",
   "description": "森林、草原与星空，三种会呼吸的风景。在应用设置里切换场景，随主题呈现昼夜。",
   "entry": "index.html",
   "icon": "icon.jpg",
   "requires": {
     "platform": 1
   },
+  "surfaces": {
+    "widgets": [
+      {
+        "id": "controls",
+        "title": "自然风景",
+        "title_en": "Nature Scenes",
+        "description": "在桌面快捷切换森林、草原与星空场景，并控制动态效果。",
+        "entry": "widget.html",
+        "sizes": ["2x2", "3x2", "4x2", "3x3"],
+        "default_size": "3x2",
+        "transparent": true
+      }
+    ]
+  },
   "platform": {
+    "uses": ["wallpaper.control"],
     "provides": {
       "wallpaper": {
         "light": {

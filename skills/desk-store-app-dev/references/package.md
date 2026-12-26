@@ -81,13 +81,24 @@ appcheck summary ./apps/my-app
 
 `check` 接受完整应用目录、含 `manifest.json` 的包目录或 ZIP。完整应用目录可以触发 `build.json` 构建。省略路径会读取当前目录的 `apps/`，独立开发优先写明路径。
 
-把 ZIP 上传到自己的测试系统完成安装确认、授权和联调。更新已发布包时提升版本号，补充 CHANGELOG，保留已发布数据库迁移的原始内容。只修改商店简介或 README 时可沿用包版本。
+把 ZIP 上传到自己的测试系统完成安装确认、授权和联调。更新已发布包时**必须严格递增语义版本号**（即便仅修改图标、文案或前端样式，已发布版本也不可同号覆盖），同步更新前端 `src/package.json` 版本与 `CHANGELOG.md`，并保持已发布数据库迁移的原始字节不变。只修改商店简介或 README 时可沿用包版本。
+
+升级时留意权限摘要变化：`ui`、`ui.window-help`、`workspace.state`、`desktop.prefs`、`image.sanitize`、`files.pick`、`files.save` 属于静默能力，新增时宿主可直接平滑升级；而新增 `ai.complete`、外部域名、公开入库路由或配置项会进入更新变更清单，由管理员二次确认后安装。
+
+### 本地签名镜像快速联调
+
+高频迭代 UI 或升级迁移逻辑时，反复手传 ZIP 或等待远端 CI 会明显拖慢节奏，可在独立商店仓库中搭建本地测试镜像：
+
+1. 用 `appcheck keygen` 生成**仅用于本机联调的测试密钥**，存放在 `.gitignore` 排除的本机文件（绝不提交仓库、绝不在日志或终端打印私钥内容），并在本机临时构建目录使用。
+2. 编写本地脚本一键执行构建、签名与静态文件服务（响应头设 `Cache-Control: no-store`，避免浏览器或宿主缓存旧索引与旧图标）。
+3. 在本机测试系统的「应用商店 → 商店源」添加该本机 HTTP 镜像并核对本地测试公钥指纹；后续每次改完代码只需重跑本地构建脚本，即可在商店内一键点击「更新」完成原地升级验收。
+4. 真实发布仍完全交由远端受保护 CI 环境（`store-publish` Secret）签名，本机测试密钥与生产发布密钥严格隔离。
 
 联调完成后，可将完整 `apps/my-app/` 源码交给商店维护者，也可按下文在作者仓库发布签名来源，再只提交仓库登记 PR。
 
 ## 在自己的仓库发布
 
-无需提交到官方商店时，可在独立 GitHub 仓库中发布单个应用的签名来源（仓库内 `apps/` 仅放 1 个应用）：
+无需提交到官方商店时，可在独立 GitHub 仓库中发布单个或多个应用的签名来源（公开仓库可用 Pages，私有仓库可将签名静态目录发布到独立分发分支如 `store-dist`）：
 
 ```sh
 appcheck init-app-source -repo https://github.com/<owner>/<repo> -name "<应用名>" -slug <slug>
@@ -95,8 +106,9 @@ appcheck keygen
 ```
 
 1. 把 `keygen` 输出的公钥写入 `store.config.json` 的 `keys`，私钥存入仓库受保护环境 `store-publish` 的 Secret `DESK_STORE_SIGNING_KEY`。
-2. 在 GitHub 仓库设置中将 Pages 来源设为 GitHub Actions；生成的工作流会调用 `xyzphp/desk-store/.github/workflows/publish-single-app.yml@main` 完成无密钥构建、受保护签名与部署。
-3. 推送到 `main` 后，安装者在目标系统直接输入 `https://github.com/<owner>/<repo>` 并核对公钥指纹即可安装和接收同源更新。
+2. **`store.config.json` 中声明的 `repository` 必须与接入时填写的规范 GitHub 仓库地址完全一致**（如 `https://github.com/<owner>/<repo>`），否则宿主在读取商店信息时会因来源校验不一致而拒绝接入。
+3. 公开仓库可在 GitHub 仓库设置中将 Pages 来源设为 GitHub Actions；私有仓库直接走 GitHub 分发分支时，在宿主添加商店源时配置具备只读内容权限的访问令牌（需要代理的网络环境按需配置商店源代理），无需额外自建文件服务器。
+4. 推送到 `main` 后，安装者在目标系统直接输入 `https://github.com/<owner>/<repo>` 并核对公钥指纹即可安装和接收同源更新。
 
 GPT 监控的 `xyzphp/codexMeter` 仓库采用专用 Release 流程。修改扩展包后递增清单版本和变更日志，推送 `main` 且命中工作流路径过滤时，`Publish App Source` 自动构建、签名并更新 `desk-store-source` Release，更新时最后上传索引。也可手动触发该工作流。安装者在支持该来源的目标系统填写仓库地址并核对指纹。通用初始化命令仍生成 Pages 工作流，Release 地址解析目前仅对 GPT 监控适配，其他应用采用这一方式前需完成宿主地址及资源路径适配。详细发布步骤与排查见下方独立发布文档。
 

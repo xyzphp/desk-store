@@ -86,6 +86,12 @@ overlay 保留玻璃雨滴运动，替换底图时继续播放。density_overlay
 
 sprites 为每种鱼的横向十帧图集，支持 1–10 种。可选标识为 cardinalfish、chromis、anthias_pink、damselfish、blue_tang、yellow_tang、wrasse、butterflyfish、yellow_goby、clownfish。宿主设置提供鱼类、数量、气泡大小和密度、场景和个人亮暗底图。鱼群运动与指针交互由宿主实现。
 
+## 专属桌面小组件（`wallpaper.control`）
+
+壁纸应用可在 `surfaces.widgets` 声明专属桌面小组件，并在 `platform.uses` 中声明 `wallpaper.control`（需配合支持 `uses.wallpaper.control` 的宿主）。用户安装并授权该壁纸应用后，即可在桌面右键「添加小组件」中看到对应微件，直接在桌面切换场景、开关雨滴、调节鱼群/气泡、一键换图或一键将本应用设为桌面壁纸。
+
+`wallpaper.control` 严格限定为自作用域：只能读写调用者自身 `slug` 的壁纸状态与设置，动态轮换图或个人上传底图由宿主以 `Blob` 形式通过桥接返回（前端用 `URL.createObjectURL` 展示并在更新及 `pagehide` 时释放），避免沙箱页面直接接触带 Cookie 的内部接口。
+
 ## 验证与素材
 
 运行 `appcheck check` 与 `summary` 核对媒体路径、大小、格式和扩展点。安装、启用并取得应用权限后，从「外观设置 → 桌面壁纸」选用，用缩略图齿轮进入设置。验收覆盖亮暗主题、桌面、锁屏、减少动态效果、刷新预载及卸载回退。

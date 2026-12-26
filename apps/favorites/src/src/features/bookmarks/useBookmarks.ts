@@ -105,12 +105,21 @@ export function useBookmarks(overlay?: { draft: BookmarkEdit; onSaved(): void })
     edit({ edit: createBookmarkEdit(kind, parent, node) });
   }
   useEffect(() => {
-    if (overlay || launch.params.create !== 'link' || !library.active) return;
+    if (overlay || !library.active) return;
+    const rawFolder = launch.params.folderId;
+    if (typeof rawFolder === 'number' && Number.isSafeInteger(rawFolder)) {
+      if (rawFolder === 0 || index.byId.get(rawFolder)?.kind === 'folder') {
+        touched.current = true;
+        editVersion.current++;
+        setView((previous) => ({ ...previous, folder: rawFolder, query: '' }));
+      }
+    }
+    if (launch.params.create !== 'link') return;
     if (launch.restored && touched.current) return;
     touched.current = !launch.restored;
     editVersion.current++;
     setView((previous) => ({ ...previous, edit: createBookmarkEdit('link', previous.folder) }));
-  }, [launch, library.active, overlay]);
+  }, [launch, library.active, overlay, index]);
 
   async function mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, committed?: () => void) {
     return task.run(async (signal, current) => {

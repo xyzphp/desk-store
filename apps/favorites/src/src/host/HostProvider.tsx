@@ -59,6 +59,14 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const [route, query = ''] = path.split('?');
   if (route === 'bookmarks' && (options.method ?? 'GET') === 'GET') return readLibrary(options) as Promise<T>;
   const rest = route === 'bookmarks' ? '/library' : `/${route.replace(/^bookmarks\//, '')}`;
+  const method = (options.method ?? 'GET').toUpperCase();
+  const isMutation =
+    method !== 'GET' && rest !== '/icons/batch' && rest !== '/preview' && rest !== '/icons/extract';
+  const notifyWidgets = () => {
+    if (typeof window !== 'undefined' && window.parent !== window) {
+      window.parent.postMessage({ type: 'xyzos:widget:sync', data: { kind: 'refresh', ts: Date.now() } }, '*');
+    }
+  };
   if ((rest === '/preview' || rest === '/import') && options.body instanceof Blob) {
     const file = options.body;
     const params = new URLSearchParams(query);
@@ -66,14 +74,32 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const digest = Object.entries(options.headers ?? {}).find(([key]) => key.toLowerCase() === 'x-import-digest')?.[1];
     if (digest) params.set('digest', digest);
     const target = params.size ? `${rest}?${params}` : rest;
-    return backendUploadJSON<T>(target, file, file instanceof File ? file.name : 'bookmarks.html', options.signal, options.fallbackError);
+    const uploaded = backendUploadJSON<T>(
+      target,
+      file,
+      file instanceof File ? file.name : 'bookmarks.html',
+      options.signal,
+      options.fallbackError,
+    );
+    return rest === '/import'
+      ? uploaded.then((value) => {
+          notifyWidgets();
+          return value;
+        })
+      : uploaded;
   }
   const result = backendJSON<T>(query ? `${rest}?${query}` : rest, options);
   // 原版保存「桌面导航」开关后由宿主直接读到新设置；商店版要请系统重新读取 state_route，
   // 菜单栏的模式切换才会立即出现或收起「导航」入口（不必刷新页面）。
-  if (rest === '/settings' && options.method === 'PUT') {
+  if (rest === '/settings' && method === 'PUT') {
     return result.then(async (value) => {
       await refreshDesktopMode().catch(() => undefined);
+      return value;
+    });
+  }
+  if (isMutation) {
+    return result.then((value) => {
+      notifyWidgets();
       return value;
     });
   }

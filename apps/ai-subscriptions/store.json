@@ -1,0 +1,8 @@
+{
+  "summary": "按账号隔离记录 AI 订阅账单，支持多币种自动换算人民币、起止日期管理、桌面小组件汇总与 AI MCP 查询。",
+  "category": "productivity",
+  "tags": ["AI", "订阅", "账单", "汇率", "小组件"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

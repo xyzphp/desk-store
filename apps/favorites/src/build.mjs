@@ -68,6 +68,41 @@ function page(title, { script, style }) {
 `;
 }
 
+async function bundleWidget(entry) {
+  const result = await esbuild.build({
+    entryPoints: [join(root, 'src/entries', entry)],
+    bundle: true,
+    format: 'iife',
+    target: ['es2022'],
+    minify: true,
+    legalComments: 'none',
+    write: false,
+    outfile: join(distDir, 'widget.js'),
+  });
+  const script = result.outputFiles.find((file) => file.path.endsWith('.js'))?.text;
+  const style = result.outputFiles.find((file) => file.path.endsWith('.css'))?.text ?? '';
+  if (!script) throw new Error(`Incomplete widget bundle: ${entry}`);
+  return { script, style };
+}
+
+function widgetPage(title, { script, style }) {
+  const safe = (text) => text.replaceAll('</script', '<\\/script').replaceAll('</style', '<\\/style');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+  <style>${safe(style)}</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>${safe(script)}</script>
+</body>
+</html>
+`;
+}
+
 const pages = [
   ['index.html', 'window.tsx', '收藏夹', [overlayProxies]],
   ['navigation/index.html', 'navigation.tsx', '导航', [overlayProxies]],
@@ -77,5 +112,11 @@ for (const [output, entry, title, plugins] of pages) {
   const target = join(distDir, output);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, page(title, await bundle(entry, plugins)), 'utf8');
+}
+const widgets = [['widget.html', 'widget.ts', '收藏夹']];
+for (const [output, entry, title] of widgets) {
+  const target = join(distDir, output);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, widgetPage(title, await bundleWidget(entry)), 'utf8');
 }
 console.log('favorites ui built');

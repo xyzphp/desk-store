@@ -24,6 +24,7 @@
 | `theme` | 主题或外观变化，结构同 `init.theme`；页面应写入 `<html data-theme>` 与 `--accent`，并按 `appearance` 写入根属性与变量（托管组件库的 `HostAppearanceRoot` 会自动处理） |
 | `insets` | 仅 `desktop` 入口：系统界面占用的区域变化，`{ top, right, bottom, left, workarea: { x, y, width, height }, cards: { width, height, railHeight } }`（CSS 像素，相对页面视口）。页面据此布局，避免内容落在系统界面下方 |
 | `wallpaper` | 仅声明 `wallpaper.mirror` 的 `desktop` 入口：当前壁纸 `{ name, motion, image?, media?, assets?, slideshow? }`：内置壁纸只有 `name`，上传底图为 `image`（Blob），商店壁纸为 `media` 与 `assets`（`{ 资源路径: Blob }`）；`motion` 为 `false` 时页面应停止动画（页面隐藏或用户关闭动态壁纸）；壁纸、主题或轮播变化时重发 |
+| `wallpaper:control` | 仅声明 `wallpaper.control` 的窗口或小组件入口：本应用壁纸启用状态或设置发生变化时下发 `{ appId }`，页面据此刷新展示 |
 | `overlay:closed` | 本页面用 `ui.openOverlay` 打开的浮层关闭，`{ id, result }` |
 | `locale` | 界面语言变化 |
 | `help:open` | 声明 `ui.window-help` 的应用窗口收到此事件后，可在当前页打开使用引导。事件由宿主向目标窗口下发。 |
@@ -70,6 +71,7 @@
 | `ui` / `closeOverlay` | `{ result? }` | 仅浮层页可调用：关闭自身，`result`（可 JSON 序列化，≤ 64 KB）经 `overlay:closed` 事件交给发起页面 |
 | `ui` / `refreshDesktopMode` | — | 让目标系统重新调用 `surfaces.desktop.state_route`，更新本应用桌面模式的可见性（例如用户在窗口中切换了开关） |
 | `desktop.prefs` / `get`、`set` | `set` 传可 JSON 序列化的对象（≤ 16 KB） | 本应用按账号保存在**当前浏览器**的偏好（与桌面外观偏好同一存储），换浏览器不会同步；`get` 未设置时返回 `{}` |
+| `wallpaper.control` / `get`、`activate`、`update`、`next`、`selectHistory`、`openSettings` | 仅限声明了 `platform.provides.wallpaper` 的窗口或小组件入口；`get` 支持 `{ includeHistory?, includeImages? }`，`update` 仅接受本壁纸类型允许的参数（如 `scene`、`rainEnabled`、`rainDensity`、`aquarium`、`aquariumMode`、`motion`、`mode`），`selectHistory` 传 `{ imageId }` | 严格限定读写**调用者自身**的壁纸状态、切换启用自己、换图/选历史或打开本应用的系统外观设置页；需会话鉴权的动态/历史图片由宿主以 `Blob` 返回，不暴露带 Cookie 的内部接口地址 |
 | `workspace.state` / `get`、`save` | `save` 传可 JSON 序列化的状态 | 窗口刷新后恢复的状态，按账号与窗口保存，目标系统可限制大小 |
 | `settings` / `get` | — | 应用设置的当前值（见 3.1），只需声明扩展点 `settings` |
 | `terminal.ssh` / `list`、`save`、`delete`、`open`、`input`、`poll`、`close`、`run` | 连接、会话或命令标识，具体字段由宿主的接口文档给出 | 为 `ssh-terminal` 窗口预留。宿主逐次检查会话、连接权限和目标地址，并校验主机密钥指纹。宿主可额外限制目标网段。其他应用不得声明该能力。 |

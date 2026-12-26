@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "favorites",
   "name": "收藏夹",
-  "version": "1.0.22",
-  "description": "导入浏览器书签、整理分组与图标，并在桌面导航模式中快速打开常用网站。",
+  "version": "1.0.27",
+  "description": "导入浏览器书签、整理分组与图标，支持桌面导航模式及自适应尺寸的收藏夹桌面小组件与随手收藏。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
@@ -33,7 +33,20 @@
       "title_en": "Navigation",
       "icon": "compass",
       "state_route": "/desktop/state"
-    }
+    },
+    "widgets": [
+      {
+        "id": "bookmarks",
+        "title": "收藏夹",
+        "title_en": "Bookmarks",
+        "description": "在桌面直接打开常用网址或指定分组，单行可作快捷栏、大尺寸支持搜索与分组切换，并可随手收藏。",
+        "entry": "widget.html",
+        "sizes": ["3x1", "4x1", "5x1", "6x1", "2x2", "3x2", "4x2", "3x3", "4x3", "3x4", "4x4"],
+        "default_size": "3x2",
+        "allow_rail": false,
+        "transparent": true
+      }
+    ]
   },
   "platform": {
     "uses": [

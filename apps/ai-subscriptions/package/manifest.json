@@ -1,0 +1,404 @@
+{
+  "format": 2,
+  "slug": "ai-subscriptions",
+  "name": "AI 订阅账单",
+  "version": "1.0.1",
+  "description": "按账号隔离管理个人 AI 订阅账单，支持多币种自动换算人民币、包月/包年折算、到期提醒、桌面小组件汇总与 MCP 查询。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": {
+    "width": 1160,
+    "height": 760,
+    "min_width": 320,
+    "min_height": 240
+  },
+  "requires": {
+    "platform": 1
+  },
+  "access": {
+    "default_grant": "none"
+  },
+  "surfaces": {
+    "home": "/",
+    "window": {
+      "pages": [
+        {
+          "path": "/",
+          "visibility": "app"
+        }
+      ]
+    },
+    "widgets": [
+      {
+        "id": "default",
+        "title": "AI 订阅账单",
+        "title_en": "AI Subscriptions",
+        "description": "查看每月人民币折算花费、本月到期金额、年度预计与近期续费订阅。",
+        "entry": "widget.html",
+        "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3", "3x4", "4x4"],
+        "default_size": "3x2",
+        "allow_rail": false,
+        "transparent": true
+      }
+    ]
+  },
+  "platform": {
+    "uses": [
+      "ui",
+      "workspace.state",
+      "desktop.prefs",
+      "ui.window-help"
+    ]
+  },
+  "backend": {
+    "runtime": "wasm",
+    "abi": 1,
+    "module": "backend/app.wasm",
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "storage": {
+      "account": true,
+      "account_mode": "rows",
+      "dialects": [
+        "sqlite",
+        "mysql",
+        "postgres"
+      ],
+      "database_mb": 16,
+      "files_mb": 1
+    },
+    "token_scopes": [
+      {
+        "id": "read",
+        "label": "读取账单",
+        "description": "读取本人的 AI 订阅清单、汇率设置与人民币汇总统计"
+      },
+      {
+        "id": "write",
+        "label": "维护账单",
+        "description": "新增、修改、续期本人的 AI 订阅及修改预算和汇率"
+      },
+      {
+        "id": "delete",
+        "label": "删除订阅",
+        "description": "删除本人的 AI 订阅记录"
+      }
+    ],
+    "routes": [
+      {
+        "path": "/overview",
+        "methods": ["GET"],
+        "visibility": "app",
+        "token_scope": "read"
+      },
+      {
+        "path": "/summary",
+        "methods": ["GET"],
+        "visibility": "app",
+        "token_scope": "read"
+      },
+      {
+        "path": "/subscriptions",
+        "methods": ["GET"],
+        "visibility": "app",
+        "token_scope": "read"
+      },
+      {
+        "path": "/subscriptions",
+        "methods": ["POST"],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "create_ai_subscription",
+          "label": "新增 AI 订阅"
+        }
+      },
+      {
+        "path": "/subscriptions/*",
+        "methods": ["PUT", "POST"],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "update_ai_subscription",
+          "label": "更新或续期 AI 订阅"
+        }
+      },
+      {
+        "path": "/subscriptions/*",
+        "methods": ["DELETE"],
+        "visibility": "app",
+        "token_scope": "delete",
+        "audit": {
+          "action": "delete_ai_subscription",
+          "label": "删除 AI 订阅"
+        }
+      },
+      {
+        "path": "/settings",
+        "methods": ["PUT"],
+        "visibility": "app",
+        "token_scope": "write",
+        "audit": {
+          "action": "update_ai_billing_settings",
+          "label": "修改订阅预算与汇率"
+        }
+      },
+      {
+        "path": "/tools/*",
+        "methods": ["POST"],
+        "visibility": "app",
+        "audit": {
+          "action": "invoke_ai_billing_tool",
+          "label": "调用 AI 订阅账单工具"
+        }
+      }
+    ]
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "get_billing_summary",
+        "title": "查询订阅账单汇总",
+        "description": "汇总当前用户的 AI 订阅账单：返回折合每月人民币金额、本月到期应付金额、年度预计总金额、预算使用比例、分类占比和近期到期订阅。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "today": {
+              "type": "string",
+              "description": "可选：用于计算到期天数的本地日期（YYYY-MM-DD）",
+              "maxLength": 10
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/get-summary"
+        }
+      },
+      {
+        "name": "list_subscriptions",
+        "title": "列出个人 AI 订阅",
+        "description": "列出当前用户记录的 AI 订阅清单，包含原币种价格、自动换算的人民币金额、月均折算、起止时间与剩余天数。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["all", "active", "trial", "paused", "canceled"],
+              "description": "可选：按状态筛选，默认 all"
+            },
+            "category": {
+              "type": "string",
+              "enum": ["all", "ai_chat", "ai_coding", "ai_media", "ai_api", "ai_search", "ai_other"],
+              "description": "可选：按 AI 分类筛选，默认 all"
+            },
+            "today": {
+              "type": "string",
+              "description": "可选：本地日期（YYYY-MM-DD）",
+              "maxLength": 10
+            }
+          }
+        },
+        "annotations": {
+          "read_only": true
+        },
+        "call": {
+          "backend": "/tools/list-subscriptions"
+        }
+      },
+      {
+        "name": "create_subscription",
+        "title": "新增 AI 订阅账单",
+        "description": "为当前用户新增一条 AI 订阅账单。支持包月/包季/包半年/包年和多币种价格（自动换算人民币）；若省略 endDate，自动按开始时间与周期推算结束时间。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "订阅名称，例如 ChatGPT Plus、Claude Pro、Cursor Pro",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "provider": {
+              "type": "string",
+              "description": "可选：服务商或模板标识，例如 openai、anthropic、cursor",
+              "maxLength": 40
+            },
+            "category": {
+              "type": "string",
+              "enum": ["ai_chat", "ai_coding", "ai_media", "ai_api", "ai_search", "ai_other"],
+              "description": "AI 分类，默认 ai_chat"
+            },
+            "cycle": {
+              "type": "string",
+              "enum": ["monthly", "quarterly", "semiannual", "yearly"],
+              "description": "计费周期：monthly(包月)、quarterly(包季)、semiannual(包半年)、yearly(包年)"
+            },
+            "amount": {
+              "type": "number",
+              "minimum": 0,
+              "description": "单期订阅费用（原币种金额，例如 20 表示 $20 或 ¥20）"
+            },
+            "currency": {
+              "type": "string",
+              "enum": ["CNY", "USD", "JPY", "EUR", "HKD", "GBP", "TWD", "KRW", "SGD", "CAD", "AUD"],
+              "description": "币种代码，例如 USD、CNY、JPY、EUR"
+            },
+            "startDate": {
+              "type": "string",
+              "description": "开始时间（YYYY-MM-DD）；省略时默认今天",
+              "maxLength": 10
+            },
+            "endDate": {
+              "type": "string",
+              "description": "结束时间（YYYY-MM-DD）；省略时按 startDate 与 cycle 自动推算",
+              "maxLength": 10
+            },
+            "status": {
+              "type": "string",
+              "enum": ["active", "trial", "paused", "canceled"],
+              "description": "状态，默认 active"
+            },
+            "autoRenew": {
+              "type": "boolean",
+              "description": "是否自动续费，默认 true"
+            },
+            "paymentMethod": {
+              "type": "string",
+              "description": "可选：付款方式备注，例如 Visa、支付宝、Apple Pay",
+              "maxLength": 64
+            },
+            "note": {
+              "type": "string",
+              "description": "可选：备注信息",
+              "maxLength": 300
+            }
+          },
+          "required": ["name", "cycle", "amount", "currency"]
+        },
+        "call": {
+          "backend": "/tools/create-subscription"
+        }
+      },
+      {
+        "name": "update_subscription",
+        "title": "修改 AI 订阅账单",
+        "description": "修改当前用户已有的 AI 订阅信息，可局部更新价格、币种、周期、起止时间、分类、状态或备注。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "list_subscriptions 返回的订阅编号",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "name": { "type": "string", "maxLength": 80 },
+            "provider": { "type": "string", "maxLength": 40 },
+            "category": { "type": "string", "enum": ["ai_chat", "ai_coding", "ai_media", "ai_api", "ai_search", "ai_other"] },
+            "cycle": { "type": "string", "enum": ["monthly", "quarterly", "semiannual", "yearly"] },
+            "amount": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "enum": ["CNY", "USD", "JPY", "EUR", "HKD", "GBP", "TWD", "KRW", "SGD", "CAD", "AUD"] },
+            "startDate": { "type": "string", "maxLength": 10 },
+            "endDate": { "type": "string", "maxLength": 10 },
+            "status": { "type": "string", "enum": ["active", "trial", "paused", "canceled"] },
+            "autoRenew": { "type": "boolean" },
+            "paymentMethod": { "type": "string", "maxLength": 64 },
+            "note": { "type": "string", "maxLength": 300 }
+          },
+          "required": ["id"]
+        },
+        "call": {
+          "backend": "/tools/update-subscription"
+        }
+      },
+      {
+        "name": "renew_subscription",
+        "title": "续期 AI 订阅",
+        "description": "将指定 AI 订阅按其计费周期顺延续期一个周期（开始时间接原结束时间，结束时间顺延对应月数），并将状态设为生效中。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "订阅编号",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": ["id"]
+        },
+        "call": {
+          "backend": "/tools/renew-subscription"
+        }
+      },
+      {
+        "name": "delete_subscription",
+        "title": "删除 AI 订阅",
+        "description": "永久删除当前用户的一条 AI 订阅记录。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "订阅编号",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": ["id"]
+        },
+        "annotations": {
+          "destructive": true
+        },
+        "call": {
+          "backend": "/tools/delete-subscription"
+        }
+      },
+      {
+        "name": "update_billing_settings",
+        "title": "更新预算与汇率",
+        "description": "更新当前用户的月度人民币预算上限、到期提醒天数或外币兑人民币汇率。",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "monthlyBudget": {
+              "type": "number",
+              "minimum": 0,
+              "description": "可选：月度预算上限（人民币元，0 表示不限）"
+            },
+            "remindDays": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90,
+              "description": "可选：提前多少天高亮即将到期订阅"
+            },
+            "rates": {
+              "type": "object",
+              "description": "可选：外币兑人民币汇率映射，例如 {\"USD\": 7.25, \"JPY\": 0.048}"
+            }
+          }
+        },
+        "call": {
+          "backend": "/tools/update-settings"
+        }
+      }
+    ],
+    "resources": [
+      {
+        "uri": "billing://summary",
+        "title": "个人 AI 订阅账单月度汇总",
+        "call": {
+          "backend": "/tools/get-summary"
+        }
+      }
+    ]
+  },
+  "skills": [
+    "ai-subscription-billing"
+  ]
+}
