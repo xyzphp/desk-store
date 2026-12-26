@@ -2,7 +2,6 @@ import { useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHost, useSession } from '../../host/HostProvider';
 import { canUse } from '../../shared/hooks/permission';
-import { onHostEvent } from '../../shared/sdk/bridge';
 import { readBookmarks } from './api';
 import { bookmarksText } from './locale';
 import type { BookmarkLibrary, BookmarkNode } from './model';
@@ -53,7 +52,7 @@ export function useBookmarkLibrary() {
         void refresh().catch(() => undefined);
       }, 150);
     };
-    const offChanged = onHostEvent('backend:changed', trigger);
+    // 仅订阅来自小组件写入的显式同步事件，不订阅通用 backend:changed（避免 POST /icons/batch 自触发循环刷新）。
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: unknown } | null;
       if (event.source === window.parent && data && data.type === 'xyzos:widget:sync') {
@@ -63,7 +62,6 @@ export function useBookmarkLibrary() {
     window.addEventListener('message', onMessage);
     return () => {
       if (timer) window.clearTimeout(timer);
-      offChanged();
       window.removeEventListener('message', onMessage);
     };
   }, [active, refresh]);

@@ -181,7 +181,11 @@ export function mountFavoritesWidget() {
   let nodes: BookmarkNode[] = [];
   let iconIds = new Set<number>();
   const iconCache = new Map<number, string>();
+  const iconAttempted = new Set<number>();
   const iconInFlight = new Set<number>();
+  let librarySignature = '';
+  let ignoreBackendChangedUntil = 0;
+  let lastTabsOverflow = false;
 
   // 每个小组件实例独立持久化配置
   let prefsLoaded = false;
@@ -664,28 +668,48 @@ export function mountFavoritesWidget() {
     return { byId, children, src, heading, folderContextId, breadcrumb, items };
   }
 
+  function computeLibrarySignature(list: BookmarkNode[], ids: Set<number>): string {
+    const nodePart = list
+      .map(
+        (n) =>
+          `${n.id}|${n.parentId}|${n.kind}|${n.position}|${n.desktopPinned ? 1 : 0}|${n.openMode ?? ''}|${n.title}|${n.url ?? ''}`,
+      )
+      .join('\n');
+    const iconPart = Array.from(ids).sort((a, b) => a - b).join(',');
+    return `${nodePart}\n#icons:${iconPart}`;
+  }
+
   let iconBatchRunning = false;
   function ensureVisibleIcons(items: BookmarkNode[]) {
     const needed: number[] = [];
     for (const item of items) {
       if (item.kind !== 'link') continue;
-      if (iconCache.has(item.id) || iconInFlight.has(item.id) || !iconIds.has(item.id)) continue;
+      if (iconCache.has(item.id) || iconAttempted.has(item.id) || iconInFlight.has(item.id) || !iconIds.has(item.id)) continue;
       needed.push(item.id);
       if (needed.length >= 48) break;
     }
     if (!needed.length || iconBatchRunning || locked || !sdkReady) return;
     iconBatchRunning = true;
-    for (const id of needed) iconInFlight.add(id);
+    for (const id of needed) {
+      iconInFlight.add(id);
+      iconAttempted.add(id);
+    }
+    // POST /icons/batch 是只读查询，宿主桥会对所有 POST 广播 backend:changed，短暂抑制自触发重刷。
+    ignoreBackendChangedUntil = Date.now() + 1200;
     void backendJSON<{ icons?: Record<string, string> }>('/icons/batch', {
       method: 'POST',
       body: { ids: needed },
     })
       .then((res) => {
+        ignoreBackendChangedUntil = Date.now() + 800;
         let updated = false;
         for (const [k, v] of Object.entries(res.icons ?? {})) {
           if (typeof v === 'string' && PNG_DATA_RE.test(v)) {
-            iconCache.set(Number(k), v);
-            updated = true;
+            const id = Number(k);
+            if (iconCache.get(id) !== v) {
+              iconCache.set(id, v);
+              updated = true;
+            }
           }
         }
         return updated;
@@ -702,9 +726,11 @@ export function mountFavoritesWidget() {
     if (!sdkReady || locked) return;
     const token = ++loadSeq;
     if (!silent) {
+      iconAttempted.clear();
       loading = true;
       render();
     }
+    let changed = !silent;
     try {
       if (!prefsLoaded) await loadInstancePrefs();
       const allNodes: BookmarkNode[] = [];
@@ -720,17 +746,27 @@ export function mountFavoritesWidget() {
         if (!page.next || page.next <= cursor) break;
         cursor = page.next;
       }
-      nodes = allNodes;
-      iconIds = nextIconIds;
-      loadedOnce = true;
-      errorText = '';
+      const nextSig = computeLibrarySignature(allNodes, nextIconIds);
+      if (nextSig !== librarySignature || !loadedOnce || errorText) {
+        for (const id of nextIconIds) {
+          if (!iconIds.has(id)) iconAttempted.delete(id);
+        }
+        nodes = allNodes;
+        iconIds = nextIconIds;
+        librarySignature = nextSig;
+        loadedOnce = true;
+        errorText = '';
+        changed = true;
+      }
     } catch (err) {
       if (token !== loadSeq || locked) return;
       errorText = err instanceof Error ? err.message : isEN() ? 'Failed to load' : '加载失败';
+      changed = true;
     } finally {
       if (token === loadSeq) {
+        const wasLoading = loading;
         loading = false;
-        render();
+        if (changed || wasLoading) render();
       }
     }
   }
@@ -800,6 +836,7 @@ export function mountFavoritesWidget() {
         if (moved.node) savedNode = moved.node;
       }
       nodes = [...nodes.filter((n) => n.id !== savedNode!.id), savedNode];
+      librarySignature = computeLibrarySignature(nodes, iconIds);
       saving = false;
       view = 'browse';
       draftUrl = '';
@@ -1117,7 +1154,7 @@ export function mountFavoritesWidget() {
     const showTabs = tall && !searchQuery.trim() && (config.source === 'pinned' || config.source === 'all');
     const tabsHtml = showTabs
       ? `<div class="fav-tabs-bar">
-            <button type="button" class="fav-tabs-nav" data-tabs-step="-1" hidden aria-label="${esc(t.back)}">${SVG.back}</button>
+            <button type="button" class="fav-tabs-nav" data-tabs-step="-1"${lastTabsOverflow ? '' : ' hidden'} aria-label="${esc(t.back)}">${SVG.back}</button>
             <div class="fav-tabs fav-scroll-x" data-wheel-x>
               <button type="button" class="fav-tab${src === 'pinned' && drillFolderId === null ? ' is-active' : ''}" data-tab="pinned">${esc(t.pinned)}</button>
               <button type="button" class="fav-tab${src === 'all' && drillFolderId === null ? ' is-active' : ''}" data-tab="all">${esc(t.all)}</button>
@@ -1128,7 +1165,7 @@ export function mountFavoritesWidget() {
                 )
                 .join('')}
             </div>
-            <button type="button" class="fav-tabs-nav" data-tabs-step="1" hidden aria-label="Next">${SVG.next}</button>
+            <button type="button" class="fav-tabs-nav" data-tabs-step="1"${lastTabsOverflow ? '' : ' hidden'} aria-label="Next">${SVG.next}</button>
           </div>`
       : '';
 
@@ -1194,7 +1231,9 @@ export function mountFavoritesWidget() {
     const prevBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="-1"]');
     const nextBtn = root.querySelector<HTMLButtonElement>('[data-tabs-step="1"]');
     if (!tabsEl || !prevBtn || !nextBtn) return;
-    const overflow = tabsEl.scrollWidth - tabsEl.clientWidth > 2;
+    const barWidth = tabsEl.parentElement?.clientWidth || tabsEl.clientWidth;
+    const overflow = tabsEl.scrollWidth - barWidth > 2;
+    lastTabsOverflow = overflow;
     prevBtn.hidden = !overflow;
     nextBtn.hidden = !overflow;
     if (overflow) {
@@ -1523,11 +1562,13 @@ export function mountFavoritesWidget() {
     } else if (msg.event === 'theme') {
       applyTheme(msg.data);
     } else if (msg.event === 'backend:changed') {
-      scheduleRefresh();
+      if (Date.now() >= ignoreBackendChangedUntil) scheduleRefresh();
     } else if (msg.event === 'lock') {
       locked = true;
       nodes = [];
+      librarySignature = '';
       iconCache.clear();
+      iconAttempted.clear();
       render();
     } else if (msg.event === 'unlock') {
       locked = false;
