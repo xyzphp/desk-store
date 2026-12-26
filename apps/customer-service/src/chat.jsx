@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Button, EmptyState, Icon, IconButton, List, ListItem, MessageComposer, MessageThread, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Tag, Text, Toolbar, ToolbarActions,
+  Button, EmptyState, Icon, IconButton, List, ListItem, MessageComposer, MessageThread, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Text,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, requestId, saveFile, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
 import { useAction } from './hooks.js';
 import { TaskDialog, TransferDialog } from './dialogs.jsx';
-import { DraftCard } from './agents.jsx';
+import { DraftCard } from './draft.jsx';
 import { ItemDrawer, LookupDrawer } from './knowledge.jsx';
+import { DetailHeader } from './shared.jsx';
 
 /** 连续的消息放进同一段，中间夹着只有客服能看到的事件。 */
 function segments(messages) {
@@ -167,33 +168,25 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
       <span className="cs-delivery" data-state={message.state}>
         {message.draftBy ? text.draft.by(message.draftBy) : null}
         {t.states[message.state]}
-        {t.states[message.state] && message.state !== 'pending' && (mine || me.manage) ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => resend(message)}>{t.resend}</Button> : null}
+        {t.states[message.state] && message.state !== 'pending' && (mine || me.supervise) ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => resend(message)}>{t.resend}</Button> : null}
       </span>
     ) : null,
   });
 
   const open = conversation.state === 'active' || conversation.state === 'waiting';
-  const canPass = conversation.state === 'waiting' || mine || (me.manage && conversation.state === 'active');
-  const canTask = me.tasks && (mine || me.manage || conversation.state === 'closed' && conversation.userId === me.id);
+  const canPass = conversation.state === 'waiting' || mine || (me.supervise && conversation.state === 'active');
+  const canTask = me.tasks && (mine || me.supervise || conversation.state === 'closed' && conversation.userId === me.id);
   return (
     <>
-      <Toolbar className="cs-header cs-chat-header" title={
-        <span className="cs-title">
-          <IconButton className="cs-back" icon="arrow-left" variant="quiet" label={text.back} onClick={onBack} />
-          <button type="button" className="cs-visitor" title={t.visitor} onClick={() => setDialog('visitor')}>{conversation.visitor}</button>
-          {conversation.queue ? <Tag tone="muted">{conversation.queue}</Tag> : null}
-        </span>
-      }>
-        <ToolbarActions className="cs-chat-actions">
-          {conversation.state === 'waiting' ? <Button size="sm" variant="primary" disabled={busy} onClick={claim}>{t.claim}</Button> : null}
-          {conversation.state === 'active' && !mine && me.manage ? <Button size="sm" disabled={busy} onClick={claim}>{t.takeOver}</Button> : null}
-          {canPass ? <Button size="sm" disabled={busy} onClick={() => setDialog('transfer')}>{t.transfer}</Button> : null}
-          {canTask ? <Button size="sm" disabled={busy} onClick={() => setDialog('task')}>{t.task}</Button> : null}
-          {open && (mine || me.manage || conversation.state === 'waiting') ? <Button size="sm" disabled={busy} onClick={close}>{t.close}</Button> : null}
-          {conversation.state === 'closed' && conversation.reachable ? <Button size="sm" disabled={busy} onClick={() => act('reopen', {})}>{t.reopen}</Button> : null}
-          <IconButton icon="contact-round" variant="quiet" label={t.visitor} onClick={() => setDialog('visitor')} />
-        </ToolbarActions>
-      </Toolbar>
+      <DetailHeader title={conversation.visitor} text={text} onBack={onBack} note={conversation.queue ? <span className="cs-note">{conversation.queue}</span> : null}>
+        {canPass ? <IconButton icon="repeat" label={t.transfer} disabled={busy} onClick={() => setDialog('transfer')} /> : null}
+        {canTask ? <IconButton icon="list-checks" label={t.task} disabled={busy} onClick={() => setDialog('task')} /> : null}
+        <IconButton icon="contact-round" label={t.visitor} onClick={() => setDialog('visitor')} />
+        {open && (mine || me.supervise || conversation.state === 'waiting') ? <Button disabled={busy} onClick={close}>{t.close}</Button> : null}
+        {conversation.state === 'waiting' ? <Button variant="primary" disabled={busy} onClick={claim}>{t.claim}</Button> : null}
+        {conversation.state === 'active' && !mine && me.supervise ? <Button variant="primary" disabled={busy} onClick={claim}>{t.takeOver}</Button> : null}
+        {conversation.state === 'closed' && conversation.reachable ? <Button variant="primary" disabled={busy} onClick={() => act('reopen', {})}>{t.reopen}</Button> : null}
+      </DetailHeader>
       {data.tasks.length > 0 ? (
         <div className="cs-tasks" aria-label={t.tasks}>
           {data.tasks.map((task) => (
@@ -222,8 +215,8 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         {mine && conversation.reachable ? (
           <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
             tools={<>
-              {data.agent ? <Button size="sm" variant="quiet" icon="sparkles" title={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write}>{text.draft.write}</Button> : null}
-              <Button size="sm" variant="quiet" icon="book-open" disabled={busy} onClick={() => setDialog('lookup')}>{text.sections.knowledge}</Button>
+              {data.agent ? <IconButton icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
+              <IconButton icon="book-open" label={text.knowledge.lookup} disabled={busy} onClick={() => setDialog('lookup')} />
             </>}
             labels={{ send: t.send, sending: t.sending, stop: t.stop }} inputProps={{ placeholder: t.placeholder, maxLength: 2000, rows: 2 }} />
         ) : (
@@ -284,7 +277,7 @@ function VisitorDrawer({ open, text, me, conversation, earlier, platformName, on
   });
   return (
     <Drawer open={open} title={t.title} size="sm" busy={busy} titlebarPlatform={platformName} onCancel={onClose}
-      footer={me.manage ? <><Button variant="danger" disabled={busy} onClick={remove}>{t.remove}</Button><Button disabled={busy} onClick={download}>{t.export}</Button></> : undefined}>
+      footer={me.data ? <><Button variant="danger" disabled={busy} onClick={remove}>{t.remove}</Button><Button disabled={busy} onClick={download}>{t.export}</Button></> : undefined}>
       <Stack gap="lg">
         {error ? <Notice tone="error">{error}</Notice> : null}
         <form onSubmit={(event) => { event.preventDefault(); save(); }}>

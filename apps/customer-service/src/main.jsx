@@ -1,35 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AppLayout, AppMain, Badge, Button, ConfigProvider, HelpTip, NavItem, NavSidebar, Notice, SegmentedControl, Stack, Tour, Workspace } from '@xyzos/desk-ui';
+import { Button, ConfigProvider, Notice, Stack, Tour, Workspace } from '@xyzos/desk-ui';
 import { connect, reportActivity, saveWorkspace, support, toast } from './bridge.js';
 import { errorText } from './format.js';
 import { useLoad } from './hooks.js';
 import { messages } from './messages.js';
-import { Desk, Records } from './desk.jsx';
-import { Agents } from './agents.jsx';
+import { Desk } from './desk.jsx';
 import { Knowledge } from './knowledge.jsx';
-import { Entries, Queues, Settings } from './manage.jsx';
+import { SettingsDrawer } from './settings.jsx';
 import './style.css';
 
-const sections = [
-  { id: 'desk', icon: 'messages-square' },
-  { id: 'records', icon: 'archive' },
-  { id: 'knowledge', icon: 'book-open' },
-  { id: 'agents', icon: 'bot' },
-  { id: 'queues', icon: 'users', manage: true },
-  { id: 'entries', icon: 'message-circle', manage: true },
-  { id: 'settings', icon: 'settings', manage: true },
-];
 const conversationPattern = /^[a-f0-9]{48}$/;
 
 function readWorkspace(value) {
   const state = value && typeof value === 'object' ? value : {};
   const id = (item) => (typeof item === 'string' && conversationPattern.test(item) ? item : '');
   return {
-    section: sections.some((item) => item.id === state.section) ? state.section : 'desk',
-    filter: ['mine', 'waiting', 'all'].includes(state.filter) ? state.filter : 'mine',
+    section: state.section === 'knowledge' ? 'knowledge' : 'desk',
+    filter: ['mine', 'waiting', 'closed', 'all'].includes(state.filter) ? state.filter : 'mine',
     conversation: id(state.conversation),
-    record: id(state.record),
     knowledge: state.knowledge === 'gaps' ? 'gaps' : id(state.knowledge),
   };
 }
@@ -38,22 +27,23 @@ function App({ context }) {
   const text = messages[context.locale] ?? messages['zh-CN'];
   const platformName = context.theme?.windowPlatform;
   const [view, setView] = useState(() => readWorkspace(context.workspaceState));
-  const [page, setPage] = useState('main');
+  const [settings, setSettings] = useState('');
   const [tour, setTour] = useState(false);
-  const nav = useRef(null);
-  const main = useRef(null);
+  const root = useRef(null);
   const update = useCallback((patch) => setView((current) => ({ ...current, ...patch })), []);
 
   // 通知和任务详情带着会话编号打开窗口。
   useEffect(() => {
     const id = context.params?.conversation;
     if (typeof id !== 'string' || !conversationPattern.test(id)) return;
-    setPage('main');
+    setSettings('');
     update({ section: 'desk', conversation: id });
   }, [context.params, context.paramsRevision, update]);
 
   useEffect(() => {
-    if (context.helpRequest !== undefined) setTour(true);
+    if (context.helpRequest === undefined) return;
+    setSettings('');
+    setTour(true);
   }, [context.helpRequest]);
 
   useEffect(() => {
@@ -70,13 +60,13 @@ function App({ context }) {
   }, []);
 
   // 告诉系统正在看哪个会话，看着的时候不再发通知。
-  const viewing = view.section === 'desk' ? view.conversation : view.section === 'records' ? view.record : '';
+  const viewing = view.section === 'desk' ? view.conversation : '';
   const desk = useLoad(() => support('GET', 'desk', { query: viewing && !document.hidden ? { viewing } : {} }), 'desk', 4000);
-  const me = desk.data?.me;
-  const shown = sections.filter((item) => !item.manage || me?.manage);
-  const section = shown.some((item) => item.id === view.section) ? view.section : 'desk';
-  const managing = !!me?.manage && ['queues', 'entries', 'settings'].includes(section);
-  const manage = useLoad(() => (managing ? support('GET', 'manage') : Promise.resolve(undefined)), managing ? section : '');
+  // 旧版系统只有「客服管理」一项权限，包含主管和访客数据。
+  const me = useMemo(() => {
+    const raw = desk.data?.me;
+    return raw ? { ...raw, supervise: raw.supervise ?? raw.manage, data: raw.data ?? raw.manage } : undefined;
+  }, [desk.data]);
 
   const setState = useCallback(async (state) => {
     try {
@@ -88,53 +78,35 @@ function App({ context }) {
     }
   }, [desk.reload, desk.setData]);
 
-  const waiting = (desk.data?.conversations ?? []).filter((item) => item.state === 'waiting' || (item.userId === me?.id && item.unread > 0)).length;
   const tourSteps = useMemo(() => {
-    const steps = [{ title: text.title, description: text.guide.intro }, { title: text.state.label, description: text.guide.state, target: () => nav.current?.querySelector('[data-guide="state"]') }];
-    if (section === 'desk') {
-      steps.push({ title: text.sections.desk, description: text.guide.list, target: () => main.current?.querySelector('[data-guide="list"]') });
-      if (view.conversation) steps.push({ title: text.chat.reply, description: text.guide.chat, target: () => main.current?.querySelector('[data-guide="reply"]') });
-    }
-    for (const id of ['records', 'knowledge', 'agents', ...(me?.manage ? ['queues', 'entries'] : [])]) steps.push({ title: text.sections[id], description: text.guide[id], target: () => nav.current?.querySelector(`[data-section="${id}"]`) });
-    return steps;
-  }, [text, section, view.conversation, me?.manage]);
+    const target = (name) => () => root.current?.querySelector(`[data-guide="${name}"]`);
+    const { guide } = text;
+    if (view.section === 'knowledge') return [{ title: text.knowledge.label, description: guide.knowledge, target: target('knowledge-list') }];
+    return [
+      { title: text.title, description: guide.intro },
+      { title: text.state.label, description: guide.state, target: target('state') },
+      { title: text.desk.filter, description: guide.list, target: target('filter') },
+      ...(view.conversation ? [{ title: text.chat.reply, description: guide.chat, target: target('reply') }] : []),
+      { title: text.knowledge.label, description: guide.knowledge, target: target('knowledge') },
+      { title: text.settings.title, description: me?.manage ? guide.manage : guide.settings, target: target('settings') },
+    ];
+  }, [text, view.section, view.conversation, me?.manage]);
 
-  if (desk.error && !desk.data) {
+  if (!me) {
     return (
       <Workspace className="cs-app">
         <div className="cs-fatal">
-          <Stack gap="md"><Notice tone="error">{text.unavailable}：{desk.error}</Notice><Button onClick={desk.reload}>{text.retry}</Button></Stack>
+          {desk.error ? <Stack gap="md"><Notice tone="error">{text.unavailable}：{desk.error}</Notice><Button onClick={desk.reload}>{text.retry}</Button></Stack> : <p role="status">{text.loading}</p>}
         </div>
       </Workspace>
     );
   }
 
-  const shared = { text, desk, manage, view, update, platformName };
+  const shared = { text, view, update, platformName };
   return (
-    <Workspace className="cs-app">
-      <SegmentedControl variant="panes" className="cs-pages" aria-label={text.title} value={page} onChange={setPage}
-        options={[{ value: 'menu', label: text.title }, { value: 'main', label: text.sections[section] }]} />
-      <AppLayout className="cs-layout" data-pane-layout={page}>
-        <NavSidebar ref={nav} className="cs-nav" title={text.title} aria-label={text.title}
-          footer={
-            <div className="cs-state" data-guide="state">
-              <span className="cs-state-label">{text.state.label}{me ? <HelpTip text={text.state.tips[me.state]} /> : null}</span>
-              <SegmentedControl aria-label={text.state.label} value={me?.state ?? 'away'} disabled={!me} onChange={setState}
-                options={['open', 'busy', 'away'].map((value) => ({ value, label: text.state[value], description: text.state.tips[value] }))} />
-            </div>
-          }>
-          {shown.map((item) => (
-            <NavItem key={item.id} data-section={item.id} icon={item.icon} current={section === item.id} onClick={() => { update({ section: item.id }); setPage('main'); }}>
-              {text.sections[item.id]}
-              {item.id === 'desk' ? <Badge className="cs-nav-count" value={waiting} tone="danger" label={text.desk.unread(waiting)} /> : null}
-            </NavItem>
-          ))}
-        </NavSidebar>
-        <AppMain ref={main} role="main" className="cs-main">
-          {section === 'records' ? <Records {...shared} /> : section === 'knowledge' ? <Knowledge {...shared} /> : section === 'agents' ? <Agents {...shared} /> : section === 'queues' ? <Queues {...shared} /> : section === 'entries' ? <Entries {...shared} />
-            : section === 'settings' ? <Settings {...shared} /> : <Desk {...shared} onState={setState} />}
-        </AppMain>
-      </AppLayout>
+    <Workspace className="cs-app" ref={root} aria-label={text.title}>
+      {view.section === 'knowledge' ? <Knowledge {...shared} /> : <Desk {...shared} desk={desk} me={me} onState={setState} onSettings={setSettings} />}
+      {settings ? <SettingsDrawer text={text} me={me} tab={settings} platformName={platformName} onTab={setSettings} onClose={() => setSettings('')} onChanged={desk.reload} /> : null}
       <Tour open={tour} steps={tourSteps} onClose={() => setTour(false)} />
     </Workspace>
   );

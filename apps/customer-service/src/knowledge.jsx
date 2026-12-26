@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Badge, Button, DatePicker, Drawer, EmptyState, Field, IconButton, Input, List, ListGroup, ListItem, Modal, Notice, SearchField, SegmentedControl, Select, SettingsRow, Stack, Switch, Tag, TagInput, Text, Textarea, Toolbar, ToolbarActions,
+  Badge, Button, DatePicker, Drawer, EmptyState, Field, IconButton, Input, List, ListGroup, ListItem, Modal, Notice, SearchField, SegmentedControl, Select, SettingsRow, Sidebar, SplitLayout, Stack, Switch, Tag, TagInput, Text, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
 import { useAction, useLoad } from './hooks.js';
-import { LoadState } from './shared.jsx';
+import { DetailHeader, LoadState } from './shared.jsx';
 
 const limits = { qa: 5000, article: 50_000 };
 const fileLimit = 200 * 1024;
@@ -28,8 +28,7 @@ export function Knowledge({ text, view, update, platformName }) {
   const [creating, setCreating] = useState(false);
   const bases = state.data?.bases ?? [];
   const open = useCallback((knowledge) => update({ knowledge }), [update]);
-  if (!state.data) return <LoadState state={state} text={text} />;
-  const { canManage, gaps } = state.data;
+  const { canManage = false, gaps = 0 } = state.data ?? {};
   const base = bases.find((item) => item.id === view.knowledge);
   const row = (item) => (
     <ListItem key={item.id} icon={baseIcon(item)} title={item.name} selected={item.id === view.knowledge} onSelect={() => open(item.id)}
@@ -40,28 +39,30 @@ export function Knowledge({ text, view, update, platformName }) {
   const personal = bases.filter((item) => item.personal);
   const detail = view.knowledge === 'gaps' || base;
   return (
-    <div className="cs-split" data-detail={detail ? 'true' : 'false'}>
-      <div className="cs-list-pane" data-guide="knowledge-list">
-        <Toolbar className="cs-header" title={text.sections.knowledge}>
-          <ToolbarActions><IconButton variant="quiet" icon="plus" label={t.add} onClick={() => setCreating(true)} /></ToolbarActions>
-        </Toolbar>
-        <div className="cs-scroll">
-          <List>
-            <ListItem icon="help-circle" title={t.gaps} selected={view.knowledge === 'gaps'} onSelect={() => open('gaps')} trailing={gaps ? <Badge value={gaps} tone="danger" label={t.gapCount(gaps)} /> : null} />
-            {global.length > 0 ? <ListGroup title={t.global}>{global.map(row)}</ListGroup> : null}
-            {personal.length > 0 ? <ListGroup title={t.personal}>{personal.map(row)}</ListGroup> : null}
-          </List>
-          {bases.length === 0 ? <EmptyState compact actions={<Button size="sm" onClick={() => setCreating(true)}>{t.add}</Button>}>{canManage ? t.empty : t.emptyPersonal}</EmptyState> : null}
+    <SplitLayout className="cs-layout" data-detail={detail ? 'true' : 'false'} sidebar={
+      <Sidebar className="cs-sidebar" data-guide="knowledge-list" aria-label={t.label}
+        title={<span className="cs-title"><IconButton variant="quiet" icon="chevron-left" label={t.backToDesk} onClick={() => update({ section: 'desk' })} />{t.label}</span>}
+        actions={<IconButton variant="quiet" icon="plus" label={t.add} disabled={!state.data} onClick={() => setCreating(true)} />}>
+        <div className="cs-list">
+          {!state.data ? <LoadState state={state} text={text} /> : (
+            <List aria-label={t.label}>
+              <ListItem icon="help-circle" title={t.gaps} selected={view.knowledge === 'gaps'} onSelect={() => open('gaps')} trailing={gaps ? <Badge value={gaps} tone="danger" label={t.gapCount(gaps)} /> : null} />
+              {global.length > 0 ? <ListGroup title={t.global}>{global.map(row)}</ListGroup> : null}
+              {personal.length > 0 ? <ListGroup title={t.personal}>{personal.map(row)}</ListGroup> : null}
+            </List>
+          )}
+          {state.data && bases.length === 0 ? <EmptyState compact actions={<Button size="sm" onClick={() => setCreating(true)}>{t.add}</Button>}>{canManage ? t.empty : t.emptyPersonal}</EmptyState> : null}
         </div>
-      </div>
-      <div className="cs-detail-pane">
+      </Sidebar>
+    }>
+      <section className="cs-detail" aria-label={t.content}>
         {view.knowledge === 'gaps' ? <Gaps text={text} bases={bases} platformName={platformName} onBack={() => open('')} onChanged={state.reload} onOpenConversation={(conversation) => update({ section: 'desk', conversation })} />
           : base ? <Base key={base.id} base={base} text={text} platformName={platformName} onBack={() => open('')} onChanged={state.reload} />
             : <EmptyState>{t.choose}</EmptyState>}
-      </div>
+      </section>
       {creating ? <BaseDialog text={text} canManage={canManage} platformName={platformName} onClose={() => setCreating(false)}
         onSaved={(id) => { setCreating(false); void state.reload().then(() => open(id)); }} /> : null}
-    </div>
+    </SplitLayout>
   );
 }
 
@@ -155,24 +156,16 @@ function Base({ base, text, platformName, onBack, onChanged }) {
   };
   return (
     <>
-      <Toolbar className="cs-header cs-chat-header" title={
-        <span className="cs-title">
-          <IconButton className="cs-back" icon="arrow-left" variant="quiet" label={text.back} onClick={onBack} />
-          <span className="cs-ellipsis" title={base.description || undefined}>{base.name}</span>
-          <Tag tone={base.scope === 'visitor' ? 'success' : 'muted'}>{t.scopes[base.scope]}</Tag>
-        </span>
-      }>
-        <ToolbarActions className="cs-chat-actions">
-          <Button size="sm" onClick={() => setDialog('test')}>{t.test}</Button>
-          {base.editable ? (
-            <>
-              <Button size="sm" loading={!!importing} onClick={() => picker.current?.click()}>{importing || t.upload}</Button>
-              <Button size="sm" variant="primary" data-guide="knowledge-add" onClick={() => setOpen({})}>{t.addItem}</Button>
-              <IconButton icon="settings" variant="quiet" label={t.settings} onClick={() => setDialog('settings')} />
-            </>
-          ) : null}
-        </ToolbarActions>
-      </Toolbar>
+      <DetailHeader title={base.name} tip={base.description || undefined} text={text} onBack={onBack} note={<Tag tone={base.scope === 'visitor' ? 'success' : 'muted'}>{t.scopes[base.scope]}</Tag>}>
+        {base.editable ? <IconButton icon="settings-2" label={t.settings} onClick={() => setDialog('settings')} /> : null}
+        <Button onClick={() => setDialog('test')}>{t.test}</Button>
+        {base.editable ? (
+          <>
+            <Button loading={!!importing} onClick={() => picker.current?.click()}>{importing || t.upload}</Button>
+            <Button variant="primary" onClick={() => setOpen({})}>{t.addItem}</Button>
+          </>
+        ) : null}
+      </DetailHeader>
       <input ref={picker} type="file" hidden multiple accept=".md,.markdown,.txt,text/plain,text/markdown" aria-label={t.upload}
         onChange={(event) => { const files = [...event.target.files].slice(0, 50); event.target.value = ''; if (files.length) void upload(files); }} />
       <div className="cs-tools">
@@ -294,7 +287,7 @@ function Hit({ hit, text, onOpen, children }) {
   return (
     <li className="cs-hit">
       <span className="cs-hit-head">
-        <button type="button" className="cs-visitor" onClick={() => onOpen(hit.itemId)}>{hit.title}</button>
+        <button type="button" className="cs-link" onClick={() => onOpen(hit.itemId)}>{hit.title}</button>
         <Tag tone="muted">{hit.base}</Tag>
         {hit.visitor ? null : <Tag tone="warning">{t.scopes.internal}</Tag>}
       </span>
@@ -411,9 +404,7 @@ function Gaps({ text, platformName, onBack, onChanged, onOpenConversation }) {
   const stats = list.stats;
   return (
     <>
-      <Toolbar className="cs-header cs-chat-header" title={
-        <span className="cs-title"><IconButton className="cs-back" icon="arrow-left" variant="quiet" label={text.back} onClick={onBack} />{t.gaps}</span>
-      } />
+      <DetailHeader title={t.gaps} text={text} onBack={onBack} />
       <div className="cs-scroll cs-pad">
         <Stack gap="md">
           {stats && stats.used + stats.edited + stats.discarded + stats.unknown > 0 ? <Text tone="muted" size="sm">{t.stats(stats)}</Text> : null}

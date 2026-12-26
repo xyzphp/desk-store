@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Button, CheckboxGroup, Drawer, EmptyState, Field, HelpTip, IconButton, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea,
+  Button, CheckboxGroup, Drawer, EmptyState, Field, HelpTip, IconButton, Inline, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, support, toast } from './bridge.js';
 import { useAction } from './hooks.js';
-import { LoadState, PageHeader } from './shared.jsx';
+import { LoadState } from './shared.jsx';
 
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';
 
@@ -13,49 +13,40 @@ function Actions({ text, busy, disabled, onClose, onSave }) {
   return <><Button disabled={busy} onClick={onClose}>{text.cancel}</Button><Button variant="primary" loading={busy} disabled={disabled} onClick={onSave}>{text.save}</Button></>;
 }
 
-export function Queues({ text, manage, platformName }) {
+export function Queues({ text, manage, onEdit }) {
   const t = text.queues;
-  const [editing, setEditing] = useState(null);
   const [busy, run] = useAction(useCallback((message) => toast(message, 'error'), []));
-  const queues = manage.data?.queues ?? [];
+  if (!manage.data) return <LoadState state={manage} text={text} />;
+  const { queues } = manage.data;
   const remove = (queue) => run(async () => {
     if (!(await confirm({ title: t.removeTitle(queue.name), message: t.removeMessage, okText: text.delete, danger: true }))) return;
     await support('DELETE', `queues/${queue.id}`);
     toast(t.removed);
     await manage.reload();
   });
-  return (
-    <div className="cs-page">
-      <PageHeader title={text.sections.queues}>
-        <IconButton variant="quiet" icon="plus" label={t.add} disabled={!manage.data} onClick={() => setEditing({})} />
-      </PageHeader>
-      <div className="cs-scroll cs-pad">
-        {!manage.data ? <LoadState state={manage} text={text} /> : queues.length === 0 ? (
-          <EmptyState actions={<Button size="sm" onClick={() => setEditing({})}>{t.add}</Button>}>{t.empty}</EmptyState>
-        ) : (
-          <List>
-            {queues.map((queue) => (
-              <ListItem key={queue.id} icon="users" title={queue.name}
-                subtitle={[t.memberCount(queue.members.length), queue.mode === 'manual' ? t.manual : t.auto, queue.openConversations ? t.openCount(queue.openConversations) : ''].filter(Boolean).join(' · ')}
-                onSelect={() => setEditing(queue)}
-                actions={<IconButton icon="trash-2" variant="quiet" label={`${text.delete} ${queue.name}`} disabled={busy} onClick={() => remove(queue)} />} />
-            ))}
-          </List>
-        )}
-      </div>
-      {editing ? <QueueDrawer queue={editing} text={text} accounts={manage.data.accounts} bases={manage.data.knowledge} platformName={platformName} onClose={() => setEditing(null)}
-        onSaved={() => { setEditing(null); void manage.reload(); }} /> : null}
-    </div>
+  const add = <Button size="sm" icon="plus" onClick={() => onEdit({ queue: {} })}>{t.add}</Button>;
+  return queues.length === 0 ? <EmptyState compact actions={add}>{t.empty}</EmptyState> : (
+    <Stack gap="sm">
+      <List aria-label={text.settings.tabs.queues}>
+        {queues.map((queue) => (
+          <ListItem key={queue.id} icon="users" title={queue.name}
+            subtitle={[t.memberCount(queue.members.length), queue.mode === 'manual' ? t.manual : t.auto, queue.openConversations ? t.openCount(queue.openConversations) : ''].filter(Boolean).join(' · ')}
+            onSelect={() => onEdit({ queue })}
+            actions={<IconButton icon="trash-2" variant="quiet" label={`${text.delete} ${queue.name}`} disabled={busy} onClick={() => remove(queue)} />} />
+        ))}
+      </List>
+      <div>{add}</div>
+    </Stack>
   );
 }
 
-function QueueDrawer({ queue, text, accounts, bases, platformName, onClose, onSaved }) {
+export function QueueDrawer({ queue, text, accounts, bases, sharing, platformName, onClose, onSaved }) {
   const t = text.queues;
   const [form, setForm] = useState(() => ({
     name: queue.name ?? '', publicName: queue.publicName && queue.publicName !== queue.name ? queue.publicName : '', description: queue.description ?? '', mode: queue.mode ?? 'auto',
     capacity: queue.capacity ?? 5, waitMinutes: queue.waitMinutes ?? 3, hours: queue.hours ?? null,
     members: (queue.members ?? []).map(({ id, name, backup, allowed }) => ({ id, name, backup, allowed })),
-    aiMode: queue.aiMode ?? 'off', knowledge: (queue.knowledge ?? []).filter((id) => bases.some((base) => base.id === id)), personalKnowledge: queue.personalKnowledge ?? false,
+    aiMode: queue.aiMode ?? 'off', knowledge: (queue.knowledge ?? []).filter((id) => bases.some((base) => base.id === id)), personalKnowledge: queue.personalKnowledge ?? false, shared: queue.shared ?? true,
   }));
   const [error, setError] = useState('');
   const [busy, run] = useAction(setError);
@@ -71,7 +62,7 @@ function QueueDrawer({ queue, text, accounts, bases, platformName, onClose, onSa
     const body = {
       name: form.name.trim(), publicName: form.publicName.trim(), description: form.description.trim(), mode: form.mode, capacity: form.capacity ?? 5, waitMinutes: form.waitMinutes ?? 0,
       hours: form.hours, members: form.members.map(({ id, backup }) => ({ id, backup })),
-      aiMode: form.aiMode, knowledge: form.knowledge, personalKnowledge: form.personalKnowledge, revision: queue.revision ?? 0,
+      aiMode: form.aiMode, knowledge: form.knowledge, personalKnowledge: form.personalKnowledge, ...(sharing ? { shared: form.shared } : {}), revision: queue.revision ?? 0,
     };
     await support(queue.id ? 'PUT' : 'POST', queue.id ? `queues/${queue.id}` : 'queues', { body });
     toast(queue.id ? text.saved : t.created);
@@ -112,6 +103,11 @@ function QueueDrawer({ queue, text, accounts, bases, platformName, onClose, onSa
         <SettingsRow label={t.wait} tip={t.waitTip}>
           <InputNumber aria-label={t.wait} min={0} max={1440} precision={0} unit={t.minutes} value={form.waitMinutes} disabled={busy} onValueChange={(waitMinutes) => set({ waitMinutes })} />
         </SettingsRow>
+        {sharing ? (
+          <SettingsRow label={t.shared} tip={t.sharedTip}>
+            <Switch aria-label={t.shared} checked={form.shared} disabled={busy} onCheckedChange={(shared) => set({ shared })} />
+          </SettingsRow>
+        ) : null}
         <SettingsRow label={t.hours} tip={t.zoneTip(form.hours?.zone ?? localZone)}>
           <SegmentedControl aria-label={t.hours} value={form.hours ? 'fixed' : 'always'} disabled={busy} options={[{ value: 'always', label: t.allDay }, { value: 'fixed', label: t.fixed }]}
             onChange={(value) => set({ hours: value === 'fixed' ? (form.hours ?? { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00', zone: localZone }) : null })} />
@@ -148,35 +144,26 @@ function QueueDrawer({ queue, text, accounts, bases, platformName, onClose, onSa
 
 const entryTones = { ready: 'success', off: 'muted', connecting: 'warning' };
 
-export function Entries({ text, manage, platformName }) {
+export function Entries({ text, manage, onEdit }) {
   const t = text.entries;
-  const [editing, setEditing] = useState(null);
-  const entries = manage.data?.entries ?? [];
-  const queues = manage.data?.queues ?? [];
-  const connect = () => openApp('settings', { section: 'message-channel-management' });
-  return (
-    <div className="cs-page">
-      <PageHeader title={text.sections.entries} tip={t.tip}>
-        {manage.data?.canConnect ? <Button size="sm" icon="external-link" onClick={connect}>{t.connect}</Button> : null}
-      </PageHeader>
-      <div className="cs-scroll cs-pad">
-        {!manage.data ? <LoadState state={manage} text={text} /> : entries.length === 0 ? <EmptyState>{manage.data.canConnect ? t.empty : t.askAdmin}</EmptyState> : (
-          <List>
-            {entries.map((entry) => (
-              <ListItem key={entry.id} icon="message-circle" title={entry.name} onSelect={() => setEditing(entry)}
-                subtitle={entry.queues.length ? entry.queues.map((id) => queues.find((queue) => queue.id === id)?.name).filter(Boolean).join(' → ') : t.noQueues}
-                trailing={<Tag tone={entryTones[entry.status] ?? 'danger'} shape="pill" dot>{t.states[entry.status] ?? t.states.failed}</Tag>} />
-            ))}
-          </List>
-        )}
-      </div>
-      {editing ? <EntryDrawer entry={editing} text={text} queues={queues} model={manage.data.model} platformName={platformName} onClose={() => setEditing(null)}
-        onSaved={() => { setEditing(null); void manage.reload(); }} /> : null}
-    </div>
+  if (!manage.data) return <LoadState state={manage} text={text} />;
+  const { entries, queues, canConnect } = manage.data;
+  const add = canConnect ? <Button size="sm" icon="external-link" onClick={() => openApp('settings', { section: 'message-channel-management' })}>{t.connect}</Button> : undefined;
+  return entries.length === 0 ? <EmptyState compact actions={add}>{canConnect ? t.empty : t.askAdmin}</EmptyState> : (
+    <Stack gap="sm">
+      <List aria-label={text.settings.tabs.entries}>
+        {entries.map((entry) => (
+          <ListItem key={entry.id} icon="message-circle" title={entry.name} onSelect={() => onEdit({ entry })}
+            subtitle={entry.queues.length ? entry.queues.map((id) => queues.find((queue) => queue.id === id)?.name).filter(Boolean).join(' → ') : t.noQueues}
+            trailing={<Tag tone={entryTones[entry.status] ?? 'danger'} shape="pill" dot>{t.states[entry.status] ?? t.states.failed}</Tag>} />
+        ))}
+      </List>
+      <Inline gap="xs">{add}<HelpTip text={t.tip} /></Inline>
+    </Stack>
   );
 }
 
-function EntryDrawer({ entry, text, queues, model, platformName, onClose, onSaved }) {
+export function EntryDrawer({ entry, text, queues, model, platformName, onClose, onSaved }) {
   const t = text.entries;
   const [bound, setBound] = useState(entry.queues);
   const [mode, setMode] = useState(entry.mode);
@@ -239,31 +226,41 @@ function EntryDrawer({ entry, text, queues, model, platformName, onClose, onSave
   );
 }
 
-export function Settings({ text, manage }) {
+/** 保留时间，以及是否允许在手机上接待。 */
+export function Others({ text, manage, onChanged }) {
   const t = text.settings;
   const saved = manage.data?.settings;
   const [days, setDays] = useState(saved?.retentionDays ?? null);
   const [busy, run] = useAction(useCallback((message) => toast(message, 'error'), []));
   useEffect(() => { if (saved) setDays(saved.retentionDays); }, [saved]);
-  const save = () => run(async () => {
-    if (days < saved.retentionDays && !(await confirm({ title: t.shorterTitle(days), message: t.shorterMessage, okText: t.shorterOk, danger: true }))) return;
-    await support('PUT', 'settings', { body: { retentionDays: days, revision: saved.revision } });
+  if (!saved) return <LoadState state={manage} text={text} />;
+  const put = async (patch) => {
+    await support('PUT', 'settings', { body: { retentionDays: saved.retentionDays, revision: saved.revision, ...patch } });
     toast(text.saved);
     await manage.reload();
+    onChanged();
+  };
+  const save = () => run(async () => {
+    if (days < saved.retentionDays && !(await confirm({ title: t.shorterTitle(days), message: t.shorterMessage, okText: t.shorterOk, danger: true }))) return;
+    await put({ retentionDays: days });
+  });
+  const allow = (phone) => run(async () => {
+    if (!(await confirm(phone ? { title: t.phoneTitle, message: t.phoneMessage, okText: t.phoneOk } : { title: t.phoneOffTitle, message: t.phoneOffMessage, okText: t.phoneOffOk }))) return;
+    await put({ phone });
   });
   return (
-    <div className="cs-page">
-      <PageHeader title={text.sections.settings} />
-      <div className="cs-scroll cs-pad">
-        {!saved ? <LoadState state={manage} text={text} /> : (
-          <SettingsRow label={t.retention} tip={t.retentionTip}>
-            <span className="cs-inline">
-              <InputNumber aria-label={t.retention} min={7} max={3650} precision={0} unit={t.days} value={days} disabled={busy} onValueChange={setDays} />
-              <Button variant="primary" loading={busy} disabled={!days || days === saved.retentionDays} onClick={save}>{text.save}</Button>
-            </span>
-          </SettingsRow>
-        )}
-      </div>
-    </div>
+    <Stack gap="md">
+      {saved.phone === undefined ? null : (
+        <SettingsRow label={t.phone} tip={t.phoneTip}>
+          <Switch aria-label={t.phone} checked={saved.phone} disabled={busy} onCheckedChange={allow} />
+        </SettingsRow>
+      )}
+      <SettingsRow label={t.retention} tip={t.retentionTip}>
+        <Inline gap="sm" wrap={false}>
+          <InputNumber aria-label={t.retention} min={7} max={3650} precision={0} unit={t.days} value={days} disabled={busy} onValueChange={setDays} />
+          <Button loading={busy} disabled={!days || days === saved.retentionDays} onClick={save}>{text.save}</Button>
+        </Inline>
+      </SettingsRow>
+    </Stack>
   );
 }

@@ -107,11 +107,12 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 ### 2.2 客服
 
-仅 `customer-service` 窗口可使用 `support`，兼容标记为 `uses.support`。应用只负责界面，访客会话、分配规则、渠道凭据和收发都由宿主保存和处理。宿主逐次检查登录会话、应用权限、应用内权限 `manage`（客服管理）、`knowledge`（知识库管理）和会话归属，不对访问令牌开放。
+仅 `customer-service` 窗口可使用 `support`，兼容标记为 `uses.support`。应用只负责界面，访客会话、分配规则、渠道凭据和收发都由宿主保存和处理。宿主逐次检查登录会话、应用权限、应用内权限 `supervise`（客服主管）、`manage`（客服管理）、`data`（访客数据）、`knowledge`（知识库管理）和会话归属，不对访问令牌开放。
 
 | 路径 | 用途 |
 | --- | --- |
 | GET `desk`、PUT `state` | 自己的接待状态、队列和进行中的会话，约每 4 秒读取一次，`viewing` 表示正在看的会话 |
+| GET / PUT `phone` | 自己绑定的消息渠道，是否在那里接待访客 `{ bindingId, active, drafts }`。管理员没有开放时 `allowed` 为 `false` |
 | GET `queues`、GET `records` | 可以转接的队列和客服、已结束的会话 |
 | GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks` |
 | GET / PUT `reception`、POST `drafts/{id}/discard` | 自己在每个队列使用的智能体和接待说明，丢弃草稿 |
@@ -120,7 +121,10 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 | GET `gaps`，POST `gaps/{id}/done`，POST `gaps/{id}/ignore` | 没答上的问题和内容反馈 |
 | POST `messages/{id}/retry`、PUT `visitors/{id}` | 重新发送，修改访客备注名 |
 | GET `projects`、GET `projects/{id}` | 可以创建任务的项目及成员 |
-| GET `manage`，POST `queues`，PUT / DELETE `queues/{id}`，PUT `entries/{id}`，PUT `settings`，GET `visitors/{id}/export`，DELETE `visitors/{id}` | 需要 `manage` |
+| GET `manage`，POST `queues`，PUT / DELETE `queues/{id}`，PUT `entries/{id}`，PUT `settings` | 需要 `manage` |
+| GET `visitors/{id}/export`，DELETE `visitors/{id}` | 需要 `data` |
+
+`desk` 的 `me` 返回 `supervise`、`manage`、`data` 和 `phone`，没有 `supervise` 时是旧版宿主，只有 `manage` 一项管理权限。查看全部会话和接管同事的会话需要 `supervise`。队列带 `shared`，为 `false` 时成员看不到彼此正在接待和已结束的会话。
 
 会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。
 

@@ -1,9 +1,15 @@
-import { Button, EmptyState, HelpTip, Notice, Stack, Toolbar, ToolbarActions } from '@xyzos/desk-ui';
+import { Button, EmptyState, IconButton, Notice, Stack, Toolbar, ToolbarActions } from '@xyzos/desk-ui';
 
-/** 页面标题行：左边标题（可带问号），右边操作。 */
-export function PageHeader({ title, tip, children }) {
+/** 右侧内容的标题行：窄窗口有返回按钮，名称过长时省略，右边放操作。 */
+export function DetailHeader({ title, note, tip, text, onBack, children }) {
   return (
-    <Toolbar className="cs-header" title={<span className="cs-title">{title}{tip ? <HelpTip text={tip} /> : null}</span>}>
+    <Toolbar className="cs-header" title={
+      <span className="cs-title">
+        <IconButton className="cs-back" icon="chevron-left" variant="quiet" label={text.back} onClick={onBack} />
+        <span className="cs-ellipsis" title={tip}>{title}</span>
+        {note}
+      </span>
+    }>
       {children ? <ToolbarActions>{children}</ToolbarActions> : null}
     </Toolbar>
   );
