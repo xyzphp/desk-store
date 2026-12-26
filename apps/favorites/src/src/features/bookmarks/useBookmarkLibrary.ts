@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHost, useSession } from '../../host/HostProvider';
 import { canUse } from '../../shared/hooks/permission';
+import { onHostEvent } from '../../shared/sdk/bridge';
 import { readBookmarks } from './api';
 import { bookmarksText } from './locale';
 import type { BookmarkLibrary, BookmarkNode } from './model';
@@ -42,6 +43,30 @@ export function useBookmarkLibrary() {
       staleTime: 0,
     });
   }, [available, client, generation, load, owner]);
+  useEffect(() => {
+    if (!active) return;
+    let timer = 0;
+    const trigger = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = 0;
+        void refresh().catch(() => undefined);
+      }, 150);
+    };
+    const offChanged = onHostEvent('backend:changed', trigger);
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown } | null;
+      if (event.source === window.parent && data && data.type === 'xyzos:widget:sync') {
+        trigger();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      offChanged();
+      window.removeEventListener('message', onMessage);
+    };
+  }, [active, refresh]);
   const acceptNode = useCallback(
     (node: BookmarkNode) => {
       if (!available()) return;

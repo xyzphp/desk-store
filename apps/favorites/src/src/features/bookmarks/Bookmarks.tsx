@@ -22,6 +22,7 @@ import {
   useMessages,
 } from '@xyzos/desk-ui';
 import { commonMessages } from '../../shared/i18n/locale';
+import { useAppLaunch } from '../../shared/hooks/useAppLaunch';
 import { bookmarksMessages } from './locale';
 import { useBookmarks } from './useBookmarks';
 import { bookmarkPath, safeBookmarkURL, type BookmarkNode } from './model';
@@ -36,11 +37,23 @@ export default function Bookmarks() {
   const common = useMessages(commonMessages);
   const t = useMessages(bookmarksMessages);
   const { scroll, ...state } = useBookmarks();
+  const launch = useAppLaunch();
   const upload = useRef<HTMLInputElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const createMenuId = useId();
   const [createFocus, setCreateFocus] = useState<'first' | 'last'>();
   const [embedded, setEmbedded] = useState<BookmarkNode>();
+  const lastEmbedReq = useRef<unknown>(undefined);
+  useEffect(() => {
+    const embedId = launch.params.embedId;
+    const reqKey = launch.params.requested ?? embedId;
+    if (typeof embedId !== 'number' || !Number.isSafeInteger(embedId) || reqKey === lastEmbedReq.current) return;
+    const target = state.nodes.find((node) => node.id === embedId && node.kind === 'link');
+    if (target) {
+      lastEmbedReq.current = reqKey;
+      setEmbedded(target);
+    }
+  }, [launch.params, state.nodes]);
   const [page, setPage] = useState('main');
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState<BookmarkNode>();
