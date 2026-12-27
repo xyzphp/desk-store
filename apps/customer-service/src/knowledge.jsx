@@ -5,7 +5,7 @@ import {
 import { confirm, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
 import { useAction, useLoad } from './hooks.js';
-import { DetailHeader, LoadState } from './shared.jsx';
+import { DetailHeader, EmptyWithActions, LoadState } from './shared.jsx';
 
 const limits = { qa: 5000, article: 50_000 };
 const fileLimit = 200 * 1024;
@@ -51,7 +51,7 @@ export function Knowledge({ text, view, update, platformName }) {
               {personal.length > 0 ? <ListGroup title={t.personal}>{personal.map(row)}</ListGroup> : null}
             </List>
           )}
-          {state.data && bases.length === 0 ? <EmptyState compact actions={<Button size="sm" onClick={() => setCreating(true)}>{t.add}</Button>}>{canManage ? t.empty : t.emptyPersonal}</EmptyState> : null}
+          {state.data && bases.length === 0 ? <EmptyWithActions actions={<Button size="sm" onClick={() => setCreating(true)}>{t.add}</Button>}>{canManage ? t.empty : t.emptyPersonal}</EmptyWithActions> : null}
         </div>
       </Sidebar>
     }>
@@ -174,7 +174,7 @@ function Base({ base, text, platformName, onBack, onChanged }) {
       <div className="cs-scroll cs-pad cs-pad-tight">
         {base.scope === 'visitor' && !base.personal && base.queues.length === 0 ? <Notice tone="warning">{t.unbound}</Notice> : null}
         {!list.items ? <LoadState state={{ data: null, error: list.error, reload: () => read('') }} text={text} />
-          : list.items.length === 0 ? <EmptyState compact actions={!query && base.editable ? <Button size="sm" onClick={() => setOpen({})}>{t.addItem}</Button> : undefined}>{query ? t.noMatch : t.noItems}</EmptyState> : (
+          : list.items.length === 0 ? <EmptyWithActions actions={!query && base.editable ? <Button size="sm" onClick={() => setOpen({})}>{t.addItem}</Button> : undefined}>{query ? t.noMatch : t.noItems}</EmptyWithActions> : (
             <List>
               {list.items.map((item) => (
                 <ListItem key={item.id} icon={item.kind === 'qa' ? 'message-circle' : 'file-text'} title={item.title} subtitle={item.body} onSelect={() => setOpen({ id: item.id })}

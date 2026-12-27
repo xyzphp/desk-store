@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Drawer, EmptyState, Field, HelpTip, Notice, Select, SettingsRow, Stack, Switch, Tabs, Tag, Textarea } from '@xyzos/desk-ui';
+import { Button, Drawer, Field, HelpTip, Notice, Select, SettingsRow, Stack, Switch, Tabs, Tag, Textarea } from '@xyzos/desk-ui';
 import { openApp, support, toast } from './bridge.js';
 import { useAction, useLoad } from './hooks.js';
 import { Entries, EntryDrawer, Others, Queues, QueueDrawer } from './manage.jsx';
-import { LoadState } from './shared.jsx';
+import { EmptyWithActions, LoadState } from './shared.jsx';
 
 /** 客服设置：自己的接待方式，管理员还能管理队列、入口和其他设置。 */
 export function SettingsDrawer({ text, me, tab, platformName, onTab, onClose, onChanged }) {
@@ -59,7 +59,7 @@ function Phone({ text, onChanged }) {
     <section className="cs-section" aria-label={t.title}>
       <h3 className="cs-subtitle">{t.title}<HelpTip text={t.tip} /></h3>
       {!data ? <LoadState state={state} text={text} /> : bindings.length === 0 ? (
-        <EmptyState compact actions={data.canBind ? <Button size="sm" onClick={() => openApp('settings', { section: 'message-channels' })}>{t.bind}</Button> : undefined}>{data.canBind ? t.noBinding : t.cannotBind}</EmptyState>
+        <EmptyWithActions actions={data.canBind ? <Button size="sm" onClick={() => openApp('settings', { section: 'message-channels' })}>{t.bind}</Button> : undefined}>{data.canBind ? t.noBinding : t.cannotBind}</EmptyWithActions>
       ) : (
         <>
           <SettingsRow label={t.active} tip={t.activeTip}>
@@ -120,7 +120,7 @@ function Agents({ text, onChanged }) {
     <section className="cs-section" aria-label={t.title}>
       <h3 className="cs-subtitle">{t.title}<HelpTip text={t.tip} /></h3>
       {!state.data ? <LoadState state={state} text={text} />
-        : empty ? <EmptyState compact actions={allowed && agents.length === 0 ? <Button size="sm" onClick={() => openApp('settings', { section: 'agents' })}>{t.openAgents}</Button> : undefined}>{empty}</EmptyState> : (
+        : empty ? <EmptyWithActions actions={allowed && agents.length === 0 ? <Button size="sm" onClick={() => openApp('settings', { section: 'agents' })}>{t.openAgents}</Button> : undefined}>{empty}</EmptyWithActions> : (
           <>
             {queues.map((queue) => (
               <SettingsRow key={queue.id} label={<span className="cs-title">{queue.name}{queue.allowed ? null : <Tag tone="muted">{t.off}</Tag>}</span>} tip={queue.allowed ? undefined : t.offTip}>

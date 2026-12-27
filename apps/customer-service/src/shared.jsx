@@ -1,5 +1,16 @@
 import { Button, EmptyState, IconButton, Notice, Stack, Toolbar, ToolbarActions } from '@xyzos/desk-ui';
 
+export function EmptyWithActions({ children, actions }) {
+  const message = <EmptyState compact>{children}</EmptyState>;
+  if (!actions) return message;
+  return (
+    <Stack align="center" gap="sm">
+      {message}
+      {actions}
+    </Stack>
+  );
+}
+
 /** 右侧内容的标题行：窄窗口有返回按钮，名称过长时省略，右边放操作。 */
 export function DetailHeader({ title, note, tip, text, onBack, children }) {
   return (

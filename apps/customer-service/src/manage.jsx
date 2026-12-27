@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Button, CheckboxGroup, Drawer, EmptyState, Field, HelpTip, IconButton, Inline, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea,
+  Button, CheckboxGroup, Drawer, Field, HelpTip, IconButton, Inline, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, support, toast } from './bridge.js';
 import { useAction } from './hooks.js';
-import { LoadState } from './shared.jsx';
+import { EmptyWithActions, LoadState } from './shared.jsx';
 
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';
 
@@ -25,7 +25,7 @@ export function Queues({ text, manage, onEdit }) {
     await manage.reload();
   });
   const add = <Button size="sm" icon="plus" onClick={() => onEdit({ queue: {} })}>{t.add}</Button>;
-  return queues.length === 0 ? <EmptyState compact actions={add}>{t.empty}</EmptyState> : (
+  return queues.length === 0 ? <EmptyWithActions actions={add}>{t.empty}</EmptyWithActions> : (
     <Stack gap="sm">
       <List aria-label={text.settings.tabs.queues}>
         {queues.map((queue) => (
@@ -161,7 +161,7 @@ export function Entries({ text, manage, onEdit }) {
     {canAddSites ? link('connected-sites', t.addSite) : null}
     {canConnect ? link('message-channel-management', t.connect) : null}
   </> : undefined;
-  return entries.length === 0 ? <EmptyState compact actions={add}>{add ? t.empty : t.askAdmin}</EmptyState> : (
+  return entries.length === 0 ? <EmptyWithActions actions={add}>{add ? t.empty : t.askAdmin}</EmptyWithActions> : (
     <Stack gap="sm">
       <List aria-label={text.settings.tabs.entries}>
         {entries.map((entry) => (

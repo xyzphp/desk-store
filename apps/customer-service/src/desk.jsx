@@ -4,7 +4,7 @@ import { support, toast } from './bridge.js';
 import { formatTime, waitedMinutes } from './format.js';
 import { useAction } from './hooks.js';
 import { Chat } from './chat.jsx';
-import { LoadState } from './shared.jsx';
+import { EmptyWithActions, LoadState } from './shared.jsx';
 
 function Row({ item, text, now, me, selected, onSelect }) {
   const t = text.desk;
@@ -121,7 +121,7 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
         }>
         <div className="cs-list">
           {!rows ? <LoadState state={{ data: null, error: records.error, reload: () => records.read('') }} text={text} />
-            : rows.length === 0 ? <EmptyState compact actions={blank[1]}>{blank[0]}</EmptyState>
+            : rows.length === 0 ? <EmptyWithActions actions={blank[1]}>{blank[0]}</EmptyWithActions>
               : <List aria-label={t.label}>{rows.map((item) => <Row key={item.id} item={item} text={text} now={now} me={me} selected={item.id === view.conversation} onSelect={() => open(item.id)} />)}</List>}
           {closed && records.next ? <div className="cs-more"><Button size="sm" variant="quiet" disabled={records.busy} onClick={() => records.read(records.next)}>{text.records.more}</Button></div> : null}
         </div>
