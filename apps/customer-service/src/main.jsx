@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Button, ConfigProvider, Notice, Stack, Tour, Workspace } from '@xyzos/desk-ui';
 import { connect, reportActivity, saveWorkspace, support, toast } from './bridge.js';
@@ -6,7 +7,7 @@ import { errorText } from './format.js';
 import { useLoad } from './hooks.js';
 import { messages } from './messages.js';
 import { Desk, WorkspaceBar } from './desk.jsx';
-import { Knowledge } from './knowledge.jsx';
+import { Knowledge, KnowledgeAIContext } from './knowledge.jsx';
 import { Settings } from './settings.jsx';
 import './style.css';
 
@@ -39,7 +40,7 @@ function App({ context }) {
       return next;
     });
   }, []);
-  const [tour, setTour] = useState(false);
+  const [tour, setTour] = useState(null);
   const root = useRef(null);
   const update = useCallback((patch) => setView((current) => ({ ...current, ...patch })), []);
 
@@ -47,14 +48,9 @@ function App({ context }) {
   useEffect(() => {
     const id = context.params?.conversation;
     if (typeof id !== 'string' || !conversationPattern.test(id)) return;
-    setTour(false);
+    setTour(null);
     update({ section: 'desk', conversation: id });
   }, [context.params, context.paramsRevision, update]);
-
-  useEffect(() => {
-    if (context.helpRequest === undefined) return;
-    setTour(true);
-  }, [context.helpRequest]);
 
   useEffect(() => {
     const timer = setTimeout(() => saveWorkspace(view), 400);
@@ -93,10 +89,12 @@ function App({ context }) {
   }, [desk.reload, desk.setData, text]);
 
   const tourSteps = useMemo(() => {
-    const target = (name) => () => [...(root.current?.querySelectorAll(`[data-guide="${name}"]`) ?? [])]
+    const target = (...names) => () => [...(root.current?.querySelectorAll(names.map((name) => `[data-guide="${name}"]`).join(',')) ?? [])]
       .find((node) => node.getClientRects().length);
     const { guide } = text;
-    if (section === 'knowledge') return [{ title: text.knowledge.label, description: guide.knowledge, target: target('knowledge-list') }];
+    if (section === 'knowledge') return [
+      { title: text.knowledge.label, description: guide.knowledge, target: target('knowledge-list', 'knowledge-content') },
+    ];
     if (section === 'entries') return [
       { title: text.settings.tabs.entries, description: guide.entries, target: target('channels') },
       { title: text.entries.queues, description: guide.binding, target: target('entry-list') },
@@ -110,10 +108,31 @@ function App({ context }) {
       { title: text.state.label, description: guide.state, target: target('state') },
       { title: text.desk.filter, description: guide.list, target: target('filter') },
       ...(view.conversation ? [{ title: text.chat.reply, description: guide.chat, target: target('reply') }] : []),
+      { title: text.chat.aiAssist, description: guide.replyAi, target: target('reply-ai') },
       ...(me?.answering?.allowed ? [{ title: text.answering.title, description: guide.answering, target: target('answering') }] : []),
       { title: text.agents.title, description: guide.mine, target: target('pages') },
     ];
   }, [text, section, tab, view.conversation, me?.manage, me?.answering?.allowed]);
+
+  const openGuide = useCallback(() => {
+    const dialog = [...(root.current?.querySelectorAll('dialog[open]') ?? [])].at(-1);
+    const polish = dialog?.querySelector('[data-guide="knowledge-ai"]');
+    const capture = dialog?.querySelector('[data-guide="knowledge-capture"]');
+    if (polish?.getClientRects().length) {
+      setTour({ dialog, steps: [{ title: text.knowledge.polish, description: text.guide.knowledgeAi, target: polish }] });
+    } else if (capture?.getClientRects().length) {
+      setTour({ dialog, steps: [{ title: text.knowledge.capture, description: text.guide.capture, target: capture }] });
+    } else if (!dialog) {
+      setTour({ steps: tourSteps.filter((step) => step.target()) });
+    }
+  }, [text, tourSteps]);
+  const lastHelp = useRef();
+  useEffect(() => {
+    if (!me || context.helpRequest === lastHelp.current) return;
+    lastHelp.current = context.helpRequest;
+    openGuide();
+  }, [context.helpRequest, me, openGuide]);
+  useEffect(() => setTour(null), [section, tab, view.conversation, view.knowledge]);
 
   if (!me) {
     return (
@@ -127,18 +146,21 @@ function App({ context }) {
 
   const shared = { text, view, update, platformName };
   const configure = (tab) => update(tab === 'entries' ? { section: 'entries' } : { section: 'settings', tab });
+  const guide = tour?.steps.length ? <Tour open steps={tour.steps} onClose={() => setTour(null)} /> : null;
   return (
     <Workspace className="cs-app" ref={root} aria-label={text.title}>
       <WorkspaceBar text={text} section={section} me={me} onState={setState} onChanged={desk.reload}
         onPage={(section) => update({ section })} onSettings={configure} />
-      <Desk {...shared} active={section === 'desk'} desk={desk} me={me} onState={setState} onSettings={configure}
-        replies={replies} onReply={changeReply} onGuide={() => setTour(true)} />
-      {section === 'knowledge' ? <Knowledge {...shared} /> : null}
+      <KnowledgeAIContext.Provider value={me.aiAssist === true}>
+        <Desk {...shared} active={section === 'desk'} desk={desk} me={me} onState={setState} onSettings={configure}
+          replies={replies} onReply={changeReply} onGuide={openGuide} />
+        {section === 'knowledge' ? <Knowledge {...shared} /> : null}
+      </KnowledgeAIContext.Provider>
       {section === 'entries' || section === 'settings' ? (
         <Settings text={text} me={me} tab={section === 'entries' ? 'entries' : tab} platformName={platformName}
           onTab={configure} onChanged={desk.reload} onKnowledge={() => update({ section: 'knowledge', knowledge: '' })} />
       ) : null}
-      <Tour open={tour} steps={tourSteps} onClose={() => setTour(false)} />
+      {tour?.dialog ? createPortal(guide, tour.dialog) : guide}
     </Workspace>
   );
 }

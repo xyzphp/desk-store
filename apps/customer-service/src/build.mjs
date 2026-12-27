@@ -37,6 +37,6 @@ await esbuild.build({
   minify: true,
   target: ['es2022'],
   jsx: 'automatic',
-  external: ['react', 'react-dom/client', 'react/jsx-runtime', '@xyzos/desk-ui'],
+  external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@xyzos/desk-ui'],
   outdir: 'dist/assets',
 });

@@ -285,6 +285,58 @@ html, body, #root {
   border-bottom: 1px solid var(--border);
 }
 
+.cs-ai-actions {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 32px;
+}
+
+.cs-ai-preview {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-md);
+}
+
+.cs-ai-preview .cs-inline {
+  flex-wrap: wrap;
+}
+
+.cs-ai-selection {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cs-ai-message {
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.cs-ai-message:has(:checked) {
+  background: var(--bg-sidebar);
+  border-color: var(--accent);
+}
+
+.cs-ai-message-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cs-ai-message-meta {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
 .cs-compose-ai {
   color: var(--accent);
   margin-inline-start: auto;
@@ -327,6 +379,15 @@ html, body, #root {
 }
 
 @container ds-composer (max-width: 380px) {
+  .cs-reply-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .cs-reply-tools > button {
+    flex: none;
+  }
+
   .cs-send-options {
     display: none;
   }

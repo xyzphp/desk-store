@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
-  Badge, Button, DatePicker, Drawer, EmptyState, Field, IconButton, Input, List, ListGroup, ListItem, Modal, Notice, SearchField, SegmentedControl, Select, SettingsRow, Sidebar, SplitLayout, Stack, Switch, Tag, TagInput, Text, Textarea,
+  Badge, Button, Checkbox, DatePicker, Drawer, EmptyState, Field, IconButton, Input, List, ListGroup, ListItem, Modal, Notice, SearchField, SegmentedControl, Select, SettingsRow, Sidebar, SplitLayout, Stack, Switch, Tag, TagInput, Text, Textarea,
 } from '@xyzos/desk-ui';
 import { confirm, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
@@ -8,6 +8,9 @@ import { useAction, useLoad } from './hooks.js';
 import { DetailHeader, EmptyWithActions, LoadState } from './shared.jsx';
 
 const limits = { qa: 5000, article: 50_000 };
+const messageLimit = 30;
+const selectionLimit = 8000;
+export const KnowledgeAIContext = createContext(false);
 const fileLimit = 200 * 1024;
 const day = 86_400_000;
 
@@ -55,7 +58,7 @@ export function Knowledge({ text, view, update, platformName }) {
         </div>
       </Sidebar>
     }>
-      <section className="cs-detail" aria-label={t.content}>
+      <section className="cs-detail" data-guide="knowledge-content" aria-label={t.content}>
         {view.knowledge === 'gaps' ? <Gaps text={text} bases={bases} platformName={platformName} onBack={() => open('')} onChanged={state.reload} onOpenConversation={(conversation) => update({ section: 'desk', conversation })} />
           : base ? <Base key={base.id} base={base} text={text} platformName={platformName} onBack={() => open('')} onChanged={state.reload} />
             : <EmptyState>{t.choose}</EmptyState>}
@@ -200,19 +203,56 @@ export function ItemDrawer({ id, ...rest }) {
   const state = useLoad(() => (id ? support('GET', `items/${id}`) : support('GET', 'knowledge')), id ?? 'new');
   const { text, platformName, onClose } = rest;
   if (!state.data) return <Drawer open size="md" title={text.knowledge.content} titlebarPlatform={platformName} onCancel={onClose}><LoadState state={state} text={text} /></Drawer>;
-  return <ItemForm {...rest} item={state.data.item} base={state.data.base} bases={state.data.bases?.filter((base) => base.editable) ?? []} />;
+  return <ItemForm {...rest} item={state.data.item} base={state.data.base} canManage={state.data.canManage} reload={state.reload}
+    bases={state.data.bases?.filter((base) => base.editable) ?? []} />;
 }
 
-function ItemForm({ item, base, bases, baseId, question = '', answer = '', gapId = '', text, platformName, onClose, onSaved }) {
+function ItemForm({ item, base, bases, baseId, canManage, reload, question = '', answer = '', gapId = '', prefill, text, platformName, onClose, onSaved }) {
   const t = text.knowledge;
-  const [target, setTarget] = useState(baseId ?? bases.find((each) => each.scope === 'visitor')?.id ?? bases[0]?.id ?? '');
-  const [form, setForm] = useState({ kind: item?.kind ?? 'qa', title: item?.title ?? question.replace(/\s+/g, ' ').slice(0, 200), aliases: item?.aliases ?? [], body: item?.body ?? answer, enabled: item?.enabled ?? true, expires: dateOf(item?.expiresAt) });
+  const supportsAI = useContext(KnowledgeAIContext);
+  const [creating, setCreating] = useState(false);
+  const [target, setTarget] = useState(() => {
+    if (prefill) return '';
+    return baseId ?? bases.find((each) => each.scope === 'visitor')?.id ?? bases[0]?.id ?? '';
+  });
+  const destination = base ?? bases.find((each) => each.id === target);
+  const initial = prefill ?? {};
+  const [form, setForm] = useState({
+    kind: item?.kind ?? initial.kind ?? 'qa',
+    title: item?.title ?? initial.title ?? question.replace(/\s+/g, ' ').slice(0, 200),
+    aliases: item?.aliases ?? initial.aliases ?? [],
+    body: item?.body ?? initial.body ?? answer,
+    enabled: item?.enabled ?? true,
+    expires: dateOf(item?.expiresAt),
+  });
+  const [suggestion, setSuggestion] = useState(null);
   const [note, setNote] = useState(null);
   const [error, setError] = useState('');
-  const [busy, run] = useAction(setError);
-  const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+  const [saving, run] = useAction(setError);
+  const [polishing, runPolish] = useAction(setError);
+  const busy = saving || polishing;
+  const set = (patch) => {
+    setSuggestion(null);
+    setForm((current) => ({ ...current, ...patch }));
+  };
   const editable = item ? base.editable : true;
   const qa = form.kind === 'qa';
+  const complete = !!(form.title.trim() && form.body.trim() && destination);
+  const polish = () => runPolish(async () => {
+    setError('');
+    const allowInternal = destination.scope === 'internal';
+    if (allowInternal && !(await confirm({ title: t.internalTitle, message: t.internalMessage, okText: t.polish }))) return;
+    const { item: result } = await support('POST', 'ai', {
+      body: { action: 'polish', baseId: destination.id, allowInternal, kind: form.kind, title: form.title, aliases: qa ? form.aliases : [], body: form.body },
+      timeoutMs: 130_000,
+    });
+    setSuggestion(result);
+  });
+  const applySuggestion = () => {
+    if (!suggestion) return;
+    setForm((current) => ({ ...current, title: suggestion.title, aliases: suggestion.aliases ?? [], body: suggestion.body }));
+    setSuggestion(null);
+  };
   const save = () => run(async () => {
     setError('');
     const body = { kind: form.kind, title: form.title.trim(), aliases: qa ? form.aliases : [], body: form.body.trim(), enabled: form.enabled, expiresAt: endOf(form.expires), revision: item?.revision ?? 0, gapId };
@@ -237,7 +277,7 @@ function ItemForm({ item, base, bases, baseId, question = '', answer = '', gapId
     <>
       {item ? <Button variant="danger" disabled={busy} onClick={remove}>{text.delete}</Button> : null}
       <Button disabled={busy} onClick={onClose}>{text.cancel}</Button>
-      <Button variant="primary" loading={busy} disabled={!form.title.trim() || !form.body.trim() || !item && !target} onClick={save}>{text.save}</Button>
+      <Button variant="primary" loading={saving} disabled={busy || !complete || !!suggestion} onClick={save}>{text.save}</Button>
     </>
   ) : note === null ? <Button onClick={() => setNote('')}>{t.report}</Button>
     : <><Button disabled={busy} onClick={() => setNote(null)}>{text.cancel}</Button><Button variant="primary" loading={busy} disabled={!note.trim()} onClick={report}>{t.sendReport}</Button></>;
@@ -245,10 +285,14 @@ function ItemForm({ item, base, bases, baseId, question = '', answer = '', gapId
     <Drawer open size="md" title={item ? (editable ? t.editItem : item.title) : t.addItem} busy={busy} closeOnBackdrop={!editable} titlebarPlatform={platformName} onCancel={onClose} footer={footer}>
       <Stack gap="md" className="cs-form">
         {error ? <Notice tone="error">{error}</Notice> : null}
-        {!item && !baseId && bases.length === 0 ? <Notice tone="warning">{t.noBase}</Notice> : null}
+        {prefill ? <Notice tone="info">{prefill.model ? t.aiDraftNotice : t.captureNotice}</Notice> : null}
+        {!item && !baseId && bases.length === 0 ? (
+          <Notice tone="warning">{t.noBase} <Button size="sm" onClick={() => setCreating(true)}>{t.add}</Button></Notice>
+        ) : null}
         {!item && !baseId && bases.length > 0 ? (
           <Field label={t.saveTo} required>
-            <Select value={target} disabled={busy} onChange={(event) => setTarget(event.target.value)}>
+            <Select value={target} disabled={busy} onChange={(event) => { setTarget(event.target.value); setSuggestion(null); }}>
+              <option value="" disabled>{t.choose}</option>
               {bases.map((each) => <option key={each.id} value={each.id}>{`${each.name}（${each.personal ? t.personal : t.global}，${t.scopes[each.scope]}）`}</option>)}
             </Select>
           </Field>
@@ -267,6 +311,26 @@ function ItemForm({ item, base, bases, baseId, question = '', answer = '', gapId
             <Field label={qa ? t.answer : t.body} tip={qa ? undefined : t.bodyTip} required>
               <Textarea rows={qa ? 8 : 16} maxLength={limits[form.kind]} value={form.body} disabled={busy} onChange={(event) => set({ body: event.target.value })} />
             </Field>
+            {supportsAI && !suggestion ? (
+              <div className="cs-ai-actions">
+                <Button data-guide="knowledge-ai" variant="quiet" size="sm" icon="sparkles" loading={polishing} disabled={busy || !complete} onClick={polish}>{t.polish}</Button>
+              </div>
+            ) : null}
+            {suggestion ? (
+              <section className="cs-ai-preview" data-guide="knowledge-ai" aria-label={t.aiPreview}>
+                <span className="cs-hit-head">
+                  <Tag>{t.aiPreview}</Tag>
+                  <Text tone="muted" size="sm">{t.aiModel(suggestion.model)}</Text>
+                </span>
+                <span className="cs-inline">
+                  <Button size="sm" autoFocus onClick={applySuggestion}>{t.useAi}</Button>
+                  <Button size="sm" variant="quiet" onClick={() => setSuggestion(null)}>{t.ignoreAi}</Button>
+                </span>
+                <Field label={qa ? t.question : t.title}><Text className="cs-passage">{suggestion.title}</Text></Field>
+                {qa && suggestion.aliases?.length ? <Field label={t.aliases}><Text className="cs-passage">{suggestion.aliases.join('、')}</Text></Field> : null}
+                <Field label={qa ? t.answer : t.body}><Text className="cs-passage">{suggestion.body}</Text></Field>
+              </section>
+            ) : null}
             <SettingsRow label={t.expires} tip={t.expiresTip}><DatePicker aria-label={t.expires} value={form.expires} clearable disabled={busy} onValueChange={(expires) => set({ expires })} /></SettingsRow>
             <SettingsRow label={t.enabled} tip={t.enabledTip}><Switch aria-label={t.enabled} checked={form.enabled} disabled={busy} onCheckedChange={(enabled) => set({ enabled })} /></SettingsRow>
           </>
@@ -277,6 +341,87 @@ function ItemForm({ item, base, bases, baseId, question = '', answer = '', gapId
           </>
         )}
         {item ? <Text tone="muted" size="sm">{t.updated(item.user, formatTime(item.updatedAt))}</Text> : null}
+      </Stack>
+      {creating ? (
+        <BaseDialog text={text} canManage={canManage} platformName={platformName} onClose={() => setCreating(false)}
+          onSaved={async (id) => {
+            setCreating(false);
+            setTarget(id);
+            await reload();
+          }} />
+      ) : null}
+    </Drawer>
+  );
+}
+
+// 默认只选最近一轮问答。新消息到达时保留打开抽屉时的范围和勾选。
+function latestExchange(messages) {
+  const question = messages.findLastIndex((message) => message.kind === 'visitor');
+  const previous = messages.findLastIndex((message, index) => index < question && message.kind === 'staff');
+  return messages.slice(previous + 1).slice(-messageLimit).map((message) => message.id);
+}
+
+export function ConversationKnowledgeDrawer({ conversationId, messages, text, platformName, onClose, onGenerated }) {
+  const t = text.knowledge;
+  const [candidates] = useState(() => messages.filter((message) => message.text?.trim() && ['visitor', 'staff'].includes(message.kind)));
+  const [kind, setKind] = useState('qa');
+  const [selected, setSelected] = useState(() => latestExchange(candidates));
+  const [error, setError] = useState('');
+  const [busy, run] = useAction(setError);
+  const chosen = candidates.filter((message) => selected.includes(message.id));
+  const hasReply = chosen.some((message) => message.kind === 'staff');
+  const tooLong = chosen.reduce((sum, message) => sum + [...message.text.trim()].length, 0) > selectionLimit;
+  const toggle = (id, checked) => {
+    setError('');
+    setSelected((current) => checked ? [...current, id] : current.filter((item) => item !== id));
+  };
+  const manual = () => {
+    const question = chosen.findLast((message) => message.kind === 'visitor');
+    const title = question?.text.replace(/\s+/g, ' ').slice(0, 200) ?? '';
+    const body = chosen.filter((message) => message.kind === 'staff').map((message) => message.text).join('\n');
+    onGenerated({ kind, title, body });
+  };
+  const create = () => run(async () => {
+    setError('');
+    const { item } = await support('POST', `conversations/${conversationId}/assist`, {
+      body: { action: 'knowledge', kind, messageIds: selected },
+      timeoutMs: 130_000,
+    });
+    onGenerated(item);
+  });
+  return (
+    <Drawer open size="md" title={t.captureTitle} busy={busy} closeOnBackdrop={false} titlebarPlatform={platformName} onCancel={onClose}
+      footer={<>
+        <Button disabled={busy} onClick={manual}>{t.captureManual}</Button>
+        <Button variant="primary" icon="sparkles" loading={busy} disabled={!hasReply || tooLong} onClick={create}>{t.captureGenerate}</Button>
+      </>}>
+      <Stack gap="md">
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        <div data-guide="knowledge-capture">
+          <Field label={t.captureKind} tip={t.captureKindTip}>
+            <SegmentedControl aria-label={t.captureKind} value={kind} disabled={busy} onChange={setKind}
+              options={[{ value: 'qa', label: t.qa }, { value: 'article', label: t.article }]} />
+          </Field>
+        </div>
+        <div className="cs-ai-selection">
+          <span className="cs-hit-head">
+            <Text>{t.captureMessages}</Text>
+            <Text tone="muted" size="sm">{t.captureSelected(selected.length)}</Text>
+          </span>
+          {tooLong ? <Notice tone="warning">{t.captureTooLong}</Notice> : null}
+          {candidates.length === 0 ? <Text tone="muted" size="sm">{t.captureEmpty}</Text> : null}
+          {candidates.length > 0 && !hasReply ? <Text tone="muted" size="sm">{t.captureNeedsReply}</Text> : null}
+          {candidates.slice().reverse().map((message) => (
+            <Checkbox key={message.id} className="cs-ai-message" checked={selected.includes(message.id)}
+              disabled={busy || selected.length >= messageLimit && !selected.includes(message.id)}
+              onChange={(event) => toggle(message.id, event.currentTarget.checked)}>
+              <span className="cs-ai-message-body">
+                <span className="cs-ai-message-meta">{message.kind === 'visitor' ? t.captureVisitor : message.user || t.captureStaff} · {formatTime(message.at)}</span>
+                <span className="cs-passage">{message.text}</span>
+              </span>
+            </Checkbox>
+          ))}
+        </div>
       </Stack>
     </Drawer>
   );

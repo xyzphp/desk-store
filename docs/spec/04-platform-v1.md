@@ -138,6 +138,8 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 | GET / PUT `phone` | 自己绑定的消息渠道，是否在那里接待访客 `{ bindingId, active, drafts }`。管理员没有开放时 `allowed` 为 `false` |
 | GET `queues`、GET `records` | 可以转接的客服组和客服、已结束的会话 |
 | GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks`、`agent` |
+| POST `conversations/{id}/assist` | `{ action: "polish" \| "complete", text, seq }` 返回 `reply`，带建议文字、模型和可用的知识依据。`{ action: "knowledge", kind, messageIds }` 返回问答或文章草稿 `item` |
+| POST `ai` | `{ action: "polish", baseId, kind, title, aliases, body, allowInternal? }` 润色可编辑的知识，返回 `item`，包含 `kind`、`title`、`aliases`、`body` 和 `model`。仅内部知识需用户确认后传 `allowInternal: true` |
 | GET / PUT `reception`、POST `drafts/{id}/discard` | 读取当前账号可调用的默认模型名称 `defaultModel`、各客服组的回复方式和智能体接待说明。`queues[].useDefaultModel=true` 与非零 `agentId` 互斥。旧宿主缺少 `defaultModel` 时省略新字段。丢弃草稿使用 POST |
 | GET / POST `knowledge`，PUT / DELETE `knowledge/{id}`，GET / POST `knowledge/{id}/items`，GET / PUT / DELETE `items/{id}`，POST `items/{id}/report` | 知识库和内容，修改全局的需要 `knowledge` |
 | POST `search`、POST `answer` | 在知识库里查找、生成回答，后者可能需要两分钟 |
@@ -154,6 +156,8 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。
 
 `conversations/{id}` 在会话由当前用户负责时，另返回 `agent` 和 `draft`。宿主只把草稿交给负责的客服，从不自动发送。`agent.answers` 表示现在可以交给智能体直接回答，用 `agent` 动作的 `{ agent }` 切换。采用草稿时，在 `messages` 的请求里带上 `draftId`。模型调用由宿主完成并计入本应用的 AI 上限，应用不需要声明 `ai.complete`。
+
+客服 1.10.0 在 `desk.me.aiAssist` 为 `true` 时提供编辑建议。知识和回复润色、会话整理使用当前账号可用的默认模型。只有正在人工接待的负责客服可以优化回复，`seq` 取自当前会话，消息变化返回 409。`complete` 沿用客服组的回复来源和访客可用的知识范围，缺少有效引用时返回 400。`knowledge` 只处理当前可见会话中明确选择的 `visitor`、`staff` 消息，按原顺序整理，限 1 到 30 条、合计 8000 字，至少一条人工回复。用户采用建议后分别走原有的内容保存、消息发送接口。
 
 客服组的 `aiMode` 为 `off`、`draft` 或 `answer`，`answer` 允许客服开启 AI 自动回复，`humanTopics` 是转人工关键词。会话的 `agent` 表示 AI 正在回答，`needsPerson` 表示待人工回复。消息的 `kind` 为 `agent` 时由 AI 直接发出，`draftBy` 是回复来源名称。`kind` 为 `auto` 时是系统消息。`desk` 的 `me` 没有 `answering` 时是不支持自动回复的旧版宿主。
 

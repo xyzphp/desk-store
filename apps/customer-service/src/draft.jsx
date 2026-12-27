@@ -3,15 +3,16 @@ import { Button, IconButton, Notice, Spinner, Tag, Text } from '@xyzos/desk-ui';
 /** 回复框上方的草稿。只有负责会话的客服能看到，不会自动发送。 */
 export function DraftCard({ draft, text, busy, onUse, onAgain, onDiscard, onOpenItem, onAnswer }) {
   const t = text.draft;
+  const label = draft.action ? text.chat[draft.action] : t.label;
   if (draft.state === 'queued' || draft.state === 'working') {
-    return <div className="cs-draft" role="status"><span className="cs-inline"><Spinner /><Text tone="muted" size="sm">{t.writing(draft.agent)}</Text></span></div>;
+    return <div className="cs-draft" role="status"><span className="cs-inline"><Spinner /><Text tone="muted" size="sm">{draft.action ? text.chat.optimizing : t.writing(draft.agent)}</Text></span></div>;
   }
   const ready = draft.state === 'ready';
   return (
-    <section className="cs-draft" aria-label={t.label}>
+    <section className="cs-draft" aria-label={label}>
       <span className="cs-hit-head">
-        <Tag tone={ready ? 'success' : 'muted'}>{t.label}</Tag>
-        <Text tone="muted" size="sm">{t.by(draft.agent)}</Text>
+        <Tag tone={ready ? 'success' : 'muted'}>{label}</Tag>
+        {draft.agent ? <Text tone="muted" size="sm">{t.by(draft.agent)}</Text> : null}
         {ready && draft.kind === 'ask' ? <Tag>{t.ask}</Tag> : null}
         <IconButton className="cs-draft-close" icon="x" variant="quiet" size="sm" label={ready ? t.discard : t.close} disabled={busy} onClick={onDiscard} />
       </span>

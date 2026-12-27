@@ -7,13 +7,13 @@ import { errorText, formatTime } from './format.js';
 import { useAction } from './hooks.js';
 import { TaskDialog, TransferDialog } from './dialogs.jsx';
 import { DraftCard } from './draft.jsx';
-import { ItemDrawer, LookupDrawer } from './knowledge.jsx';
+import { ConversationKnowledgeDrawer, ItemDrawer, LookupDrawer } from './knowledge.jsx';
 import { DetailHeader } from './shared.jsx';
 
 const emoji = ['😊', '🙂', '😄', '😉', '😅', '🥹', '👍', '👌', '🙏', '🤝', '👋', '👏', '❤️', '🌹', '🎉', '✨', '✅', '💡'];
 const replyLimit = 2000;
 
-function ReplyTools({ text, onInsert, onLookup, agent, writing, onWrite }) {
+function ReplyTools({ text, onInsert, onLookup, onKnowledge, onAssist, busy, hasText, agent, writing, onWrite }) {
   const labels = text.chat;
   const trigger = useRef(null);
   const [open, setOpen] = useState(false);
@@ -30,7 +30,14 @@ function ReplyTools({ text, onInsert, onLookup, agent, writing, onWrite }) {
       <Button variant="quiet" icon="book-open" aria-label={text.knowledge.lookup} title={text.knowledge.lookup} onClick={onLookup}>
         <span className="cs-tool-label">{text.knowledge.label}</span>
       </Button>
-      {agent ? (
+      {onAssist ? (
+        <DropdownMenu data-guide="reply-ai" className="cs-compose-ai" variant="quiet" align="right" icon="sparkles" label={labels.aiAssist} disabled={busy}>
+          {agent ? <MenuItem icon="sparkles" disabled={writing} onClick={onWrite}>{labels.aiDraft}</MenuItem> : null}
+          <MenuItem icon="wand-sparkles" disabled={!hasText} onClick={() => onAssist('polish')}>{labels.polish}</MenuItem>
+          <MenuItem icon="book-open" disabled={!hasText} onClick={() => onAssist('complete')}>{labels.complete}</MenuItem>
+          <MenuItem icon="file-plus" onClick={onKnowledge}>{text.knowledge.capture}</MenuItem>
+        </DropdownMenu>
+      ) : agent ? (
         <Button variant="quiet" icon="sparkles" className="cs-compose-ai" title={text.draft.writeBy(agent.name)}
           aria-label={text.draft.writeBy(agent.name)} disabled={writing} onClick={onWrite}>
           <span className="cs-tool-label">{labels.aiDraft}</span>
@@ -60,6 +67,7 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
   const [error, setError] = useState('');
   const [dialog, setDialog] = useState('');
   const [acting, run] = useAction(setError);
+  const [suggestion, setSuggestion] = useState(null);
   const busy = acting || !!reply?.sending;
   const [opened, setOpened] = useState(null);
   const scroll = useRef(null);
@@ -108,6 +116,10 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
   }, [writing, load]);
 
   const mine = shown?.state === 'active' && shown.userId === me.id;
+  const canReply = mine && shown.reachable && !shown.agent;
+  useEffect(() => {
+    setSuggestion(null);
+  }, [canReply, reply?.text, shown?.seq]);
   useEffect(() => {
     if (mine && shown.unread > 0 && !document.hidden) support('POST', `conversations/${id}/read`, { body: {} }).then(onChanged, () => {});
   }, [id, mine, onChanged, shown?.unread]);
@@ -202,7 +214,34 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     onReply(id, { text: written.text, draftId: written.id, sendError: '' });
     requestAnimationFrame(() => editor.current?.focus());
   };
-  const write = () => act('drafts', {}, () => onReply(id, { draftId: undefined }));
+  const write = () => {
+    setSuggestion(null);
+    return act('drafts', {}, () => onReply(id, { draftId: undefined }));
+  };
+  const assist = async (action) => {
+    if (busy || !draft.trim() || suggestion?.state === 'working') return;
+    if (action === 'complete' && !data.agent) {
+      setError(t.configureCompletion);
+      return;
+    }
+    const pending = { state: 'working', action, agent: t.aiAssist };
+    setSuggestion(pending);
+    setError('');
+    try {
+      const { reply: result } = await support('POST', `conversations/${id}/assist`, {
+        body: { action, text: draft, seq: conversation.seq }, timeoutMs: 130_000,
+      });
+      if (result.text.length > replyLimit) throw new Error(t.tooLong);
+      setSuggestion((current) => current === pending ? { ...result, state: 'ready', action, agent: result.model } : current);
+    } catch (reason) {
+      setSuggestion((current) => current === pending ? { action, state: 'failed', error: errorText(reason) } : current);
+    }
+  };
+  const useSuggestion = () => {
+    setDraft(suggestion.text);
+    setSuggestion(null);
+    requestAnimationFrame(() => editor.current?.focus());
+  };
   const discard = () => run(async () => {
     setError('');
     await support('POST', `drafts/${written.id}/discard`, { body: {} });
@@ -241,7 +280,6 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
   const canTake = conversation.state === 'active' && !mine && me.supervise;
   const canPass = waiting || mine || canTake;
   const canReopen = conversation.state === 'closed' && conversation.reachable;
-  const canReply = mine && conversation.reachable && !conversation.agent;
   const canTask = me.tasks && (mine || me.supervise || conversation.state === 'closed' && conversation.userId === me.id);
   return (
     <>
@@ -251,6 +289,7 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
           <MenuItem icon="contact-round" onClick={() => setDialog('visitor')}>{t.visitor}</MenuItem>
           {canTask ? <MenuItem icon="list-checks" disabled={busy} onClick={() => setDialog('task')}>{t.task}</MenuItem> : null}
           {canReply && data.agent?.answers ? <MenuItem icon="bot" disabled={busy} onClick={() => answerer(true)}>{t.giveToAgent(data.agent.name)}</MenuItem> : null}
+          {me.aiAssist ? <MenuItem icon="file-plus" disabled={busy} onClick={() => setDialog('knowledge')}>{text.knowledge.capture}</MenuItem> : null}
           {canPass ? <MenuItem icon="circle-check" disabled={busy} onClick={close}>{t.close}</MenuItem> : null}
         </DropdownMenu>
       </DetailHeader>
@@ -276,14 +315,19 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         ) : <MessageThread key={group.id} label={t.messages} items={group.messages.map(row)} />))}
       </div>
       <div className="cs-reply" data-guide="reply">
-        {canReply && written ? (
+        {canReply && suggestion ? (
+          <DraftCard draft={suggestion} text={text} busy={busy} onUse={useSuggestion} onAgain={() => assist(suggestion.action)}
+            onDiscard={() => setSuggestion(null)} onOpenItem={(itemId) => setOpened({ id: itemId })} />
+        ) : canReply && written ? (
           <DraftCard draft={written} text={text} busy={busy} onUse={takeWritten} onAgain={write} onDiscard={discard} onOpenItem={(itemId) => setOpened({ id: itemId })}
             onAnswer={() => setOpened({ question: written.question || lastQuestion, gapId: written.id })} />
         ) : null}
         {canReply ? (
           <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || reply?.sendError}
             sendIcon="send" sendOnEnter={!modifierSend}
-            attachments={<ReplyTools text={text} onInsert={insert} onLookup={() => setDialog('lookup')} agent={data.agent} writing={writing} onWrite={write} />}
+            attachments={<ReplyTools text={text} onInsert={insert} onLookup={() => setDialog('lookup')} onKnowledge={() => setDialog('knowledge')}
+              onAssist={me.aiAssist ? assist : undefined} busy={busy || suggestion?.state === 'working'} hasText={!!draft.trim()}
+              agent={data.agent} writing={writing} onWrite={write} />}
             tools={
               <div className="cs-send-options">
                 <DropdownMenu variant="quiet" size="sm" label={modifierSend ? t.modifierSend : t.enterSend} aria-label={t.shortcut}>
@@ -318,7 +362,9 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
       </div>
       {canReply && dialog === 'lookup' ? <LookupDrawer question={lastQuestion.slice(0, 500)} text={text} platformName={platformName} onClose={() => setDialog('')} onOpenItem={(itemId) => { setDialog(''); setOpened({ id: itemId }); }}
         onInsert={(value) => { if (insert(value)) setDialog(''); }} /> : null}
-      {opened ? <ItemDrawer id={opened.id} question={opened.question} gapId={opened.gapId} text={text} platformName={platformName} onClose={() => setOpened(null)} onSaved={() => setOpened(null)} /> : null}
+      {dialog === 'knowledge' ? <ConversationKnowledgeDrawer conversationId={id} messages={data.messages} text={text} platformName={platformName}
+        onClose={() => setDialog('')} onGenerated={(item) => { setDialog(''); setOpened({ prefill: item }); }} /> : null}
+      {opened ? <ItemDrawer id={opened.id} question={opened.question} gapId={opened.gapId} prefill={opened.prefill} text={text} platformName={platformName} onClose={() => setOpened(null)} onSaved={() => setOpened(null)} /> : null}
       <TransferDialog open={dialog === 'transfer'} text={text} conversation={conversation} platformName={platformName} onClose={() => setDialog('')}
         onDone={() => { setDialog(''); toast(text.transfer.done); void load(); onChanged(); }} />
       <TaskDialog open={dialog === 'task'} text={text} conversation={conversation} messages={data.messages} platformName={platformName} onClose={() => setDialog('')}
