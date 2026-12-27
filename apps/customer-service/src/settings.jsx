@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AppLayout, AppMain, Button, Drawer, Field, HelpTip, NavGroupLabel, NavItem, NavSidebar, Notice, Select, SettingsRow, Stack, Switch, Tag, Textarea, Toolbar, ToolbarActions,
 } from '@xyzos/desk-ui';
-import { openApp, support, toast } from './bridge.js';
+import { hasChannelSetup, openApp, setupChannel, support, toast } from './bridge.js';
 import { useAction, useLoad } from './hooks.js';
 import { Entries, EntryDrawer, Others, Queues, QueueDrawer } from './manage.jsx';
 import { EmptyWithActions, LoadState } from './shared.jsx';
@@ -29,9 +29,9 @@ export function Settings({ text, me, tab, platformName, onTab, onChanged, onKnow
   const channels = tab === 'entries';
   const { data } = manage;
 
-  // 网站和机器人在系统设置中创建。回到客服时同步列表，编辑中的表单仍以打开时的版本为准。
+  // 旧宿主仍从系统设置接入，回到客服后同步列表。
   useEffect(() => {
-    if (!channels || editing) return undefined;
+    if (!channels || editing || hasChannelSetup()) return undefined;
     const refresh = () => { if (!document.hidden) void manage.reload(); };
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
@@ -51,7 +51,7 @@ export function Settings({ text, me, tab, platformName, onTab, onChanged, onKnow
         </NavSidebar>
       ) : null}
       <AppMain className="cs-settings-main">
-        {channels ? <Entries text={text} manage={manage} onEdit={setEditing} /> : (
+        {channels ? <Entries text={text} manage={manage} onEdit={setEditing} onChanged={onChanged} /> : (
           <>
             <Toolbar className="cs-settings-title" title={<span className={hasNav ? 'cs-wide' : undefined}>{t.tabs[tab]}</span>}>
               {hasNav ? (
@@ -82,7 +82,7 @@ export function Settings({ text, me, tab, platformName, onTab, onChanged, onKnow
   );
 }
 
-/** 在自己的微信、飞书等渠道里接待。渠道在系统设置里绑定。 */
+/** 在自己的微信、飞书等渠道里接待。绑定完成后仍由本人开启接待。 */
 function Phone({ text, onChanged }) {
   const t = text.phone;
   const state = useLoad(() => support('GET', 'phone'), 'phone', 10_000);
@@ -92,7 +92,20 @@ function Phone({ text, onChanged }) {
   const bindings = data?.bindings ?? [];
   const usable = bindings.filter((binding) => !binding.problem);
   const current = bindings.find((binding) => binding.id === (data?.active ? data.bindingId : chosen)) ?? usable.find((binding) => binding.id === data?.bindingId) ?? usable[0];
-  const name = (binding) => t.platforms[binding.platform] ?? binding.name;
+  const name = (binding) => [...new Set([t.platforms[binding.platform], binding.name].filter(Boolean))].join(' · ');
+  const connect = () => run(async () => {
+    if (!hasChannelSetup()) {
+      if (await openApp('settings', { section: 'message-channels' }) === false) toast(text.entries.failed, 'error');
+      return;
+    }
+    if (await setupChannel('phone')) {
+      const next = await state.reload();
+      const added = next?.bindings.find((item) => !item.problem && !bindings.some((other) => other.id === item.id));
+      if (added) setChosen(added.id);
+      onChanged();
+    }
+  });
+  const bind = data?.canBind && !data.active ? <Button size="sm" icon="plus" disabled={busy} onClick={connect}>{t.bind}</Button> : null;
   const save = (patch) => run(async () => {
     await support('PUT', 'phone', { body: { bindingId: current?.id ?? '', active: data.active, drafts: data.drafts, ...patch } });
     toast(text.saved);
@@ -102,8 +115,9 @@ function Phone({ text, onChanged }) {
   return (
     <section className="cs-section" aria-label={t.title}>
       <h3 className="cs-subtitle">{t.title}<HelpTip text={t.tip} /></h3>
+      {data && state.error ? <Notice tone="error">{state.error} <Button onClick={state.reload}>{text.retry}</Button></Notice> : null}
       {!data ? <LoadState state={state} text={text} /> : bindings.length === 0 ? (
-        <EmptyWithActions actions={data.canBind ? <Button size="sm" onClick={() => openApp('settings', { section: 'message-channels' })}>{t.bind}</Button> : undefined}>{data.canBind ? t.noBinding : t.cannotBind}</EmptyWithActions>
+        <EmptyWithActions actions={bind}>{data.canBind ? t.noBinding : t.cannotBind}</EmptyWithActions>
       ) : (
         <>
           <SettingsRow label={t.active} tip={t.activeTip}>
@@ -115,6 +129,7 @@ function Phone({ text, onChanged }) {
               {bindings.map((binding) => <option key={binding.id} value={binding.id} disabled={!!binding.problem}>{binding.problem ? t.unusable(name(binding)) : name(binding)}</option>)}
             </Select>
           </SettingsRow>
+          {bind && <div>{bind}</div>}
           {data.active ? (
             <SettingsRow label={t.drafts} tip={t.draftsTip}>
               <Switch aria-label={t.drafts} checked={data.drafts} disabled={busy} onCheckedChange={(drafts) => save({ drafts })} />

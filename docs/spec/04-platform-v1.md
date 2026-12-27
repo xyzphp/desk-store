@@ -79,11 +79,12 @@
 | `terminal.ssh` / `commands` | `{id, revision, before, commands}` | 需要清单同时声明 `terminal.commands`。所有者按连接修订与旧列表更新保存的命令，保留交互会话，返回 `{commands}`。 |
 | `terminal.ssh` / `commands`、`input`（密码常用项） | 新建项 `{name, kind: 'password', password}`；已有项另带 `id`，留空密码保留。填入使用 `{sessionId, commandId, commandRevision}` | 同时声明 `terminal.commands` 和 `terminal.password-commands`。密码最多 2048 字节，排除控制字符与换行。仅所有者维护，授权接收方可使用。宿主加密保存，响应只返回名称、`command: ''`、类型、编号、`hasPassword` 和 `passwordRevision`，`before` 使用原响应列表。填入时宿主复核当前会话及连接授权并解密写入，返回状态，不附加换行；禁止混传 data 或尺寸。过期密码修订返回 409。 |
 | `terminal.ssh` / `save`（指定用户共享） | 连接字段及 `shareScope: 'private'/'users'/'all'`、`sharedUserIds: number[]` | 需声明 `terminal.sharing`。`users` 需 1–100 个不重复的其他启用账号，具有本应用直接或角色授权，其他范围传空名单。选人复用 `directory.pick`。保存时由宿主复核资格，并在同一事务更新连接与授权关系。接收方只获得连接权，维护、删除、信任主机及修改常用命令均限定所有者。 |
+| `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
+| `support` / `setup` | `{ kind, id? }` | 由宿主打开客服渠道配置或个人绑定窗口，返回是否已保存。可用条件及参数见[客服](#22-客服)。 |
 
 SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
 
 普通命令继续使用 `{name, command}`。密码常用项密文绑定应用安装、所有者、连接及常用项编号，宿主排除响应中的明文和密文。修改密码会更新修订标识，删除后旧编号失效。密码内容不进入安装包、恢复草稿或操作日志，终端回显由远端程序控制。带密码的常用项拒绝通过兼容的 `run` 接口执行。
-| `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
 
 文件读取地址（`files.pick` 与 `open_with`）：页面直接 `fetch(url)` 读取，不带 Cookie、允许跨源；地址绑定当前会话、应用与文件，**一次性**，在 `expiresAt`（毫秒时间戳）前有效，读取时重新检查授权。应用不能列出用户的文件或成员。
 
@@ -111,6 +112,15 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 客服 1.7.1 起，`queue` 在界面中显示为「客服组」，`entry` 显示为「接入渠道」，会话状态 `waiting` 显示为「待接待」。沿用现有路径、字段和状态值。
 
+客服 1.8.0 起，宿主在窗口的 `init` 中声明 `supportSetup: true` 时，可调用 `XYZOSSDK.platform.support.setup({ kind, id? })`。仅限已声明 `support` 的 `customer-service` 窗口。该调用等待用户完成或取消，返回是否已保存。宿主重新读取配置、执行凭据验证和写入，应用只刷新列表。旧宿主沿用设置页和 `PUT entries/{id}`。
+
+| `kind` | 操作和授权 |
+| --- | --- |
+| `page`、`widget` | 新建独立聊天页或网站嵌入，需 `manage` 和网站接入管理权限 |
+| `feishu` | 新建客服机器人，需 `manage` 和消息渠道管理权限 |
+| `edit`、`install` | 按 `id`（接入渠道编号）编辑或查看已保存的链接与代码，需 `manage` 和对应连接管理权限。`install` 仅适用于网页渠道 |
+| `phone` | 打开本人的消息渠道绑定窗口，需聊天和智能体权限。开启手机接待仍由本人在 `phone` 确认 |
+
 | 路径 | 用途 |
 | --- | --- |
 | GET `desk`、PUT `state` | 自己的接待状态、队列和进行中的会话，约每 4 秒读取一次，`viewing` 表示正在看的会话 |
@@ -129,7 +139,7 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 `desk` 的 `me` 返回 `supervise`、`manage`、`data` 和 `phone`，没有 `supervise` 时是旧版宿主，只有 `manage` 一项管理权限。查看全部会话和接管同事的会话需要 `supervise`。队列带 `shared`，为 `false` 时成员看不到彼此正在接待和已结束的会话。
 
-`manage` 的入口带 `platform`，`web` 表示网站；`canConnect` 和 `canAddSites` 表示当前账号能否添加机器人和网站，后者在旧版宿主上不返回。对话里的 `page` 事件是访客发起咨询时所在的页面，`title` 为页面标题，`note` 为不带参数的网址。
+`manage` 的入口带 `platform`，`web` 表示网页渠道，可选 `kind` 为 `page`（独立聊天页）、`widget`（网站嵌入）或 `both`（两种方式）。`canConnect` 和 `canAddSites` 表示当前账号能否管理机器人和网站，后者在旧版宿主上不返回。只有网站管理者能读取 `siteId`。对话里的 `page` 事件是访客发起咨询时所在的页面，`title` 为页面标题，`note` 为不带参数的网址。
 
 会话的写请求带读取时得到的 `revision`，会话已变化时返回 409。发送和创建任务另带 48 位十六进制的 `clientId`，重复提交只生效一次。
 

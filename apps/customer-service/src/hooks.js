@@ -22,6 +22,7 @@ export function useLoad(load, key, intervalMs = 0) {
       if (current !== sequence.current) return;
       setData(result);
       setError('');
+      return result;
     } catch (failure) {
       if (current === sequence.current) setError(errorText(failure));
     } finally {

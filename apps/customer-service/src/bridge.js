@@ -63,6 +63,15 @@ export function support(method, path, { query = {}, body, timeoutMs } = {}) {
   return platform('support', 'request', { method, path, query, body }, timeoutMs);
 }
 
+/** 由桌面完成身份确认、凭据输入和接入配置。旧宿主走原来的设置入口。 */
+export function hasChannelSetup() {
+  return context?.supportSetup === true;
+}
+
+export function setupChannel(kind, id) {
+  return platform('support', 'setup', id ? { kind, id } : { kind }, 0);
+}
+
 /** 把文字保存成自己「文件管理」里的文件。 */
 export function saveFile(name, text) {
   const bytes = new TextEncoder().encode(text);
