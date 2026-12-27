@@ -26,7 +26,7 @@ export function DraftCard({ draft, text, busy, onUse, onAgain, onDiscard, onOpen
         </span>
       ) : null}
       <span className="cs-inline">
-        {ready ? <Button size="sm" variant="primary" disabled={busy} onClick={onUse}>{t.use}</Button> : null}
+        {ready ? <Button size="sm" disabled={busy} onClick={onUse}>{t.use}</Button> : null}
         {draft.state === 'unknown' ? <Button size="sm" disabled={busy} onClick={onAnswer}>{text.knowledge.answerGap}</Button> : null}
         <Button size="sm" variant={ready ? 'quiet' : undefined} disabled={busy} onClick={onAgain}>{draft.state === 'failed' ? text.retry : t.again}</Button>
       </span>

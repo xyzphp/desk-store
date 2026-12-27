@@ -41,7 +41,7 @@ export function Knowledge({ text, view, update, platformName }) {
   return (
     <SplitLayout className="cs-layout" data-detail={detail ? 'true' : 'false'} sidebar={
       <Sidebar className="cs-sidebar" data-guide="knowledge-list" aria-label={t.label}
-        title={<span className="cs-title"><IconButton variant="quiet" icon="chevron-left" label={t.backToDesk} onClick={() => update({ section: 'desk' })} />{t.label}</span>}
+        title={t.label}
         actions={<IconButton variant="quiet" icon="plus" label={t.add} disabled={!state.data} onClick={() => setCreating(true)} />}>
         <div className="cs-list">
           {!state.data ? <LoadState state={state} text={text} /> : (
@@ -157,7 +157,7 @@ function Base({ base, text, platformName, onBack, onChanged }) {
   return (
     <>
       <DetailHeader title={base.name} tip={base.description || undefined} text={text} onBack={onBack} note={<Tag tone={base.scope === 'visitor' ? 'success' : 'muted'}>{t.scopes[base.scope]}</Tag>}>
-        {base.editable ? <IconButton icon="settings-2" label={t.settings} onClick={() => setDialog('settings')} /> : null}
+        {base.editable ? <IconButton variant="quiet" icon="settings-2" label={t.settings} onClick={() => setDialog('settings')} /> : null}
         <Button onClick={() => setDialog('test')}>{t.test}</Button>
         {base.editable ? (
           <>
@@ -287,7 +287,7 @@ function Hit({ hit, text, onOpen, children }) {
   return (
     <li className="cs-hit">
       <span className="cs-hit-head">
-        <button type="button" className="cs-link" onClick={() => onOpen(hit.itemId)}>{hit.title}</button>
+        <Button variant="quiet" onClick={() => onOpen(hit.itemId)}><span className="cs-ellipsis">{hit.title}</span></Button>
         <Tag tone="muted">{hit.base}</Tag>
         {hit.visitor ? null : <Tag tone="warning">{t.scopes.internal}</Tag>}
       </span>

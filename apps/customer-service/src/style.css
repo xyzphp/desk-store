@@ -5,26 +5,72 @@ html, body, #root {
 
 .cs-app {
   height: 100%;
+  overflow: hidden;
 }
 
-.cs-app, .cs-layout, .cs-detail {
+.cs-app, .cs-layout, .cs-settings, .cs-detail {
   background: var(--ds-app-background, transparent);
 }
 
-/* 与系统「聊天」相同的左右布局，由 Desk UI 的 SplitLayout / Sidebar 提供，这里只补列表宽度和内部位置。 */
+.cs-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-pages {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-compact {
+  display: none;
+  min-width: 0;
+}
+
+.cs-settings {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cs-settings-main {
+  overflow: hidden;
+}
+
+.cs-settings-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+
+.cs-setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
 .cs-layout.cs-layout {
-  position: relative;
-  grid-template-columns: minmax(270px, 300px) minmax(0, 1fr);
+  grid-template-columns: clamp(300px, 29%, 360px) minmax(0, 1fr);
 }
 
-.cs-availability {
-  position: absolute;
-  inset: 14px 16px auto auto;
-  z-index: 1;
+.cs-app .cs-layout[hidden] {
+  display: none;
 }
 
-.cs-detail > .cs-header {
-  padding-inline-end: 124px;
+.cs-sidebar {
+  background: var(--bg-sidebar);
 }
 
 .cs-availability::before, .cs-state-choice::before {
@@ -60,13 +106,9 @@ html, body, #root {
   color: var(--accent);
 }
 
-.cs-search-row > .ds-search {
-  flex: 1;
-  min-width: 0;
-}
-
 .cs-filter {
   width: 100%;
+  overflow-x: auto;
 }
 
 .cs-list {
@@ -98,21 +140,7 @@ html, body, #root {
   font-weight: 400;
 }
 
-.cs-footer {
-  justify-content: flex-end;
-}
-
-.cs-footer-end {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
-}
-
-.cs-phone {
-  color: var(--accent);
-}
-
-.cs-answering[aria-pressed='true'] {
+.cs-phone, .cs-answering[data-on] {
   color: var(--accent);
 }
 
@@ -135,35 +163,25 @@ html, body, #root {
   gap: 8px;
   min-width: 0;
   max-width: 100%;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.cs-header > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-header .cs-title {
+  width: 100%;
+}
+
+.cs-title .cs-note {
+  max-width: 45%;
 }
 
 .cs-back {
   display: none;
-}
-
-/* 查找结果的标题，点击打开这条内容。 */
-.cs-link {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.cs-link:focus-visible {
-  outline: 2px solid var(--focus-outline);
-  outline-offset: 2px;
-}
-
-.cs-tab {
-  padding-block-start: 16px;
 }
 
 .cs-tools {
@@ -199,6 +217,19 @@ html, body, #root {
   padding: 12px 20px;
 }
 
+.cs-author {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: min(65vw, 480px);
+}
+
+.cs-thread > :is(ol, .cs-event), .cs-reply > * {
+  width: 100%;
+  max-width: 1060px;
+  margin-inline: auto;
+}
+
 .cs-more {
   display: flex;
   justify-content: center;
@@ -227,24 +258,51 @@ html, body, #root {
 }
 
 .cs-reply {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  max-height: 55%;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 60%;
   overflow-y: auto;
   gap: 8px;
-  padding: 10px 16px 14px;
-  border-top: 1px solid var(--border);
+  padding: 8px 16px max(14px, env(safe-area-inset-bottom));
+}
+
+.cs-reply > :not(.cs-draft) {
+  flex: none;
+}
+
+.cs-reply-tools, .cs-send-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cs-reply-tools {
+  padding-block-end: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-compose-ai {
+  color: var(--accent);
+  margin-inline-start: auto;
+}
+
+.cs-send-options {
+  color: var(--text-2);
 }
 
 .cs-reply-input {
-  min-height: 88px;
+  min-height: 60px;
   max-height: 160px;
   font-size: 14px;
 }
 
-.cs-emoji, .cs-emoji-menu .ds-menu-item {
+.cs-emoji, .cs-emoticon {
   font-size: 18px;
-  padding: 4px;
+  min-width: 32px;
   justify-content: center;
 }
 
@@ -258,8 +316,20 @@ html, body, #root {
   white-space: normal;
 }
 
-.cs-reply-hint {
-  text-align: center;
+@container ds-composer (max-width: 460px) {
+  .cs-tool-label {
+    display: none;
+  }
+
+  .cs-reply-tools {
+    gap: 0;
+  }
+}
+
+@container ds-composer (max-width: 380px) {
+  .cs-send-options {
+    display: none;
+  }
 }
 
 .cs-inline {
@@ -371,16 +441,9 @@ html, body, #root {
   min-width: 0;
 }
 
-.cs-queue-reply {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding-block: 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.cs-queue-reply > .cs-row-head {
-  justify-content: space-between;
+.cs-shifts {
+  padding-block-start: 18px;
+  border-top: 1px solid var(--border);
 }
 
 .cs-start {
@@ -399,37 +462,40 @@ html, body, #root {
   margin: 0;
 }
 
-.cs-start p {
-  max-width: 34em;
-  margin: 0;
+.cs-start > svg {
+  width: 32px;
+  height: 32px;
   color: var(--text-2);
-  line-height: 1.65;
-  font-size: 13px;
 }
 
-/* 草稿不是已经发出的消息，用虚线边框区分。 */
+/* 草稿和真实消息分开，长草稿在卡片内滚动。 */
 .cs-draft {
   display: grid;
   gap: 8px;
   min-width: 0;
-  max-height: 40vh;
+  min-height: 110px;
+  max-height: 28vh;
   padding: 10px 12px;
   overflow: auto;
-  border: 1px dashed var(--border);
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
   border-radius: var(--ds-radius-md);
 }
 
-/* 智能体正在回答：写明一发送就由自己接手。 */
 .cs-serving {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--accent);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-md);
+  background: var(--bg-panel);
 }
 
 .cs-serving-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cs-draft-close {
@@ -456,6 +522,22 @@ html, body, #root {
   padding: 24px;
 }
 
+@media (max-width: 800px) {
+  .cs-wide, .cs-settings-title > :first-child:has(.cs-wide) {
+    display: none;
+  }
+
+  .cs-compact {
+    display: block;
+    max-width: 200px;
+  }
+
+  .cs-bar {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+}
+
 /* 手机与窄窗口：列表和对话一次只显示一个。 */
 @container ds-workspace (max-width: 680px) {
   .cs-layout.cs-layout {
@@ -466,17 +548,8 @@ html, body, #root {
     height: 100%;
   }
 
-  .cs-availability {
-    top: 10px;
-    right: 10px;
-  }
-
-  .cs-search-row {
-    padding-inline-end: 106px;
-  }
-
   .cs-reply {
-    padding: 6px 10px 8px;
+    padding: 4px 10px max(8px, env(safe-area-inset-bottom));
   }
 
   .cs-layout[data-detail='true'] > .cs-sidebar,
@@ -501,8 +574,27 @@ html, body, #root {
     display: inline-flex;
   }
 
+  .cs-header {
+    padding: 6px 10px;
+    min-height: 48px;
+  }
+
   .cs-thread, .cs-pad, .cs-tools {
     padding-inline: 14px;
+  }
+}
+
+@media (max-width: 460px) {
+  .cs-phone:not([data-stuck]), .cs-title .cs-note {
+    display: none;
+  }
+
+  .cs-bar {
+    flex-wrap: wrap;
+  }
+
+  .cs-pages {
+    min-width: 96px;
   }
 }
 
@@ -510,6 +602,18 @@ html, body, #root {
   .cs-reply-input {
     min-height: 44px;
     max-height: 96px;
+  }
+}
+
+@media (max-height: 480px) {
+  .cs-bar, .cs-header {
+    padding-block: 4px;
+    min-height: 0;
+  }
+
+  .cs-reply-input {
+    min-height: 32px;
+    max-height: 64px;
   }
 }
 

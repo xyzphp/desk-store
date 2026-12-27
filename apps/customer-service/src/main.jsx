@@ -5,9 +5,9 @@ import { connect, reportActivity, saveWorkspace, support, toast } from './bridge
 import { errorText } from './format.js';
 import { useLoad } from './hooks.js';
 import { messages } from './messages.js';
-import { Desk } from './desk.jsx';
+import { Desk, WorkspaceBar } from './desk.jsx';
 import { Knowledge } from './knowledge.jsx';
-import { SettingsDrawer } from './settings.jsx';
+import { Settings } from './settings.jsx';
 import './style.css';
 
 const conversationPattern = /^[a-f0-9]{48}$/;
@@ -16,8 +16,10 @@ function readWorkspace(value) {
   const state = value && typeof value === 'object' ? value : {};
   const id = (item) => (typeof item === 'string' && conversationPattern.test(item) ? item : '');
   return {
-    section: state.section === 'knowledge' ? 'knowledge' : 'desk',
+    section: ['knowledge', 'entries', 'settings'].includes(state.section) ? state.section : 'desk',
+    tab: ['queues', 'phone', 'other'].includes(state.tab) ? state.tab : 'mine',
     filter: ['mine', 'waiting', 'closed', 'all'].includes(state.filter) ? state.filter : 'mine',
+    modifierSend: state.modifierSend === true,
     conversation: id(state.conversation),
     knowledge: state.knowledge === 'gaps' ? 'gaps' : id(state.knowledge),
   };
@@ -27,8 +29,16 @@ function App({ context }) {
   const text = messages[context.locale] ?? messages['zh-CN'];
   const platformName = context.theme?.windowPlatform;
   const [view, setView] = useState(() => readWorkspace(context.workspaceState));
-  const [settings, setSettings] = useState('');
-  const [settingsRevision, setSettingsRevision] = useState(0);
+  // 回复正文和发送编号只留在窗口内存，切换页面时按会话恢复。
+  const [replies, setReplies] = useState({});
+  const changeReply = useCallback((id, patch) => {
+    setReplies((current) => {
+      const next = { ...current };
+      if (patch === null) delete next[id];
+      else next[id] = { ...current[id], ...patch };
+      return next;
+    });
+  }, []);
   const [tour, setTour] = useState(false);
   const root = useRef(null);
   const update = useCallback((patch) => setView((current) => ({ ...current, ...patch })), []);
@@ -37,13 +47,12 @@ function App({ context }) {
   useEffect(() => {
     const id = context.params?.conversation;
     if (typeof id !== 'string' || !conversationPattern.test(id)) return;
-    setSettings('');
+    setTour(false);
     update({ section: 'desk', conversation: id });
   }, [context.params, context.paramsRevision, update]);
 
   useEffect(() => {
     if (context.helpRequest === undefined) return;
-    setSettings('');
     setTour(true);
   }, [context.helpRequest]);
 
@@ -68,6 +77,9 @@ function App({ context }) {
     const raw = desk.data?.me;
     return raw ? { ...raw, supervise: raw.supervise ?? raw.manage, data: raw.data ?? raw.manage } : undefined;
   }, [desk.data]);
+  const section = !me?.manage && view.section === 'entries' ? 'desk' : view.section;
+  const canManageTab = me?.manage && ['queues', 'other'].includes(view.tab);
+  const tab = canManageTab || (view.tab === 'phone' && me?.phone?.allowed) ? view.tab : 'mine';
 
   const setState = useCallback(async (state) => {
     try {
@@ -81,20 +93,27 @@ function App({ context }) {
   }, [desk.reload, desk.setData, text]);
 
   const tourSteps = useMemo(() => {
-    const target = (name) => () => root.current?.querySelector(`[data-guide="${name}"]`);
+    const target = (name) => () => [...(root.current?.querySelectorAll(`[data-guide="${name}"]`) ?? [])]
+      .find((node) => node.getClientRects().length);
     const { guide } = text;
-    if (view.section === 'knowledge') return [{ title: text.knowledge.label, description: guide.knowledge, target: target('knowledge-list') }];
+    if (section === 'knowledge') return [{ title: text.knowledge.label, description: guide.knowledge, target: target('knowledge-list') }];
+    if (section === 'entries') return [
+      { title: text.settings.tabs.entries, description: guide.entries, target: target('channels') },
+      { title: text.entries.queues, description: guide.binding, target: target('entry-list') },
+    ];
+    if (section === 'settings') return [
+      { title: text.settings.title, description: me?.manage ? guide.manage : guide.settings, target: target('settings-nav') },
+      { title: text.settings.tabs[tab], description: guide[tab], target: target('settings-body') },
+    ];
     return [
-      { title: text.title, description: guide.intro },
+      { title: text.title, description: me?.manage ? guide.setup : guide.intro, target: target('pages') },
       { title: text.state.label, description: guide.state, target: target('state') },
       { title: text.desk.filter, description: guide.list, target: target('filter') },
       ...(view.conversation ? [{ title: text.chat.reply, description: guide.chat, target: target('reply') }] : []),
-      { title: text.knowledge.label, description: guide.knowledge, target: target('knowledge') },
       ...(me?.answering?.allowed ? [{ title: text.answering.title, description: guide.answering, target: target('answering') }] : []),
-      { title: text.settings.title, description: me?.manage ? guide.manage : guide.settings, target: target('settings') },
-      { title: text.agents.title, description: guide.model, target: target('settings') },
+      { title: text.agents.title, description: guide.mine, target: target('pages') },
     ];
-  }, [text, view.section, view.conversation, me?.manage, me?.answering?.allowed]);
+  }, [text, section, tab, view.conversation, me?.manage, me?.answering?.allowed]);
 
   if (!me) {
     return (
@@ -107,12 +126,18 @@ function App({ context }) {
   }
 
   const shared = { text, view, update, platformName };
+  const configure = (tab) => update(tab === 'entries' ? { section: 'entries' } : { section: 'settings', tab });
   return (
     <Workspace className="cs-app" ref={root} aria-label={text.title}>
-      {view.section === 'knowledge' ? <Knowledge {...shared} /> : <Desk {...shared} desk={desk} me={me} onState={setState}
-        onSettings={setSettings} settingsRevision={settingsRevision} onGuide={() => setTour(true)} />}
-      {settings ? <SettingsDrawer text={text} me={me} tab={settings} platformName={platformName} onTab={setSettings} onClose={() => setSettings('')}
-        onChanged={() => { setSettingsRevision((value) => value + 1); void desk.reload(); }} /> : null}
+      <WorkspaceBar text={text} section={section} me={me} onState={setState} onChanged={desk.reload}
+        onPage={(section) => update({ section })} onSettings={configure} />
+      <Desk {...shared} active={section === 'desk'} desk={desk} me={me} onState={setState} onSettings={configure}
+        replies={replies} onReply={changeReply} onGuide={() => setTour(true)} />
+      {section === 'knowledge' ? <Knowledge {...shared} /> : null}
+      {section === 'entries' || section === 'settings' ? (
+        <Settings text={text} me={me} tab={section === 'entries' ? 'entries' : tab} platformName={platformName}
+          onTab={configure} onChanged={desk.reload} onKnowledge={() => update({ section: 'knowledge', knowledge: '' })} />
+      ) : null}
       <Tour open={tour} steps={tourSteps} onClose={() => setTour(false)} />
     </Workspace>
   );

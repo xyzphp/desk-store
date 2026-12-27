@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Button, DropdownMenu, EmptyState, Icon, IconButton, List, ListItem, MenuItem, MessageComposer, MessageThread, Popover, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Text,
+  Button, DropdownMenu, Icon, List, ListItem, MenuItem, MessageComposer, MessageThread, Popover, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Text,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, requestId, saveFile, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
@@ -11,38 +11,32 @@ import { ItemDrawer, LookupDrawer } from './knowledge.jsx';
 import { DetailHeader } from './shared.jsx';
 
 const emoji = ['😊', '🙂', '😄', '😉', '😅', '🥹', '👍', '👌', '🙏', '🤝', '👋', '👏', '❤️', '🌹', '🎉', '✨', '✅', '💡'];
+const replyLimit = 2000;
 
-function ReplyTools({ editor, labels, onChange }) {
+function ReplyTools({ text, onInsert, onLookup, agent, writing, onWrite }) {
+  const labels = text.chat;
   const trigger = useRef(null);
   const [open, setOpen] = useState(false);
-  const insert = (value) => {
-    const input = editor.current;
-    if (!input || input.readOnly) return;
-    const { selectionStart, selectionEnd } = input;
-    const next = input.value.slice(0, selectionStart) + value + input.value.slice(selectionEnd);
-    if (next.length > input.maxLength) {
-      toast(labels.tooLong, 'error');
-      return;
-    }
-    onChange(next);
-    requestAnimationFrame(() => {
-      if (editor.current !== input) return;
-      input.focus();
-      const cursor = selectionStart + value.length;
-      input.setSelectionRange(cursor, cursor);
-    });
-  };
   return (
-    <>
+    <div className="cs-reply-tools">
       <Button ref={trigger} variant="quiet" className="cs-emoji" aria-label={labels.emoji} title={labels.emoji}
-        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>😊</Button>
+        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>☺︎</Button>
       <Popover open={open} anchor={trigger} aria-label={labels.emoji} initialFocus="first" onClose={() => setOpen(false)} className="cs-emoji-menu">
-        {emoji.map((item) => <MenuItem key={item} onClick={() => insert(item)}>{item}</MenuItem>)}
+        {emoji.map((item) => <MenuItem key={item} className="cs-emoticon" onClick={() => onInsert(item)}>{item}</MenuItem>)}
       </Popover>
       <DropdownMenu variant="quiet" icon="messages-square" label={labels.quick}>
-        {labels.phrases.map((phrase) => <MenuItem className="cs-phrase" key={phrase} onClick={() => insert(phrase)}>{phrase}</MenuItem>)}
+        {labels.phrases.map((phrase) => <MenuItem className="cs-phrase" key={phrase} onClick={() => onInsert(phrase)}>{phrase}</MenuItem>)}
       </DropdownMenu>
-    </>
+      <Button variant="quiet" icon="book-open" aria-label={text.knowledge.lookup} title={text.knowledge.lookup} onClick={onLookup}>
+        <span className="cs-tool-label">{text.knowledge.label}</span>
+      </Button>
+      {agent ? (
+        <Button variant="quiet" icon="sparkles" className="cs-compose-ai" title={text.draft.writeBy(agent.name)}
+          aria-label={text.draft.writeBy(agent.name)} disabled={writing} onClick={onWrite}>
+          <span className="cs-tool-label">{labels.aiDraft}</span>
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -58,28 +52,27 @@ function segments(messages) {
   return groups;
 }
 
-export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOpen, settingsRevision }) {
+export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOpen, reply, onReply, modifierSend, onShortcut }) {
   const t = text.chat;
   const [data, setData] = useState(null);
   const [failure, setFailure] = useState('');
-  const [drafts, setDrafts] = useState({});
   const editor = useRef(null);
   const [error, setError] = useState('');
   const [dialog, setDialog] = useState('');
-  const [busy, run] = useAction(setError);
+  const [acting, run] = useAction(setError);
+  const busy = acting || !!reply?.sending;
   const [opened, setOpened] = useState(null);
-  // 已经放进回复框的草稿，发送时一起告诉系统采用了哪一份。
-  const [taken, setTaken] = useState({});
-  const outgoing = useRef({});
   const scroll = useRef(null);
   const anchor = useRef({ bottom: true, height: 0 });
-  const wanted = useRef(id);
-  wanted.current = id;
+  const request = useRef(0);
+  const applied = useRef(0);
 
   const load = useCallback(async () => {
+    const currentRequest = ++request.current;
     try {
       const next = await support('GET', `conversations/${id}`);
-      if (wanted.current !== id) return;
+      if (currentRequest < applied.current) return;
+      applied.current = currentRequest;
       setFailure('');
       setData((current) => {
         if (current?.conversation.id !== id) return next;
@@ -89,28 +82,19 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         return { ...next, messages: [...earlier, ...next.messages], more: earlier.length ? current.more : next.more };
       });
     } catch (reason) {
-      if (wanted.current === id) setFailure(errorText(reason));
+      if (currentRequest === request.current) setFailure(errorText(reason));
     }
   }, [id]);
 
   useEffect(() => {
-    setData(null);
-    setFailure('');
-    setError('');
-    setDialog('');
-    setOpened(null);
-    anchor.current = { bottom: true, height: 0 };
-  }, [id]);
-
-  useEffect(() => {
     void load();
-  }, [load, settingsRevision]);
+  }, [load]);
 
   // 列表每几秒刷新一次：有新消息、会话有变化或还有消息没送出时，重新读取对话。
   const shown = data?.conversation;
   const sending = data?.messages.some((message) => message.state === 'pending') ?? false;
   useEffect(() => {
-    if (shown && (sending || item?.revision !== shown.revision || item.seq !== shown.seq)) void load();
+    if (shown && (sending || item?.revision !== shown.revision || item?.seq !== shown.seq)) void load();
     // 只跟随列表的刷新，不跟随对话自身的变化。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
@@ -136,35 +120,64 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     anchor.current.height = 0;
   }, [data]);
 
-  if (failure && !data) {
+  if (!data) {
     return (
-      <div className="cs-pad"><Stack gap="sm" align="start"><Notice tone="error">{failure}</Notice><Button size="sm" onClick={load}>{text.retry}</Button></Stack></div>
+      <>
+        <DetailHeader title={item?.visitor ?? t.messages} text={text} onBack={onBack} />
+        <div className="cs-pad" role="status">{failure ? <Stack gap="sm" align="start"><Notice tone="error">{failure}</Notice><Button onClick={load}>{text.retry}</Button></Stack> : text.loading}</div>
+      </>
     );
   }
-  if (!data) return <EmptyState role="status">{text.loading}</EmptyState>;
 
   const conversation = shown;
-  const draft = drafts[id] ?? '';
-  const setDraft = (value) => setDrafts((current) => ({ ...current, [id]: value }));
-  const act = (action, body, done) => run(async () => {
+  const draft = reply?.text ?? '';
+  const setDraft = (value) => onReply(id, { text: value, sendError: '' });
+  const insert = (value) => {
+    const input = editor.current;
+    if (!input || input.readOnly) return false;
+    const { selectionStart, selectionEnd } = input;
+    const next = input.value.slice(0, selectionStart) + value + input.value.slice(selectionEnd);
+    if (next.length > replyLimit) {
+      toast(t.tooLong, 'error');
+      return false;
+    }
+    setDraft(next);
+    requestAnimationFrame(() => {
+      if (editor.current !== input) return;
+      input.focus();
+      const cursor = selectionStart + value.length;
+      input.setSelectionRange(cursor, cursor);
+    });
+    return true;
+  };
+  const act = (action, body, done, failed) => run(async () => {
     setError('');
     try {
       await support('POST', `conversations/${id}/${action}`, { body: { revision: conversation.revision, ...body } });
       done?.();
+    } catch (failure) {
+      if (!failed) throw failure;
+      failed(errorText(failure));
     } finally {
       await load();
       onChanged();
     }
   });
   const send = (value) => {
-    // 同一段文字重试时用同一个编号，不会发出两次。
-    if (outgoing.current.text !== value || outgoing.current.id !== id) outgoing.current = { id, text: value, clientId: requestId() };
+    if (busy || !value.trim() || value.length > replyLimit) return;
+    // 即使切换了页面，同一段文字重试也用同一个编号。
+    const clientId = reply?.outgoing?.text === value ? reply.outgoing.clientId : requestId();
+    onReply(id, { sending: true, outgoing: { text: value, clientId }, sendError: '' });
     anchor.current.bottom = true;
-    void act('messages', { clientId: outgoing.current.clientId, text: value, draftId: taken[id] ?? '' }, () => {
-      outgoing.current = {};
-      setDraft('');
-      setTaken((current) => ({ ...current, [id]: undefined }));
-    });
+    void act('messages', { clientId, text: value, draftId: reply?.draftId ?? '' },
+      () => onReply(id, null), (sendError) => onReply(id, { sending: false, sendError }));
+  };
+  const onKeyDown = (event) => {
+    if (!modifierSend || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) send(draft);
   };
   const claim = async () => {
     if (conversation.state === 'active' && !(await confirm({ title: t.takeOverTitle(conversation.user), message: t.takeOverMessage, okText: t.takeOver }))) return;
@@ -178,14 +191,18 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     await support('POST', `messages/${message.id}/retry`, { body: {} });
     await load();
   });
-  const answerer = (agent) => act('agent', { agent }, () => toast(agent ? t.handedToAgent(data.agent.name) : t.handedToMe));
-  const written = data.draft && data.draft.id !== taken[id] ? data.draft : null;
-  const takeWritten = async () => {
-    if (draft.trim() && !(await confirm({ title: text.draft.replaceTitle, message: text.draft.replaceMessage, okText: text.draft.replace }))) return;
-    setDraft(written.text);
-    setTaken((current) => ({ ...current, [id]: written.id }));
+  const answerer = async (agent) => {
+    if (agent && !(await confirm({ title: t.handoffTitle(conversation.visitor), message: t.handoffMessage(data.agent.name), okText: t.handoff }))) return;
+    void act('agent', { agent }, () => toast(agent ? t.handedToAgent(data.agent.name) : t.handedToMe));
   };
-  const write = () => act('drafts', {}, () => setTaken((current) => ({ ...current, [id]: undefined })));
+  const written = data.draft && data.draft.id !== reply?.draftId ? data.draft : null;
+  const takeWritten = async () => {
+    if (written.text.length > replyLimit) return toast(t.tooLong, 'error');
+    if (draft.trim() && !(await confirm({ title: text.draft.replaceTitle, message: text.draft.replaceMessage, okText: text.draft.replace }))) return;
+    onReply(id, { text: written.text, draftId: written.id, sendError: '' });
+    requestAnimationFrame(() => editor.current?.focus());
+  };
+  const write = () => act('drafts', {}, () => onReply(id, { draftId: undefined }));
   const discard = () => run(async () => {
     setError('');
     await support('POST', `drafts/${written.id}/discard`, { body: {} });
@@ -198,13 +215,19 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     setData((current) => (current?.conversation.id === id ? { ...current, messages: [...older.messages, ...current.messages], more: older.more } : current));
   });
 
+  const author = (message) => {
+    if (message.kind === 'visitor') return conversation.visitor;
+    if (message.kind === 'agent') return message.draftBy || t.agent;
+    return message.kind === 'auto' ? t.auto : message.user;
+  };
   const row = (message) => ({
     id: message.id,
     text: message.text,
     own: message.kind !== 'visitor',
-    author: message.kind === 'visitor' ? conversation.visitor : message.kind === 'auto' ? t.auto : message.kind === 'agent' ? message.draftBy || t.agent : message.user,
-    time: formatTime(message.at),
-    dateTime: new Date(message.at).toISOString(),
+    author: <span className="cs-author">
+      <span className="cs-ellipsis">{author(message)}</span>
+      <time className="cs-note" dateTime={new Date(message.at).toISOString()}>{formatTime(message.at)}</time>
+    </span>,
     actions: t.states[message.state] || message.draftBy ? (
       <span className="cs-delivery" data-state={message.state}>
         {message.kind === 'agent' ? t.byAgent : message.draftBy ? text.draft.by(message.draftBy) : null}
@@ -214,20 +237,24 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     ) : null,
   });
 
-  const open = conversation.state === 'active' || conversation.state === 'waiting';
-  const canPass = conversation.state === 'waiting' || mine || (me.supervise && conversation.state === 'active');
+  const waiting = conversation.state === 'waiting';
+  const canTake = conversation.state === 'active' && !mine && me.supervise;
+  const canPass = waiting || mine || canTake;
+  const canReopen = conversation.state === 'closed' && conversation.reachable;
+  const canReply = mine && conversation.reachable && !conversation.agent;
   const canTask = me.tasks && (mine || me.supervise || conversation.state === 'closed' && conversation.userId === me.id);
   return (
     <>
-      <DetailHeader title={conversation.visitor} text={text} onBack={onBack} note={conversation.queue ? <span className="cs-note">{conversation.queue}</span> : null}>
-        {canPass ? <IconButton icon="repeat" label={t.transfer} disabled={busy} onClick={() => setDialog('transfer')} /> : null}
-        {canTask ? <IconButton icon="list-checks" label={t.task} disabled={busy} onClick={() => setDialog('task')} /> : null}
-        <IconButton icon="contact-round" label={t.visitor} onClick={() => setDialog('visitor')} />
-        {open && (mine || me.supervise || conversation.state === 'waiting') ? <Button disabled={busy} onClick={close}>{t.close}</Button> : null}
-        {conversation.state === 'waiting' ? <Button variant="primary" disabled={busy} onClick={claim}>{t.claim}</Button> : null}
-        {conversation.state === 'active' && !mine && me.supervise ? <Button variant="primary" disabled={busy} onClick={claim}>{t.takeOver}</Button> : null}
-        {conversation.state === 'closed' && conversation.reachable ? <Button variant="primary" disabled={busy} onClick={() => act('reopen', {})}>{t.reopen}</Button> : null}
+      <DetailHeader title={conversation.visitor} text={text} onBack={onBack} note={conversation.queue ? <span className="cs-note cs-ellipsis">{conversation.queue}</span> : null}>
+        {canPass ? <Button variant="quiet" icon="repeat" disabled={busy} onClick={() => setDialog('transfer')}>{t.transfer}</Button> : null}
+        <DropdownMenu label={t.more} variant="quiet" align="right">
+          <MenuItem icon="contact-round" onClick={() => setDialog('visitor')}>{t.visitor}</MenuItem>
+          {canTask ? <MenuItem icon="list-checks" disabled={busy} onClick={() => setDialog('task')}>{t.task}</MenuItem> : null}
+          {canReply && data.agent?.answers ? <MenuItem icon="bot" disabled={busy} onClick={() => answerer(true)}>{t.giveToAgent(data.agent.name)}</MenuItem> : null}
+          {canPass ? <MenuItem icon="circle-check" disabled={busy} onClick={close}>{t.close}</MenuItem> : null}
+        </DropdownMenu>
       </DetailHeader>
+      {failure ? <Notice tone="error">{failure} <Button variant="quiet" onClick={load}>{text.retry}</Button></Notice> : null}
       {data.tasks.length > 0 ? (
         <div className="cs-tasks" aria-label={t.tasks}>
           {data.tasks.map((task) => (
@@ -249,39 +276,48 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         ) : <MessageThread key={group.id} label={t.messages} items={group.messages.map(row)} />))}
       </div>
       <div className="cs-reply" data-guide="reply">
-        {mine && conversation.agent ? (
-          <div className="cs-serving" role="status">
-            <Icon name="bot" /><Text size="sm" className="cs-serving-text">{t.agentServing(data.agent?.name || t.agent)}</Text>
-            <Button size="sm" disabled={busy} onClick={() => answerer(false)}>{t.takeMyself}</Button>
-          </div>
-        ) : null}
-        {mine && conversation.reachable && written ? (
+        {canReply && written ? (
           <DraftCard draft={written} text={text} busy={busy} onUse={takeWritten} onAgain={write} onDiscard={discard} onOpenItem={(itemId) => setOpened({ id: itemId })}
             onAnswer={() => setOpened({ question: written.question || lastQuestion, gapId: written.id })} />
         ) : null}
-        {mine && conversation.reachable ? (
-          <MessageComposer key={id} label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
-            sendIcon="send"
-            tools={<>
-              <ReplyTools editor={editor} labels={t} onChange={setDraft} />
-              <IconButton variant="quiet" icon="book-open" label={text.knowledge.lookup} disabled={busy} onClick={() => setDialog('lookup')} />
-              {data.agent && !conversation.agent ? <IconButton variant="quiet" icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
-              {data.agent?.answers && !conversation.agent ? <IconButton variant="quiet" icon="bot" label={t.giveToAgent(data.agent.name)} disabled={busy} onClick={() => answerer(true)} /> : null}
-            </>}
+        {canReply ? (
+          <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || reply?.sendError}
+            sendIcon="send" sendOnEnter={!modifierSend}
+            attachments={<ReplyTools text={text} onInsert={insert} onLookup={() => setDialog('lookup')} agent={data.agent} writing={writing} onWrite={write} />}
+            tools={
+              <div className="cs-send-options">
+                <DropdownMenu variant="quiet" size="sm" label={modifierSend ? t.modifierSend : t.enterSend} aria-label={t.shortcut}>
+                  <MenuItem aria-current={!modifierSend} onClick={() => onShortcut(false)}>{t.enterSend}</MenuItem>
+                  <MenuItem aria-current={modifierSend} onClick={() => onShortcut(true)}>{t.modifierSend}</MenuItem>
+                </DropdownMenu>
+                {draft.length >= replyLimit - 200 ? <span className="cs-note">{draft.length} / {replyLimit}</span> : null}
+              </div>
+            }
             labels={{ send: t.send, sending: t.sending, stop: t.stop }}
-            inputProps={{ ref: editor, className: 'cs-reply-input', placeholder: t.placeholder, maxLength: 2000 }} />
+            inputProps={{ ref: editor, className: 'cs-reply-input', placeholder: t.placeholder, maxLength: replyLimit, onKeyDown }} />
         ) : (
           <>
             {error ? <Notice tone="error">{error}</Notice> : null}
-            <Text tone="muted" size="sm" className="cs-reply-hint">
-              {!conversation.reachable ? t.unreachable : conversation.state === 'waiting' ? t.waitingHint : conversation.state === 'choosing' ? text.desk.choosing
-                : conversation.state === 'closed' ? `${text.records.by[conversation.closedBy] ?? text.records.by.staff} · ${formatTime(conversation.closedAt)}` : t.otherHint(conversation.user)}
-            </Text>
+            {mine && conversation.agent && conversation.reachable ? (
+              <div className="cs-serving" role="status">
+                <Icon name="bot" /><Text className="cs-serving-text">{t.agentServing(data.agent?.name || t.agent)}</Text>
+                <Button variant="primary" disabled={busy} onClick={() => answerer(false)}>{t.takeMyself}</Button>
+              </div>
+            ) : (
+              <div className="cs-serving">
+                <Text tone="muted" className="cs-serving-text">
+                  {!conversation.reachable ? t.unreachable : waiting ? t.waitingHint : conversation.state === 'choosing' ? text.desk.choosing
+                    : conversation.state === 'closed' ? `${text.records.by[conversation.closedBy] ?? text.records.by.staff} · ${formatTime(conversation.closedAt)}` : t.otherHint(conversation.user)}
+                </Text>
+                {waiting || canTake ? <Button variant="primary" disabled={busy} onClick={claim}>{waiting ? t.claim : t.takeOver}</Button> : null}
+                {canReopen ? <Button variant="primary" disabled={busy} onClick={() => act('reopen', {})}>{t.reopen}</Button> : null}
+              </div>
+            )}
           </>
         )}
       </div>
-      {dialog === 'lookup' ? <LookupDrawer question={lastQuestion.slice(0, 500)} text={text} platformName={platformName} onClose={() => setDialog('')} onOpenItem={(itemId) => { setDialog(''); setOpened({ id: itemId }); }}
-        onInsert={(value) => { setDialog(''); setDraft([draft.trimEnd(), value].filter(Boolean).join('\n').slice(0, 2000)); }} /> : null}
+      {canReply && dialog === 'lookup' ? <LookupDrawer question={lastQuestion.slice(0, 500)} text={text} platformName={platformName} onClose={() => setDialog('')} onOpenItem={(itemId) => { setDialog(''); setOpened({ id: itemId }); }}
+        onInsert={(value) => { if (insert(value)) setDialog(''); }} /> : null}
       {opened ? <ItemDrawer id={opened.id} question={opened.question} gapId={opened.gapId} text={text} platformName={platformName} onClose={() => setOpened(null)} onSaved={() => setOpened(null)} /> : null}
       <TransferDialog open={dialog === 'transfer'} text={text} conversation={conversation} platformName={platformName} onClose={() => setDialog('')}
         onDone={() => { setDialog(''); toast(text.transfer.done); void load(); onChanged(); }} />
@@ -289,7 +325,7 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
         onDone={() => { setDialog(''); toast(text.task.done); void load(); }} />
       <VisitorDrawer open={dialog === 'visitor'} text={text} me={me} conversation={conversation} earlier={data.earlier} platformName={platformName}
         onClose={() => setDialog('')} onChanged={() => { void load(); onChanged(); }} onOpen={(next) => { setDialog(''); onOpen(next); }}
-        onDeleted={() => { setDialog(''); onChanged(); onOpen(''); }} />
+        onDeleted={() => { onReply(id, null); setDialog(''); onChanged(); onOpen(''); }} />
     </>
   );
 }
@@ -335,7 +371,7 @@ function VisitorDrawer({ open, text, me, conversation, earlier, platformName, on
           <Field label={t.remark} tip={t.remarkTip}>
             <span className="cs-inline">
               <Input value={remark} maxLength={40} placeholder={conversation.name} disabled={busy} onChange={(event) => setRemark(event.target.value)} />
-              <Button type="submit" disabled={busy || remark.trim() === conversation.remark}>{text.save}</Button>
+              <Button type="submit" variant="primary" disabled={busy || remark.trim() === conversation.remark}>{text.save}</Button>
             </span>
           </Field>
         </form>
