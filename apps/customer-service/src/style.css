@@ -13,7 +13,51 @@ html, body, #root {
 
 /* 与系统「聊天」相同的左右布局，由 Desk UI 的 SplitLayout / Sidebar 提供，这里只补列表宽度和内部位置。 */
 .cs-layout.cs-layout {
+  position: relative;
   grid-template-columns: minmax(270px, 300px) minmax(0, 1fr);
+}
+
+.cs-availability {
+  position: absolute;
+  inset: 14px 16px auto auto;
+  z-index: 1;
+}
+
+.cs-detail > .cs-header {
+  padding-inline-end: 124px;
+}
+
+.cs-availability::before, .cs-state-choice::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
+:is(.cs-availability, .cs-state-choice)[data-state='open']::before {
+  background: var(--ds-success);
+}
+
+:is(.cs-availability, .cs-state-choice)[data-state='busy']::before {
+  background: var(--ds-warning);
+}
+
+.cs-state-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  max-width: min(260px, 86vw);
+  white-space: normal;
+}
+
+.cs-state-choice .cs-note {
+  grid-column: 2;
+}
+
+.cs-state-choice[aria-current='true'] {
+  color: var(--accent);
 }
 
 .cs-search-row > .ds-search {
@@ -55,7 +99,7 @@ html, body, #root {
 }
 
 .cs-footer {
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .cs-footer-end {
@@ -184,9 +228,34 @@ html, body, #root {
 
 .cs-reply {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 55%;
+  overflow-y: auto;
   gap: 8px;
   padding: 10px 16px 14px;
   border-top: 1px solid var(--border);
+}
+
+.cs-reply-input {
+  min-height: 88px;
+  max-height: 160px;
+  font-size: 14px;
+}
+
+.cs-emoji, .cs-emoji-menu .ds-menu-item {
+  font-size: 18px;
+  padding: 4px;
+  justify-content: center;
+}
+
+.cs-emoji-menu:popover-open {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.cs-phrase {
+  max-width: min(300px, 86vw);
+  white-space: normal;
 }
 
 .cs-reply-hint {
@@ -365,8 +434,21 @@ html, body, #root {
     display: block;
   }
 
-  .cs-layout > * {
+  .cs-layout > :is(.cs-sidebar, .ds-split-main) {
     height: 100%;
+  }
+
+  .cs-availability {
+    top: 10px;
+    right: 10px;
+  }
+
+  .cs-search-row {
+    padding-inline-end: 106px;
+  }
+
+  .cs-reply {
+    padding: 6px 10px 8px;
   }
 
   .cs-layout[data-detail='true'] > .cs-sidebar,
@@ -393,6 +475,13 @@ html, body, #root {
 
   .cs-thread, .cs-pad, .cs-tools {
     padding-inline: 14px;
+  }
+}
+
+@media (max-width: 680px), (max-height: 540px) {
+  .cs-reply-input {
+    min-height: 44px;
+    max-height: 96px;
   }
 }
 

@@ -1,10 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Button, EmptyState, IconButton, Inline, List, ListItem, SearchField, SegmentedControl, Select, Sidebar, SplitLayout, Stack, Tag } from '@xyzos/desk-ui';
+import { Avatar, Button, DropdownMenu, EmptyState, IconButton, Inline, List, ListItem, MenuItem, SearchField, SegmentedControl, Select, Sidebar, SplitLayout, Stack, Tag } from '@xyzos/desk-ui';
 import { support, toast } from './bridge.js';
 import { formatTime, waitedMinutes } from './format.js';
 import { useAction } from './hooks.js';
 import { Chat } from './chat.jsx';
 import { EmptyWithActions, LoadState } from './shared.jsx';
+
+function Availability({ state, labels, onState }) {
+  const [saving, setSaving] = useState(false);
+  const change = async (value) => {
+    if (saving || value === state) return;
+    setSaving(true);
+    try {
+      await onState(value);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <DropdownMenu className="cs-availability" data-state={state} data-guide="state" align="right"
+      label={labels[state]} aria-label={`${labels.label} · ${labels[state]}`} disabled={saving}>
+      {['open', 'busy', 'away'].map((value) => (
+        <MenuItem key={value} data-state={value} className="cs-state-choice" aria-current={value === state} onClick={() => change(value)}>
+          <span>{labels[value]}</span>
+          <span className="cs-note">{labels.tips[value]}</span>
+        </MenuItem>
+      ))}
+    </DropdownMenu>
+  );
+}
 
 function Row({ item, text, now, me, selected, onSelect }) {
   const t = text.desk;
@@ -86,7 +110,7 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
           : me.state === 'open' ? [t.empty.mine] : [t.notOpen, start];
   const { phone } = me;
   return (
-    <SplitLayout className="cs-layout" data-detail={view.conversation ? 'true' : 'false'} sidebar={
+    <SplitLayout className="cs-layout" data-detail={view.conversation ? 'true' : 'false'} sidebar={<>
       <Sidebar className="cs-sidebar" aria-label={t.label}
         search={
           <Stack gap="sm">
@@ -105,10 +129,6 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
         }
         footer={
           <Inline className="cs-footer" wrap={false}>
-            <div data-guide="state">
-              <SegmentedControl aria-label={text.state.label} value={me.state} onChange={onState}
-                options={['open', 'busy', 'away'].map((value) => ({ value, label: text.state[value], description: text.state.tips[value] }))} />
-            </div>
             <span className="cs-footer-end">
               {me.answering?.allowed ? <AnsweringButton text={text} me={me} onChanged={desk.reload} /> : null}
               {phone?.active ? (
@@ -126,7 +146,8 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
           {closed && records.next ? <div className="cs-more"><Button size="sm" variant="quiet" disabled={records.busy} onClick={() => records.read(records.next)}>{text.records.more}</Button></div> : null}
         </div>
       </Sidebar>
-    }>
+      <Availability state={me.state} labels={text.state} onState={onState} />
+    </>}>
       <section className="cs-detail" aria-label={text.chat.messages}>
         {view.conversation ? (
           <Chat id={view.conversation} item={items.find((item) => item.id === view.conversation)} text={text} me={me} platformName={platformName}

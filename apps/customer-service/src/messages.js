@@ -42,6 +42,10 @@ const zh = {
   chat: {
     messages: '对话',
     reply: '回复访客',
+    emoji: '插入表情',
+    quick: '常用语',
+    phrases: ['您好，请问有什么可以帮您？', '请稍等，我帮您核实一下。', '方便说一下具体遇到了什么问题吗？', '感谢您的耐心等待。', '还有其他需要帮忙的吗？'],
+    tooLong: '回复超过 2000 字，请缩短后再插入。',
     placeholder: '输入回复，回车发送，Shift + 回车换行',
     send: '发送',
     sending: '发送中',
@@ -424,13 +428,13 @@ const zh = {
   },
   guide: {
     intro: '访客从网站和飞书机器人发来的咨询都在这里。客服不需要装别的软件。',
-    state: '上班时切到「接待」，新会话会自动分给你。临时有事切到「忙碌」，下班切到「离开」。',
+    state: '在右上角切换接待状态。「接待」会分到新会话，「忙碌」只处理已有会话，「离开」会把未回复的会话交还队列。',
     list: '「我的」是你负责的会话，「排队」是还没人接待的，可以直接领取。处理完的在「已结束」里，可以查找，也可以重新打开。',
     answering: '点这里让智能体先回答访客，图标变亮就是打开了。上班和下班分开记住。访客要人工，或智能体没有把握时，会话会标成「需要人工」转给你；你一回复就由你接手。',
     settings: '选择帮你写草稿、代你回答的智能体。管理员允许时，也可以改成在自己的微信或飞书里接待。',
     manage: '先建队列并加入客服，再给入口绑定队列，访客就可以咨询了。队列里还能选择智能体只写草稿，还是可以直接回复访客。自己的接待方式和是否允许手机接待也在这里。',
     knowledge: '把常见问题和资料放在这里。回复时可以查找，标为「可回答访客」的还能让智能体用来写草稿和回答访客。',
-    chat: '在下方回复访客，可以查知识库，也可以让智能体写草稿。右上角可以转接给同事、转成任务、查看访客资料，处理完后点「结束」。',
+    chat: '在回复框插入表情或常用语，编辑后再发送。还可以查知识库、让智能体写草稿。右上角可以转接、转成任务、查看访客资料或结束会话。',
   },
 };
 
@@ -478,6 +482,10 @@ const en = {
   chat: {
     messages: 'Conversation',
     reply: 'Reply to the visitor',
+    emoji: 'Insert emoji',
+    quick: 'Quick replies',
+    phrases: ['Hello! How can I help you?', 'One moment, please. I’ll check that for you.', 'Could you tell me more about the issue?', 'Thank you for waiting.', 'Is there anything else I can help with?'],
+    tooLong: 'Shorten your reply before inserting this. The limit is 2,000 characters.',
     placeholder: 'Write a reply. Enter sends, Shift + Enter adds a line',
     send: 'Send',
     sending: 'Sending',
@@ -860,13 +868,13 @@ const en = {
   },
   guide: {
     intro: 'Everything visitors write on your websites and to your Feishu bots arrives here. Staff need no other software.',
-    state: 'Switch to Open when you start work and new conversations are given to you. Use Busy for a break and Away when you leave.',
+    state: 'Set your status at the top right. Open accepts new conversations, Busy keeps only current ones, and Away returns unanswered conversations to the queue.',
     list: 'Mine are the ones you serve. Waiting are the ones nobody has taken yet. Ended ones can be searched and reopened.',
     answering: 'Click to let your agent answer visitors first. The icon lights up while it is on, and work and off duty are remembered separately. When a person is needed the conversation is marked Needs you, and your first reply takes over.',
     settings: 'Choose an agent to write drafts and answer for you. If allowed, you can also serve from your own WeChat or Feishu.',
     manage: 'Create a queue, add staff, then assign queues to an entry. Visitors can write after that. Each queue also decides whether agents only write drafts or may reply. Your own preferences are here too.',
     knowledge: 'Keep common questions and documents here. Look them up while replying. Agents can write drafts and answer from those fit for visitors.',
-    chat: 'Reply below, look things up, or let an agent write a draft. At the top right you can pass it to a colleague, create a task, see who the visitor is, or end it.',
+    chat: 'Insert emoji or quick replies and edit before sending. You can also search the knowledge base or ask an agent for a draft. Transfer, create a task, view visitor details or end the conversation at the top right.',
   },
 };
 

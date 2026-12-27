@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Button, EmptyState, Icon, IconButton, List, ListItem, MessageComposer, MessageThread, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Text,
+  Button, DropdownMenu, EmptyState, Icon, IconButton, List, ListItem, MenuItem, MessageComposer, MessageThread, Popover, Property, PropertySheet, Drawer, Field, Input, Notice, Stack, Text,
 } from '@xyzos/desk-ui';
 import { confirm, openApp, requestId, saveFile, support, toast } from './bridge.js';
 import { errorText, formatTime } from './format.js';
@@ -9,6 +9,42 @@ import { TaskDialog, TransferDialog } from './dialogs.jsx';
 import { DraftCard } from './draft.jsx';
 import { ItemDrawer, LookupDrawer } from './knowledge.jsx';
 import { DetailHeader } from './shared.jsx';
+
+const emoji = ['😊', '🙂', '😄', '😉', '😅', '🥹', '👍', '👌', '🙏', '🤝', '👋', '👏', '❤️', '🌹', '🎉', '✨', '✅', '💡'];
+
+function ReplyTools({ editor, labels, onChange }) {
+  const trigger = useRef(null);
+  const [open, setOpen] = useState(false);
+  const insert = (value) => {
+    const input = editor.current;
+    if (!input || input.readOnly) return;
+    const { selectionStart, selectionEnd } = input;
+    const next = input.value.slice(0, selectionStart) + value + input.value.slice(selectionEnd);
+    if (next.length > input.maxLength) {
+      toast(labels.tooLong, 'error');
+      return;
+    }
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (editor.current !== input) return;
+      input.focus();
+      const cursor = selectionStart + value.length;
+      input.setSelectionRange(cursor, cursor);
+    });
+  };
+  return (
+    <>
+      <Button ref={trigger} variant="quiet" className="cs-emoji" aria-label={labels.emoji} title={labels.emoji}
+        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>😊</Button>
+      <Popover open={open} anchor={trigger} aria-label={labels.emoji} initialFocus="first" onClose={() => setOpen(false)} className="cs-emoji-menu">
+        {emoji.map((item) => <MenuItem key={item} onClick={() => insert(item)}>{item}</MenuItem>)}
+      </Popover>
+      <DropdownMenu variant="quiet" icon="messages-square" label={labels.quick}>
+        {labels.phrases.map((phrase) => <MenuItem className="cs-phrase" key={phrase} onClick={() => insert(phrase)}>{phrase}</MenuItem>)}
+      </DropdownMenu>
+    </>
+  );
+}
 
 /** 连续的消息放进同一段，中间夹着只有客服能看到的事件。 */
 function segments(messages) {
@@ -27,6 +63,7 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
   const [data, setData] = useState(null);
   const [failure, setFailure] = useState('');
   const [drafts, setDrafts] = useState({});
+  const editor = useRef(null);
   const [error, setError] = useState('');
   const [dialog, setDialog] = useState('');
   const [busy, run] = useAction(setError);
@@ -220,13 +257,16 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
             onAnswer={() => setOpened({ question: written.question || lastQuestion, gapId: written.id })} />
         ) : null}
         {mine && conversation.reachable ? (
-          <MessageComposer label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
+          <MessageComposer key={id} label={t.reply} value={draft} onValueChange={setDraft} onSend={send} busy={busy} error={error || undefined}
+            sendIcon="send"
             tools={<>
-              {data.agent?.answers && !conversation.agent ? <IconButton icon="bot" label={t.giveToAgent(data.agent.name)} disabled={busy} onClick={() => answerer(true)} /> : null}
-              {data.agent && !conversation.agent ? <IconButton icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
-              <IconButton icon="book-open" label={text.knowledge.lookup} disabled={busy} onClick={() => setDialog('lookup')} />
+              <ReplyTools editor={editor} labels={t} onChange={setDraft} />
+              <IconButton variant="quiet" icon="book-open" label={text.knowledge.lookup} disabled={busy} onClick={() => setDialog('lookup')} />
+              {data.agent && !conversation.agent ? <IconButton variant="quiet" icon="sparkles" label={text.draft.writeBy(data.agent.name)} disabled={busy || writing} onClick={write} /> : null}
+              {data.agent?.answers && !conversation.agent ? <IconButton variant="quiet" icon="bot" label={t.giveToAgent(data.agent.name)} disabled={busy} onClick={() => answerer(true)} /> : null}
             </>}
-            labels={{ send: t.send, sending: t.sending, stop: t.stop }} inputProps={{ placeholder: t.placeholder, maxLength: 2000, rows: 2 }} />
+            labels={{ send: t.send, sending: t.sending, stop: t.stop }}
+            inputProps={{ ref: editor, className: 'cs-reply-input', placeholder: t.placeholder, maxLength: 2000 }} />
         ) : (
           <>
             {error ? <Notice tone="error">{error}</Notice> : null}
