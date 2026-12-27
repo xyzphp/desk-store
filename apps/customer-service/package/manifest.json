@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "customer-service",
   "name": "客服",
-  "version": "1.8.0",
-  "description": "生成独立聊天页、嵌入网站或接入飞书机器人。按客服组分配会话，在网页或手机上接待。可用默认模型或智能体结合知识库生成草稿或自动回复。",
+  "version": "1.9.0",
+  "description": "接管已有的网站渠道或飞书访客机器人，支持独立聊天页和网页嵌入。按客服组分配会话，在网页或手机上接待。可用默认模型或智能体结合知识库生成草稿或自动回复。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
@@ -39,6 +39,10 @@
   "platform": {
     "uses": [
       "support",
+      "channels.configure",
+      "channels.receive",
+      "channels.content",
+      "channels.send",
       "files.save",
       "workspace.state",
       "ui",

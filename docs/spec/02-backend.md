@@ -267,6 +267,22 @@
   - 公开根路径 `/` → `GET /public/ssr`；子路径 `/{rest}` → `GET /public/ssr/{rest}`（返回 `text/html` 时由目标系统自动注入 `<base>`、只读公开上下文与安全响应头）。
   - `/sitemap.xml` → `GET /public/sitemap.xml`；`/rss.xml` → `GET /public/rss.xml`；`/feed.xml` → `GET /public/feed.xml`。
 
+#### 渠道事件
+
+完成[渠道授权](04-platform-v1.md#访客渠道)后，宿主直接向模块投递 `POST /channels/events`。识别 `context.entry == "channel"`，`context.user` 为空。此路径是内部入口，无需公开 HTTP 路由。按 `body_b64` 解码为 JSON。
+
+| 字段 | 含义 |
+| --- | --- |
+| `id`、`at` | 本次投递的稳定编号和 Unix 毫秒时间。按 `id` 去重 |
+| `channelId`、`platform` | 已授权渠道及平台 `web` 或 `feishu` |
+| `event` | `message.received`、`message.sent`、`message.failed`、`conversation.created`、`conversation.closed`、`channel.status_changed` |
+| `conversationId`、`messageId`、`status` | 对话编号、消息编号、渠道状态，事件不涉及时为空字符串 |
+| `observer`、`text` | 是否只读订阅。有消息并已授权读取正文时提供 `text` |
+
+模块返回 2xx 确认。失败时按 5 秒、30 秒、2 分钟、10 分钟和 30 分钟的间隔重试。宿主按对话和接收方排序，重试沿用投递编号。
+
+已授权发送的接管方在 `message.received` 中可调用 `host.platform_call`。`{"action":"channels.reply","params":{"text":"已收到"}}` 回复当前消息，按投递编号去重。发送多条时使用 `{"action":"channels.send","params":{"conversationId":"<当前对话编号>","key":"<幂等键>","text":"补充说明"}}`。键最多 64 字节，在当前对话内唯一，正文最多 2000 字。成功返回 `{"ok":true}` 表示已写入消息流或发送队列，按后续事件确认外部平台送达情况。
+
 ### 3.6 公开回调（`hooks`）、定时任务（`schedules`）与迁移钩子（`migrate`）
 
 - **公开回调**：外部服务请求 `{站点根}/custom/<slug>/hooks/<name>`（无需会话，受每应用/IP 限频与 1 MB 请求体上限约束）。请求信封的 `path` 为 `/hooks/<name>`、`context.entry` 为 `"hook"`、`context.user` 为 `null`、`context.route` 为 `/hooks/<name>`；除标准请求头白名单外，额外放行常见签名与回调头（`user-agent`、`x-timestamp`、`stripe-signature`、`svix-*`、`x-signature*`、`x-hub-signature*`、`x-webhook-*`、`x-github-*`、`x-gitlab-*`）。模块应通过 `config_get` 读取密钥自行验签；可读写 `shared` / `public` 存储，不可访问 `account` 存储与 `api_call`。

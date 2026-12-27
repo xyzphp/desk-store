@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Button, CheckboxGroup, Drawer, Field, HelpTip, Icon, IconButton, Inline, Input, InputNumber, List, ListItem, MultiSelect, Notice, SegmentedControl, Select, SettingsRow, SortableList, Stack, Switch, Tag, TagInput, Textarea, Toolbar, ToolbarActions,
 } from '@xyzos/desk-ui';
-import { confirm, hasChannelSetup, openApp, setupChannel, support, toast } from './bridge.js';
+import { canConfigureChannels, confirm, configureChannels, hasChannelSetup, openApp, setupChannel, support, toast } from './bridge.js';
 import { useAction } from './hooks.js';
 import { EmptyWithActions, LoadState } from './shared.jsx';
 
@@ -180,12 +180,22 @@ export function Entries({ text, manage, onEdit, onChanged }) {
   const staffed = queues.filter((queue) => queue.members.some((member) => member.allowed !== false));
   const setup = hasChannelSetup();
   const choices = [];
+  if (canConfigureChannels() && (canAddSites || canConnect)) choices.push({ id: 'existing', icon: 'plug', label: t.existing, description: t.existingTip });
   if (canAddSites) {
     if (setup) choices.push({ id: 'page', icon: 'link', label: t.page, description: t.pageTip });
     choices.push({ id: 'widget', icon: 'globe', label: setup ? t.widget : t.website, description: setup ? t.widgetTip : t.websiteTip });
   }
   if (canConnect) choices.push({ id: 'feishu', icon: 'message-circle', label: t.feishu, description: setup ? t.botTip : t.legacyBot });
   const configure = (kind, entry) => run(async () => {
+    if (kind === 'existing') {
+      const grant = await configureChannels();
+      if (!grant) return;
+      const latest = await manage.reload();
+      onChanged();
+      const connected = latest?.entries.find((item) => item.id === grant.id);
+      if (grant.mode === 'receive' && connected) onEdit({ entry: connected });
+      return;
+    }
     if (!setup) {
       const section = kind === 'feishu' ? 'message-channel-management' : 'connected-sites';
       if (await openApp('settings', { section }) === false) toast(t.failed, 'error');
@@ -233,16 +243,16 @@ export function Entries({ text, manage, onEdit, onChanged }) {
                 {entries.map((entry) => {
                   const bound = entry.queues.map((id) => queues.find((queue) => queue.id === id)).filter(Boolean);
                   const missing = !bound.length ? t.unbound : !bound.some((queue) => staffed.includes(queue)) ? text.queues.missingStaff : '';
-                  const problem = entry.status === 'ready' && missing;
+                  const problem = missing;
                   const web = entry.platform === 'web';
                   const editable = setup && (web ? canAddSites : canConnect && entry.platform === 'feishu');
                   const type = web ? t[entry.kind] ?? t.website : t.feishu;
                   const install = entry.kind === 'page' ? t.link : entry.kind === 'widget' ? t.code : t.install;
                   return (
                     <ListItem key={entry.id} icon={web ? entry.kind === 'page' ? 'link' : 'globe' : 'message-circle'} title={entry.name}
-                      disabled={busy} onSelect={() => editable ? configure('edit', entry) : onEdit({ entry })}
+                      disabled={busy} onSelect={() => onEdit({ entry })}
                       subtitle={`${type} · ${bound.length ? bound.map((queue) => queue.name).join(' → ') : t.noQueues}`}
-                      actions={editable && web ? <Button size="sm" disabled={busy} aria-label={`${entry.name} · ${install}`} onClick={() => configure('install', entry)}>{install}</Button> : null}
+                      actions={editable ? <span className="cs-inline"><Button size="sm" disabled={busy} onClick={() => configure('edit', entry)}>{t.connection}</Button>{web && <Button size="sm" disabled={busy} aria-label={`${entry.name} · ${install}`} onClick={() => configure('install', entry)}>{install}</Button>}</span> : null}
                       trailing={<Tag tone={problem ? 'warning' : entryTones[entry.status] ?? 'danger'} shape="pill" dot>{problem || t.states[entry.status] || t.states.failed}</Tag>} />
                   );
                 })}

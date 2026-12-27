@@ -111,6 +111,12 @@ window.parent.postMessage(
 - **`platform`**：调用已声明的平台能力 `{ capability, action, payload }`，完整清单见 [能力总览](../platform/01-capabilities.md)；
 - **`activity` / `closeWindow`**：刷新闲置锁屏计时（每秒最多一次）/ 请求关闭当前窗口。
 
+### 授权访客渠道
+
+格式 2 窗口可声明 `channels.configure`，在 `init.channelSetup` 为真时调用 `XYZOSSDK.platform.channels.configure()`。由管理员选择网站或飞书访客机器人并确认。接管声明 `channels.receive` 和 `channels.content`，发送另需 `channels.send`。只读订阅声明 `channels.observe`，可另申请 `channels.content`。
+
+应用仅获得所选渠道的编号和授权方式。Wasm 后端在 `context.entry=channel` 处理事件，按投递编号去重，并在收到新消息时通过 `host.platform_call` 调用 `channels.reply` 或 `channels.send`。详见[渠道授权](../spec/04-platform-v1.md#访客渠道)和[渠道事件](../spec/02-backend.md#渠道事件)。
+
 ## 4. 托管组件库（`@xyzos/desk-ui`）
 
 列表和侧栏的新增入口使用 `<IconButton variant="quiet" icon="plus" label={addLabel} onClick={onAdd} />`，置于标题行或工具栏右侧。`label` 写明操作对象，供悬停提示和读屏使用。多个创建类型共用一个入口时，用菜单列出各项名称。表单提交和空状态引导保留文字。

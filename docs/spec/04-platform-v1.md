@@ -81,6 +81,7 @@
 | `terminal.ssh` / `save`（指定用户共享） | 连接字段及 `shareScope: 'private'/'users'/'all'`、`sharedUserIds: number[]` | 需声明 `terminal.sharing`。`users` 需 1–100 个不重复的其他启用账号，具有本应用直接或角色授权，其他范围传空名单。选人复用 `directory.pick`。保存时由宿主复核资格，并在同一事务更新连接与授权关系。接收方只获得连接权，维护、删除、信任主机及修改常用命令均限定所有者。 |
 | `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
 | `support` / `setup` | `{ kind, id? }` | 由宿主打开客服渠道配置或个人绑定窗口，返回是否已保存。可用条件及参数见[客服](#22-客服)。 |
+| `channels.configure` / `open` | `{}` | 在宿主窗口选择已有访客渠道并确认权限，见[访客渠道](#访客渠道) |
 
 SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
 
@@ -105,6 +106,15 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 内容接口 `files/content/{sessionId}/{transferId}` 使用 prepare 返回的地址，下载 GET、上传 PUT、预检 OPTIONS。地址随机、90 秒内一次有效，绑定账号、应用安装、登录会话、SSH 会话与确定的路径、方向、大小，预检不消耗地址。上传不带浏览器凭据，原生下载仅凭该地址鉴权。控制接口保留 Origin / CSRF，内容请求及持续传输复核会话、锁屏、清单和连接授权。每会话同时一个文件操作，最多保留 8 个任务，单次最长 30 分钟。普通账号、角色与共享关系沿用终端授权，远端文件权限由 SSH 账号决定。个人令牌、MCP、Wasm 与其他应用排除该能力。
 
 上传流式写入同目录随机临时文件，成功后重命名；覆盖使用原子替换并继承原权限，新文件为 0600。取消或失败尝试清理，设备断线可能留下临时文件。下载使用 attachment、octet-stream、nosniff、no-store，完成表示已传输至浏览器。关闭窗口、锁屏、退出、断连或撤权终止任务。恢复状态仅记录页面与最近目录，排除传输地址、任务、本地文件和内容。
+
+### 访客渠道
+
+声明 `channels.configure` 的格式 2 应用在有 `init.channelSetup` 的窗口调用 `XYZOSSDK.platform.channels.configure()`。宿主按网站、机器人管理权限筛选已有网站和飞书访客机器人。选择与确认均由宿主完成。成功返回 `{id, mode}`，`mode` 为 `receive`、`observe` 或 `revoke`，取消返回 `null`。成员个人渠道独立运行。
+
+- `channels.receive` 和 `channels.content` 允许申请接管并读取新消息。每个渠道同时只有一个处理方。`channels.send` 允许额外申请发送权限。
+- `channels.observe` 允许申请订阅。默认只读事件摘要，增加正文须声明 `channels.content` 并再次确认。订阅方无发送权限。
+- 授权绑定应用安装实例，窗口关闭后继续有效。停用或撤权后停止投递，停止接管时渠道暂停，管理员可以重新指定处理方。
+- 通用应用用 Wasm 后端处理[渠道事件](02-backend.md#渠道事件)。既有接待应用由宿主适配原会话与分配接口。
 
 ### 2.2 客服
 

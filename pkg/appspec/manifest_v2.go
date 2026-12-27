@@ -90,7 +90,8 @@ var PlatformCapabilities = map[string]bool{
 	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。
 	"containers": true,
 	// 客服：访客会话的查看、回复与分配，仅 customer-service 可用。
-	"support":        true,
+	"support":            true,
+	"channels.configure": true, "channels.receive": true, "channels.observe": true, "channels.content": true, "channels.send": true,
 	"ui.window-help": true, "terminal.commands": true, "terminal.sharing": true, "terminal.password-commands": true, "terminal.files": true,
 }
 

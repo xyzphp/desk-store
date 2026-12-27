@@ -68,6 +68,14 @@ export function hasChannelSetup() {
   return context?.supportSetup === true;
 }
 
+export function canConfigureChannels() {
+  return context?.channelSetup === true;
+}
+
+export function configureChannels() {
+  return platform('channels.configure', 'open', {}, 0);
+}
+
 export function setupChannel(kind, id) {
   return platform('support', 'setup', id ? { kind, id } : { kind }, 0);
 }
