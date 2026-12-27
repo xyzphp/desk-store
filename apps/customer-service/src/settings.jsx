@@ -10,7 +10,7 @@ export function SettingsDrawer({ text, me, tab, platformName, onTab, onClose, on
   const t = text.settings;
   const manage = useLoad(() => (me.manage ? support('GET', 'manage') : Promise.resolve(undefined)), me.manage ? 'manage' : '');
   const [editing, setEditing] = useState(null);
-  const mine = <Mine text={text} me={me} onChanged={onChanged} />;
+  const mine = <Mine text={text} me={me} onChanged={onChanged} onQueues={() => onTab('queues')} />;
   const tabs = [
     { value: 'mine', content: mine },
     { value: 'queues', content: <Queues text={text} manage={manage} onEdit={setEditing} /> },
@@ -21,7 +21,17 @@ export function SettingsDrawer({ text, me, tab, platformName, onTab, onClose, on
   return (
     <>
       <Drawer open size="md" title={t.title} titlebarPlatform={platformName} onCancel={onClose}>
-        {me.manage ? <Tabs aria-label={t.title} items={tabs} value={tab} onChange={onTab} /> : mine}
+        {me.manage ? (
+          <Stack gap="md">
+            {manage.data && !manage.data.queues.length && tab !== 'queues' ? (
+              <Button icon="plus" onClick={() => { onTab('queues'); setEditing({ queue: {} }); }}>{text.queues.add}</Button>
+            ) : null}
+            {manage.data?.queues.length > 0 && !manage.data.entries.length && tab !== 'entries' ? (
+              <Button icon="globe" onClick={() => onTab('entries')}>{t.connectEntry}</Button>
+            ) : null}
+            <Tabs aria-label={t.title} items={tabs} value={tab} onChange={onTab} />
+          </Stack>
+        ) : mine}
       </Drawer>
       {editing?.queue ? <QueueDrawer {...edited} queue={editing.queue} accounts={manage.data.accounts} bases={manage.data.knowledge} sharing={manage.data.settings.phone !== undefined} answers={me.answering !== undefined} /> : null}
       {editing?.entry ? <EntryDrawer {...edited} entry={editing.entry} queues={manage.data.queues} model={manage.data.model} /> : null}
@@ -29,11 +39,11 @@ export function SettingsDrawer({ text, me, tab, platformName, onTab, onClose, on
   );
 }
 
-function Mine({ text, me, onChanged }) {
+function Mine({ text, me, onChanged, onQueues }) {
   return (
     <Stack gap="lg">
+      <Agents text={text} onChanged={onChanged} onQueues={me.manage ? onQueues : undefined} />
       {me.phone?.allowed ? <Phone text={text} onChanged={onChanged} /> : null}
-      <Agents text={text} onChanged={onChanged} />
     </Stack>
   );
 }
@@ -84,13 +94,14 @@ function Phone({ text, onChanged }) {
   );
 }
 
-/** 每个队列用哪个智能体，它要遵守的说明，以及要不要让它直接回答访客。选择后立即保存。 */
-function Agents({ text, onChanged }) {
+/** 每个队列独立选择回复来源，旧宿主只支持智能体。 */
+function Agents({ text, onChanged, onQueues }) {
   const t = text.agents;
   const state = useLoad(() => support('GET', 'reception'), 'reception');
   const [written, setWritten] = useState({});
   const [busy, run] = useAction(useCallback((message) => toast(message, 'error'), []));
-  const { allowed, agents = [], queues = [], answering } = state.data ?? {};
+  const { allowed, agents = [], queues = [], answering, defaultModel } = state.data ?? {};
+  const supportsModel = defaultModel !== undefined;
   const textOf = (agent) => written[agent.id] ?? agent.instructions;
   useEffect(() => {
     // 已经保存的说明不再当作修改。
@@ -100,12 +111,15 @@ function Agents({ text, onChanged }) {
   const save = (next, instructions = {}) => run(async () => {
     await support('PUT', 'reception', {
       body: {
-        queues: next.map(({ id, agentId, auto }) => ({ id, agentId, auto })),
+        queues: next.map(({ id, agentId, auto, useDefaultModel }) => ({
+          id, agentId, auto, ...(supportsModel ? { useDefaultModel: !!useDefaultModel } : {}),
+        })),
         agents: agents.filter((agent) => next.some((queue) => queue.agentId === agent.id)).map((agent) => ({ id: agent.id, instructions: (instructions[agent.id] ?? agent.instructions).trim() })),
       },
     });
     toast(text.saved);
     await state.reload();
+    onChanged();
   });
   const answer = (patch) => run(async () => {
     await support('PUT', 'answering', { body: patch });
@@ -115,35 +129,48 @@ function Agents({ text, onChanged }) {
   });
   const setQueue = (id, patch) => save(queues.map((queue) => (queue.id === id ? { ...queue, ...patch } : queue)));
   const chosen = agents.filter((agent) => queues.some((queue) => queue.agentId === agent.id));
-  const empty = !allowed ? t.notAllowed : agents.length === 0 ? t.noAgents : queues.length === 0 ? text.desk.noQueue : '';
+  const needsAgent = allowed && queues.length > 0 && !agents.length && !supportsModel;
+  const empty = !queues.length ? text.desk.noQueue : !allowed ? t.notAllowed : needsAgent ? t.noAgents : '';
+  const selected = (queue) => queue.useDefaultModel || !!queue.agentId;
+  const missingModel = queues.some((queue) => queue.answers && queue.useDefaultModel && !defaultModel);
   return (
     <section className="cs-section" aria-label={t.title}>
       <h3 className="cs-subtitle">{t.title}<HelpTip text={t.tip} /></h3>
       {!state.data ? <LoadState state={state} text={text} />
-        : empty ? <EmptyWithActions actions={allowed && agents.length === 0 ? <Button size="sm" onClick={() => openApp('settings', { section: 'agents' })}>{t.openAgents}</Button> : undefined}>{empty}</EmptyWithActions> : (
+        : empty ? <EmptyWithActions actions={needsAgent ? <Button size="sm" onClick={() => openApp('settings', { section: 'agents' })}>{t.openAgents}</Button> : undefined}>{empty}</EmptyWithActions> : (
           <>
+            {supportsModel && !defaultModel && queues.some((queue) => queue.allowed) ? <Notice tone="warning">{t.noModel}</Notice> : null}
             {queues.map((queue) => (
-              <SettingsRow key={queue.id} label={<span className="cs-title">{queue.name}{queue.allowed ? null : <Tag tone="muted">{t.off}</Tag>}</span>} tip={queue.allowed ? undefined : t.offTip}>
-                <span className="cs-agent-row">
-                  <Select aria-label={t.agentFor(queue.name)} value={String(queue.agentId)} disabled={busy || !queue.allowed} onChange={(event) => setQueue(queue.id, { agentId: Number(event.target.value), auto: event.target.value === '0' ? false : queue.auto })}>
+              <section key={queue.id} className="cs-queue-reply">
+                <div className="cs-row-head">
+                  <strong title={queue.name}>{queue.name}</strong>
+                  <Tag tone={queue.allowed ? 'info' : 'muted'}>{queue.allowed ? text.queues.aiModes[queue.answers ? 'answer' : 'draft'] : t.off}</Tag>
+                </div>
+                {queue.allowed ? <>
+                  <Select aria-label={t.agentFor(queue.name)} value={queue.useDefaultModel ? 'model' : String(queue.agentId)} disabled={busy} onChange={(event) => {
+                    const value = event.target.value;
+                    setQueue(queue.id, { useDefaultModel: value === 'model', agentId: value === 'model' ? 0 : Number(value), auto: value !== '0' && queue.auto });
+                  }}>
                     <option value="0">{t.none}</option>
+                    {supportsModel ? <option value="model" disabled={!defaultModel}>{t.defaultModel(defaultModel)}</option> : null}
                     {agents.map((agent) => <option key={agent.id} value={String(agent.id)}>{agent.name}</option>)}
                   </Select>
-                  <Switch checked={queue.auto} disabled={busy || !queue.allowed || !queue.agentId} onCheckedChange={(auto) => setQueue(queue.id, { auto })}>{t.auto}</Switch>
-                </span>
-              </SettingsRow>
+                  {selected(queue) ? <Switch checked={queue.auto} disabled={busy || queue.useDefaultModel && !defaultModel && !queue.auto} onCheckedChange={(auto) => setQueue(queue.id, { auto })}>{t.auto}</Switch> : null}
+                </> : <span className="cs-note">{t.offTip}</span>}
+              </section>
             ))}
             {answering && queues.some((queue) => queue.answers) ? (
               <div className="cs-section" data-guide="answering-settings">
                 <h4 className="cs-subtitle">{text.answering.title}<HelpTip text={text.answering.tip} /></h4>
                 {['open', 'away'].map((shift) => (
                   <SettingsRow key={shift} label={text.answering[`${shift}Label`]} tip={text.answering[`${shift}Tip`]}>
-                    <Switch aria-label={text.answering[`${shift}Label`]} checked={answering[shift]} disabled={busy || !answering.ready && !answering[shift]} onCheckedChange={(on) => answer({ [shift]: on })} />
+                    <Switch aria-label={text.answering[`${shift}Label`]} checked={answering[shift]} disabled={busy || (!answering.ready || missingModel) && !answering[shift]} onCheckedChange={(on) => answer({ [shift]: on })} />
                   </SettingsRow>
                 ))}
-                {answering.ready ? null : <Notice tone="warning">{queues.some((queue) => queue.answers && queue.agentId) ? text.answering.noKnowledge : text.answering.noAgent}</Notice>}
+                {answering.ready ? null : <Notice tone="warning">{queues.some((queue) => queue.answers && selected(queue)) ? text.answering.noKnowledge : text.answering.noAgent}</Notice>}
               </div>
             ) : null}
+            {onQueues ? <Button size="sm" onClick={onQueues}>{t.configure}</Button> : null}
             {chosen.map((agent) => (
               <div key={agent.id} className="cs-section">
                 <Field label={t.instructions(agent.name)} tip={t.instructionsTip} hint={agent.model ? t.model(agent.model) : t.noModel}>

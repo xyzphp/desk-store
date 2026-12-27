@@ -116,7 +116,7 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 | GET / PUT `phone` | 自己绑定的消息渠道，是否在那里接待访客 `{ bindingId, active, drafts }`。管理员没有开放时 `allowed` 为 `false` |
 | GET `queues`、GET `records` | 可以转接的队列和客服、已结束的会话 |
 | GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks`、`agent` |
-| GET / PUT `reception`、POST `drafts/{id}/discard` | 自己在每个队列使用的智能体和接待说明，丢弃草稿 |
+| GET / PUT `reception`、POST `drafts/{id}/discard` | 读取当前账号可调用的默认模型名称 `defaultModel`、各队列的回复方式和智能体接待说明。`queues[].useDefaultModel=true` 与非零 `agentId` 互斥。旧宿主缺少 `defaultModel` 时省略新字段。丢弃草稿使用 POST |
 | GET / POST `knowledge`，PUT / DELETE `knowledge/{id}`，GET / POST `knowledge/{id}/items`，GET / PUT / DELETE `items/{id}`，POST `items/{id}/report` | 知识库和内容，修改全局的需要 `knowledge` |
 | POST `search`、POST `answer` | 在知识库里查找、生成回答，后者可能需要两分钟 |
 | GET `gaps`，POST `gaps/{id}/done`，POST `gaps/{id}/ignore` | 没答上的问题和内容反馈 |

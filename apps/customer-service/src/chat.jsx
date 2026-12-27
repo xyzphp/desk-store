@@ -58,7 +58,7 @@ function segments(messages) {
   return groups;
 }
 
-export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOpen }) {
+export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOpen, settingsRevision }) {
   const t = text.chat;
   const [data, setData] = useState(null);
   const [failure, setFailure] = useState('');
@@ -100,8 +100,11 @@ export function Chat({ id, item, text, me, platformName, onBack, onChanged, onOp
     setDialog('');
     setOpened(null);
     anchor.current = { bottom: true, height: 0 };
+  }, [id]);
+
+  useEffect(() => {
     void load();
-  }, [id, load]);
+  }, [load, settingsRevision]);
 
   // 列表每几秒刷新一次：有新消息、会话有变化或还有消息没送出时，重新读取对话。
   const shown = data?.conversation;

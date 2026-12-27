@@ -371,12 +371,40 @@ html, body, #root {
   min-width: 0;
 }
 
-.cs-agent-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
+.cs-queue-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cs-queue-reply > .cs-row-head {
+  justify-content: space-between;
+}
+
+.cs-start {
+  display: grid;
+  align-content: center;
+  justify-items: center;
   gap: 12px;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  overflow: auto;
+}
+
+.cs-start h3 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.cs-start p {
+  max-width: 34em;
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.65;
+  font-size: 13px;
 }
 
 /* 草稿不是已经发出的消息，用虚线边框区分。 */

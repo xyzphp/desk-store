@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Button, DropdownMenu, EmptyState, IconButton, Inline, List, ListItem, MenuItem, SearchField, SegmentedControl, Select, Sidebar, SplitLayout, Stack, Tag } from '@xyzos/desk-ui';
+import { Avatar, Button, DropdownMenu, IconButton, Inline, List, ListItem, MenuItem, SearchField, SegmentedControl, Select, Sidebar, SplitLayout, Stack, Tag } from '@xyzos/desk-ui';
 import { support, toast } from './bridge.js';
 import { formatTime, waitedMinutes } from './format.js';
 import { useAction } from './hooks.js';
@@ -79,7 +79,7 @@ function AnsweringButton({ text, me, onChanged }) {
 }
 
 /** 会话：左边是列表，右边是选中的对话；窄窗口一次只显示一边。 */
-export function Desk({ text, desk, me, view, update, platformName, onState, onSettings }) {
+export function Desk({ text, desk, me, view, update, platformName, onState, onSettings, onGuide, settingsRevision }) {
   const t = text.desk;
   const { conversations: items, queues, now } = desk.data;
   const [query, setQuery] = useState('');
@@ -135,7 +135,7 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
                 <IconButton className="cs-phone" data-stuck={phone.stuck ? '' : undefined} variant="quiet" icon="smartphone" onClick={() => onSettings('mine')}
                   label={(phone.stuck ? text.phone.stuckShort : text.phone.on)(text.phone.platforms[phone.platform] ?? text.phone.platforms.other)} />
               ) : null}
-              <IconButton variant="quiet" icon="settings-2" label={text.settings.title} data-guide="settings" onClick={() => onSettings('mine')} />
+              <Button variant="quiet" icon="settings-2" data-guide="settings" onClick={() => onSettings('mine')}>{text.settings.title}</Button>
             </span>
           </Inline>
         }>
@@ -151,8 +151,19 @@ export function Desk({ text, desk, me, view, update, platformName, onState, onSe
       <section className="cs-detail" aria-label={text.chat.messages}>
         {view.conversation ? (
           <Chat id={view.conversation} item={items.find((item) => item.id === view.conversation)} text={text} me={me} platformName={platformName}
-            onBack={() => open('')} onOpen={open} onChanged={changed} />
-        ) : <EmptyState>{t.choose}</EmptyState>}
+            settingsRevision={settingsRevision} onBack={() => open('')} onOpen={open} onChanged={changed} />
+        ) : (
+          <div className="cs-start">
+            <h3>{!queues.length && me.manage ? t.setupTitle : t.choose}</h3>
+            {!queues.length && me.manage ? <>
+              <p>{t.setupSteps}</p>
+              <Button variant="primary" icon="settings-2" onClick={() => onSettings('queues')}>{t.setUp}</Button>
+            </> : waiting.length > 0 && filter !== 'waiting' ? (
+              <Button onClick={() => update({ filter: 'waiting' })}>{t.viewWaiting(waiting.length)}</Button>
+            ) : null}
+            <Button variant="quiet" onClick={onGuide}>{t.guide}</Button>
+          </div>
+        )}
       </section>
     </SplitLayout>
   );

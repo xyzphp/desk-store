@@ -28,6 +28,7 @@ function App({ context }) {
   const platformName = context.theme?.windowPlatform;
   const [view, setView] = useState(() => readWorkspace(context.workspaceState));
   const [settings, setSettings] = useState('');
+  const [settingsRevision, setSettingsRevision] = useState(0);
   const [tour, setTour] = useState(false);
   const root = useRef(null);
   const update = useCallback((patch) => setView((current) => ({ ...current, ...patch })), []);
@@ -91,6 +92,7 @@ function App({ context }) {
       { title: text.knowledge.label, description: guide.knowledge, target: target('knowledge') },
       ...(me?.answering?.allowed ? [{ title: text.answering.title, description: guide.answering, target: target('answering') }] : []),
       { title: text.settings.title, description: me?.manage ? guide.manage : guide.settings, target: target('settings') },
+      { title: text.agents.title, description: guide.model, target: target('settings') },
     ];
   }, [text, view.section, view.conversation, me?.manage, me?.answering?.allowed]);
 
@@ -107,8 +109,10 @@ function App({ context }) {
   const shared = { text, view, update, platformName };
   return (
     <Workspace className="cs-app" ref={root} aria-label={text.title}>
-      {view.section === 'knowledge' ? <Knowledge {...shared} /> : <Desk {...shared} desk={desk} me={me} onState={setState} onSettings={setSettings} />}
-      {settings ? <SettingsDrawer text={text} me={me} tab={settings} platformName={platformName} onTab={setSettings} onClose={() => setSettings('')} onChanged={desk.reload} /> : null}
+      {view.section === 'knowledge' ? <Knowledge {...shared} /> : <Desk {...shared} desk={desk} me={me} onState={setState}
+        onSettings={setSettings} settingsRevision={settingsRevision} onGuide={() => setTour(true)} />}
+      {settings ? <SettingsDrawer text={text} me={me} tab={settings} platformName={platformName} onTab={setSettings} onClose={() => setSettings('')}
+        onChanged={() => { setSettingsRevision((value) => value + 1); void desk.reload(); }} /> : null}
       <Tour open={tour} steps={tourSteps} onClose={() => setTour(false)} />
     </Workspace>
   );
