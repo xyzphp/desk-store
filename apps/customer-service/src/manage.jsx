@@ -87,7 +87,7 @@ export function QueueDrawer({ queue, text, accounts, bases, sharing, answers, pl
         {tab === 'members' ? (
           <>
             <Field label={t.name} required><Input value={form.name} maxLength={40} disabled={busy} onChange={(event) => set({ name: event.target.value })} /></Field>
-            <Field label={t.members} tip={t.membersTip}>
+            <Field label={t.members} tip={`${t.membersTip} ${t.roleTip}`}>
               <MultiSelect value={form.members.map((member) => String(member.id))} disabled={busy} onValueChange={choose}>
                 {choices.map((account) => <option key={account.id} value={String(account.id)}>{account.name}</option>)}
               </MultiSelect>
@@ -194,7 +194,7 @@ export function Entries({ text, manage, onEdit }) {
               <div className="cs-setup">
                 <strong>{queues.length ? text.queues.missingStaff : text.queues.empty}</strong>
                 <Button variant="primary" icon={queues.length ? 'users' : 'plus'} onClick={() => onEdit({ queue: queues[0] ?? {} })}>
-                  {queues.length ? text.queues.members : text.queues.add}
+                  {queues.length ? text.queues.addMembers : text.queues.add}
                 </Button>
               </div>
             ) : null}

@@ -109,14 +109,16 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 仅 `customer-service` 窗口可使用 `support`，兼容标记为 `uses.support`。应用只负责界面，访客会话、分配规则、渠道凭据和收发都由宿主保存和处理。宿主逐次检查登录会话、应用权限、应用内权限 `supervise`（客服主管）、`manage`（客服管理）、`data`（访客数据）、`knowledge`（知识库管理）和会话归属，不对访问令牌开放。
 
+客服 1.7.1 起，`queue` 在界面中显示为「客服组」，`entry` 显示为「接入渠道」，会话状态 `waiting` 显示为「待接待」。沿用现有路径、字段和状态值。
+
 | 路径 | 用途 |
 | --- | --- |
 | GET `desk`、PUT `state` | 自己的接待状态、队列和进行中的会话，约每 4 秒读取一次，`viewing` 表示正在看的会话 |
 | PUT `answering` | 让自己的智能体直接回答访客 `{ open, away }`，分别对应上班和离开时，不写的不变 |
 | GET / PUT `phone` | 自己绑定的消息渠道，是否在那里接待访客 `{ bindingId, active, drafts }`。管理员没有开放时 `allowed` 为 `false` |
-| GET `queues`、GET `records` | 可以转接的队列和客服、已结束的会话 |
+| GET `queues`、GET `records` | 可以转接的客服组和客服、已结束的会话 |
 | GET `conversations/{id}`，POST `conversations/{id}/{action}` | 读取对话，`action` 为 `read`、`claim`、`messages`、`drafts`、`transfer`、`close`、`reopen`、`tasks`、`agent` |
-| GET / PUT `reception`、POST `drafts/{id}/discard` | 读取当前账号可调用的默认模型名称 `defaultModel`、各队列的回复方式和智能体接待说明。`queues[].useDefaultModel=true` 与非零 `agentId` 互斥。旧宿主缺少 `defaultModel` 时省略新字段。丢弃草稿使用 POST |
+| GET / PUT `reception`、POST `drafts/{id}/discard` | 读取当前账号可调用的默认模型名称 `defaultModel`、各客服组的回复方式和智能体接待说明。`queues[].useDefaultModel=true` 与非零 `agentId` 互斥。旧宿主缺少 `defaultModel` 时省略新字段。丢弃草稿使用 POST |
 | GET / POST `knowledge`，PUT / DELETE `knowledge/{id}`，GET / POST `knowledge/{id}/items`，GET / PUT / DELETE `items/{id}`，POST `items/{id}/report` | 知识库和内容，修改全局的需要 `knowledge` |
 | POST `search`、POST `answer` | 在知识库里查找、生成回答，后者可能需要两分钟 |
 | GET `gaps`，POST `gaps/{id}/done`，POST `gaps/{id}/ignore` | 没答上的问题和内容反馈 |
@@ -133,7 +135,7 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 `conversations/{id}` 在会话由当前用户负责时，另返回 `agent` 和 `draft`。宿主只把草稿交给负责的客服，从不自动发送。`agent.answers` 表示现在可以交给智能体直接回答，用 `agent` 动作的 `{ agent }` 切换。采用草稿时，在 `messages` 的请求里带上 `draftId`。模型调用由宿主完成并计入本应用的 AI 上限，应用不需要声明 `ai.complete`。
 
-队列的 `aiMode` 为 `off`、`draft` 或 `answer`，`answer` 允许客服打开代答，`humanTopics` 是必须由人处理的话题。会话的 `agent` 表示智能体正在回答，`needsPerson` 表示等人工处理。消息的 `kind` 为 `agent` 时由智能体直接发出，`draftBy` 是它的名称。`desk` 的 `me` 没有 `answering` 时是不支持代答的旧版宿主。
+客服组的 `aiMode` 为 `off`、`draft` 或 `answer`，`answer` 允许客服开启 AI 自动回复，`humanTopics` 是转人工关键词。会话的 `agent` 表示 AI 正在回答，`needsPerson` 表示待人工回复。消息的 `kind` 为 `agent` 时由 AI 直接发出，`draftBy` 是回复来源名称。`kind` 为 `auto` 时是系统消息。`desk` 的 `me` 没有 `answering` 时是不支持自动回复的旧版宿主。
 
 返回内容不含机器人凭据，也不含访客在渠道里的编号。
 

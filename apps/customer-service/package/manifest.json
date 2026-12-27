@@ -2,8 +2,8 @@
   "format": 2,
   "slug": "customer-service",
   "name": "客服",
-  "version": "1.7.0",
-  "description": "接待网站和飞书访客，按队列分配会话，在网页或手机上回复、转接和创建任务。按队列选择默认模型或自己的智能体，结合知识库起草回复或代答。",
+  "version": "1.7.1",
+  "description": "接待网站和飞书访客，按客服组分配会话，在网页或手机上回复、转接和创建任务。可为各组选择默认模型或智能体，结合知识库生成草稿或自动回复。",
   "entry": "index.html",
   "icon": "icon.svg",
   "window": {
