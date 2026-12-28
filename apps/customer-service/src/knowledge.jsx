@@ -452,24 +452,29 @@ function TestDrawer({ base, text, platformName, onClose, onOpenItem }) {
   const [busy, run] = useAction(setError);
   const reception = useLoad(() => support('GET', 'reception'), 'reception');
   const agents = reception.data?.agents ?? [];
+  const teams = reception.data?.replyOptions ? reception.data.queues.filter((item) => item.allowed && (item.agentId || item.useDefaultModel)) : null;
+  const selectedTeam = teams?.find((item) => item.id === agentId);
   const ask = (path) => run(async () => {
     setError('');
     setResult(null);
-    // 生成回答要等模型，时间比普通请求长。
-    setResult(await support('POST', path, { body: { question: question.trim(), baseIds: [base.id], agentId: Number(agentId) }, timeoutMs: 130_000 }));
+    const source = teams ? { queueId: selectedTeam?.id ?? '' } : { agentId: Number(agentId) };
+    setResult(await support('POST', path, {
+      body: { question: question.trim(), baseIds: [base.id], ...source }, timeoutMs: 130_000,
+    }));
   });
   return (
     <Drawer open size="md" title={t.testTitle(base.name)} titlebarPlatform={platformName} onCancel={onClose}>
       <Stack gap="md" className="cs-form">
         <Field label={t.testQuestion}><Textarea autoFocus rows={3} maxLength={500} value={question} disabled={busy} onChange={(event) => setQuestion(event.target.value)} /></Field>
-        {agents.length > 0 ? (
+        {(teams ?? agents).length > 0 ? (
           <Field label={t.testAgent} tip={t.testAgentTip}>
-            <Select value={agentId} disabled={busy} onChange={(event) => setAgentId(event.target.value)}>
+            <Select value={agentId} disabled={busy} onChange={(event) => { setAgentId(event.target.value); setResult(null); }}>
               <option value="0">{t.testNoAgent}</option>
-              {agents.map((agent) => <option key={agent.id} value={String(agent.id)}>{agent.name}</option>)}
+              {(teams ?? agents).map((agent) => <option key={agent.id} value={String(agent.id)}>{agent.name}</option>)}
             </Select>
           </Field>
         ) : null}
+        {selectedTeam?.destination?.mode === 'runtime' && <Notice tone="warning">{t.testRun}</Notice>}
         <span className="cs-inline">
           <Button disabled={busy || !question.trim()} onClick={() => ask('search')}>{t.testSearch}</Button>
           <Button variant="primary" loading={busy} disabled={!question.trim()} onClick={() => ask('answer')}>{t.testAnswer}</Button>
@@ -478,6 +483,7 @@ function TestDrawer({ base, text, platformName, onClose, onOpenItem }) {
         {result?.kind ? (
           <section className="cs-section">
             <h3 className="cs-subtitle">{t.testReply}{result.kind === 'ask' ? <Tag>{text.draft.ask}</Tag> : null}</h3>
+            {result.model && <Text tone="muted" size="sm">{t.testAgent} · {result.model}</Text>}
             {result.kind === 'unknown' ? <Text tone="muted" size="sm">{text.draft.unknown}</Text> : <p className="cs-passage">{result.text}</p>}
           </section>
         ) : null}
