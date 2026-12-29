@@ -271,8 +271,10 @@ function renderSandboxMarkdown(
       out.push(`<${tag}${attrs}>${items.join('')}</${tag}>`);
       continue;
     }
-    const paraLines: string[] = [];
+    // 输入中的「## 」或未写完的围栏还不是块。先消费当前行，再判断下一行是否分段。
+    const paraLines = [line];
     const first = i;
+    i++;
     while (
       i < lines.length &&
       lines[i]!.trim() &&

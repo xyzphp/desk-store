@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 const source = await readFile(new URL('../src/features/articles/api.ts', import.meta.url), 'utf8');
@@ -41,4 +42,22 @@ test('saved drafts and saved edits can publish independently of their saved base
   assert.equal(articlePublicationChanged(savedEdit, record), true);
   assert.equal(articlePublicationChanged(published, record), false);
   assert.equal(articlePublicationChanged(published, { ...record, publishedAt: 0 }), true);
+});
+
+test('split preview consumes incomplete block markers and preserves source offsets while typing', async () => {
+  const markdown = await readFile(new URL('../src/shared/markdown/SandboxMarkdownView.tsx', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(markdown, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  // Only the markup pass runs here. Bound its runtime so a stalled paragraph cannot hang the suite.
+  const render = (value) => runInNewContext(
+    `${outputText}\nrenderSandboxMarkdown(value, { editable: true, taskLabels: {} })`,
+    { value, exports: {}, require: () => ({}) },
+    { timeout: 1000 },
+  );
+  for (const prefix of ['#', '##', '## ', '```js x', '~~~text with']) {
+    assert.equal(render(prefix), `<p data-md-start="0" data-md-end="${prefix.length}">${prefix}</p>`);
+  }
+  assert.equal(render('## 标题\n'), '<h2 data-md-start="0" data-md-end="5">标题</h2>');
+  assert.equal(render('正文\n## '), '<p data-md-start="0" data-md-end="2">正文</p>\n<p data-md-start="3" data-md-end="6">## </p>');
 });
