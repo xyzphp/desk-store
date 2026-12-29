@@ -1,0 +1,8 @@
+{
+  "summary": "用照片、AI 生图或手绘设计魔方墙。支持六色调色、3D 预览、个人作品自动保存、逐块拼装指南和图纸打印。",
+  "category": "tools",
+  "tags": ["魔方墙", "CubeWall", "3D", "像素画", "AI 生图", "拼装"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

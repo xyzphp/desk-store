@@ -1,0 +1,41 @@
+{
+  "format": 2,
+  "slug": "cube-wall",
+  "name": "魔方墙设计器",
+  "version": "1.0.0",
+  "description": "把照片、AI 生成的图片或手绘图案变成六色魔方墙，预览成品，按转动公式逐个拼装。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "width": 1200, "height": 800, "min_width": 320, "min_height": 240 },
+  "requires": { "platform": 1 },
+  "access": { "default_grant": "none" },
+  "surfaces": {
+    "home": "/",
+    "window": { "pages": [{ "path": "/", "visibility": "app" }] }
+  },
+  "platform": {
+    "uses": ["ui.window-help", "workspace.state", "files.pick", "files.save", "ai.image"]
+  },
+  "backend": {
+    "runtime": "wasm",
+    "abi": 1,
+    "module": "backend/app.wasm",
+    "storage": {
+      "account": true,
+      "account_mode": "rows",
+      "dialects": ["sqlite", "mysql", "postgres"],
+      "database_mb": 128,
+      "files_mb": 1
+    },
+    "routes": [
+      { "path": "/projects", "methods": ["GET"], "visibility": "app" },
+      { "path": "/projects/*", "methods": ["GET", "PUT"], "visibility": "app" },
+      {
+        "path": "/projects/*",
+        "methods": ["DELETE"],
+        "visibility": "app",
+        "audit": { "action": "delete_wall", "label": "删除魔方墙作品" }
+      }
+    ]
+  }
+}

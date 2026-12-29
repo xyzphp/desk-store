@@ -61,6 +61,8 @@ go run ./cmd/appcheck pack apps/my-app    # 打包后在自己的系统中手动
 
 [动态口令](apps/authenticator/README.md)演示包内桌面卡片、按账号隔离存储和系统托管加密密钥的组合用法，[开发说明](docs/develop/07-backend.md#7-动态口令示例)记录加密与后端合同。
 
+[魔方墙设计器](apps/cube-wall/README.md)演示系统生图、文件选择和保存、按账号隔离的作品库与拼装进度恢复。
+
 ## 本地预览网站
 
 Go 版本以 `go.mod` 为准，应用构建使用 Node 22 与 pnpm。网站的组件来自 git 子模块 `desk-ui/`（按 `workspace:*` 直接使用源码，不经 npm），克隆时带上子模块：
