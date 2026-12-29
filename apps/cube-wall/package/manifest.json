@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "cube-wall",
   "name": "魔方墙设计器",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "把照片、AI 生成的图片或手绘图案变成六色魔方墙，预览成品，按转动公式逐个拼装。",
   "entry": "index.html",
   "icon": "icon.svg",

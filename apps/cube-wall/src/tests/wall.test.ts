@@ -2,12 +2,25 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { templates, zodiacStart } from '../src/art.ts'
 import { faceAt, moves, solved, turn } from '../src/cube.ts'
+import { generationError, generationTimeoutMs } from '../src/generation.ts'
 import { page, pageCols, pageRows } from '../src/pages.ts'
 import { colorsFor, palettes, rgbOf } from '../src/palettes.ts'
 import { editPalette, editPixels, example, finishedSize, gapRatio, parseProject } from '../src/project.ts'
 import { nearestColor } from '../src/quantize.ts'
 import { draftBase, fingerprint, refused } from '../src/saves.ts'
 import { zodiac } from '../src/zodiac.ts'
+
+test('image requests allow for delivery and report the failed stage without echoing errors', () => {
+  assert.ok(generationTimeoutMs > 610_000)
+  assert.equal(generationError(new TypeError('Failed to fetch')), 'generationConnection')
+  assert.equal(generationError(new Error('Timeout')), 'generationTimeout')
+  assert.equal(generationError(new Error('生图超时，请稍后重试')), 'generationTimeout')
+  assert.equal(generationError(new Error('该应用今日的 AI 用量已达上限')), 'generationQuota')
+  assert.equal(generationError(new Error('当前账号无权调用所选模型')), 'generationDenied')
+  assert.equal(generationError(new Error('生图请求被上游拒绝，请检查工具支持、额度或生成要求')), 'generationRejected')
+  assert.equal(generationError(new Error('上游图片不完整或无法解码')), 'generationInvalid')
+  assert.equal(generationError(new Error('unexpected limit details')), 'generationFailed')
+})
 
 test('default dimensions include a divider only between adjacent cubes', () => {
   const wall = example()

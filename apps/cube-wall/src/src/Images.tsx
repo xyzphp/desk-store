@@ -4,6 +4,7 @@ import { FileJson, FolderOpen, ImageUp, Sparkles, Upload } from 'lucide-react'
 import { landscape } from './art.ts'
 import { decodeBytes, imageLimit, jsonLimit, pickFile, platform, saveFile, useLifetime } from './bridge.ts'
 import { Artwork, Dialog } from './Controls.tsx'
+import { generationError, generationTimeoutMs } from './generation.ts'
 import { useText } from './locale.ts'
 import { colorsFor } from './palettes.ts'
 import { parseProject, projectName } from './project.ts'
@@ -173,7 +174,7 @@ export function GenerateDialog(props: Props) {
   const [pending, setPending] = useState(false)
   const [source, setSource] = useState<Source>()
   const [pixels, setPixels] = useState<number[]>()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ReturnType<typeof generationError> | 'generationDecode'>()
   const cloud = mode === 'cloud'
   useEffect(() => {
     platform<Catalog>('ai.models', 'list', {}, signal).then(catalog => {
@@ -186,15 +187,16 @@ export function GenerateDialog(props: Props) {
   function update(text: string) {
     setPrompt(text)
     setPixels(undefined)
-    setError('')
+    setError(undefined)
   }
   async function generate() {
-    setError('')
+    setError(undefined)
     if (!cloud) {
       setPixels(landscape(prompt, Math.floor(Math.random() * 0xffffffff), project.cols, project.rows))
       return
     }
     setPending(true)
+    let received = false
     try {
       const result = await platform<{ dataBase64: string; mediaType: string }>('ai.image', 'generate', {
         modelId,
@@ -202,16 +204,15 @@ export function GenerateDialog(props: Props) {
         quality: 'medium',
         prompt: `Create flat pixel art for a ${project.cols}:${project.rows} mosaic. Use six colors: ${colorsFor(project).join(', ')}. ` +
           `Bold shapes and clear silhouettes. Fill the frame. No text, gradients, grids or rendered cubes. Subject: ${prompt.trim()}`,
-      }, signal, 360000)
+      }, signal, generationTimeoutMs)
+      if (signal.aborted) return
+      received = true
       if (!result.dataBase64 || result.mediaType !== 'image/png') throw new Error('Missing PNG')
       const file = new File([decodeBytes(result.dataBase64)], `${t.generate}.png`, { type: 'image/png' })
       const decoded = await decodeImage(file, false, signal)
       if (!signal.aborted) setSource(decoded)
     } catch (reason) {
-      if (!signal.aborted) {
-        const detail = reason instanceof Error && /额度|限额|过于频繁|超时|quota|limit/i.test(reason.message)
-        setError(detail ? reason.message : t.generationFailed)
-      }
+      if (!signal.aborted) setError(received ? 'generationDecode' : generationError(reason))
     } finally {
       if (!signal.aborted) setPending(false)
     }
@@ -233,7 +234,10 @@ export function GenerateDialog(props: Props) {
       {cloud && !models && <span role="status">{t.loadingModels}</span>}
       {cloud && models?.length === 0 && <Notice tone="warning">{t.unavailable}</Notice>}
       {cloud && !!models?.length && <Field label={t.model}>
-        <Select value={modelId} disabled={pending} onChange={event => setModel(event.target.value)}>
+        <Select value={modelId} disabled={pending} onChange={event => {
+          setModel(event.target.value)
+          setError(undefined)
+        }}>
           {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
         </Select>
       </Field>}
@@ -245,7 +249,7 @@ export function GenerateDialog(props: Props) {
         {[t.sunset, t.snow, t.forest].map(text => <Button key={text} size="sm" disabled={pending} onClick={() => update(text)}>{text}</Button>)}
       </div>
       {pixels && <Preview project={project} pixels={pixels} />}
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && <Notice tone="error">{t[error]}</Notice>}
     </div>
   </Dialog>
 }

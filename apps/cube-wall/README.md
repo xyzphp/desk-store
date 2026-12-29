@@ -15,7 +15,8 @@
 - 安装后按需授权 `cube-wall`。作品由 Go Wasm 后端按账号隔离，使用 SQLite、MySQL 或 PostgreSQL。名称、尺寸、色块、配色和已完成的魔方自动保存。并发编辑遇到版本冲突时可另存副本或导出项目。
 - `workspace.state` 用于恢复当前窗口的视图、选中位置与待保存草稿。`ui.window-help` 提供中英文操作引导。
 - `files.pick` 读取用户选定的图片或项目文件。图片在窗口中转换，作品只保存转换后的设计。点「原图存入文件管理」或选择导出到「文件管理」时才通过 `files.save` 写入文件。图片最大 20 MB、4000 万像素，项目文件最大 2 MB。
-- `ai.image` 通过 `ai.models` 查询账号可用的生图模型。点击「生成图片」时向所选系统模型提交画面描述、六色色值与画布比例，计入应用生图额度。该流程使用宿主的模型配置。上传的图片在本地处理。
+- `ai.image` 通过 `ai.models` 查询账号可用的生图模型。点击「生成图片」时向所选系统模型提交画面描述、六色色值与画布比例。等待时请保持窗口打开。宿主按发起次数计量，重试也会使用额度。上传的图片在本地处理。
+- 1.0.2 支持宿主最长 600 秒的生图等待时间，并预留 60 秒接收结果。如果长任务总在约 20 秒时断开，请确认宿主的 `ai.image` 接口已采用生图等待时间。
 
 ## 开发
 
@@ -25,7 +26,7 @@
 pnpm --dir apps/cube-wall/src install --frozen-lockfile --ignore-workspace
 pnpm --dir apps/cube-wall/src run typecheck
 go run ./cmd/appcheck check apps/cube-wall
-go run ./cmd/appcheck pack apps/cube-wall -o dist/cube-wall-1.0.1.zip
+go run ./cmd/appcheck pack apps/cube-wall -o dist/cube-wall-1.0.2.zip
 ```
 
 应用由作者的 CubeWall 原作移植，保留图案、六色量化、转动公式与 JSON 格式，沿用商店 [MIT 许可](LICENSE)。React 和 Desk UI 由宿主提供。入口中保留 Lucide（ISC）及所含 Feather 图标（MIT）的许可声明。
