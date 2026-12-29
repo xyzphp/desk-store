@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHost, useSession } from '../../host/HostProvider';
 import { canUse } from '../../shared/hooks/permission';
+import { onHostEvent } from '../../shared/sdk/bridge';
 import { readBookmarks } from './api';
 import { bookmarksText } from './locale';
 import type { BookmarkLibrary, BookmarkNode } from './model';
@@ -44,15 +45,23 @@ export function useBookmarkLibrary() {
   }, [available, client, generation, load, owner]);
   useEffect(() => {
     if (!active) return;
+    const scope = { queryKey: ['bookmark-library', owner, generation], exact: true };
     let timer = 0;
     const trigger = () => {
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         timer = 0;
-        void refresh().catch(() => undefined);
+        if (!available()) return;
+        // 变更可能发生在分页读取中。先让保存操作等到自己的结果，再读取最新列表。
+        if (client.isFetching(scope)) {
+          trigger();
+          return;
+        }
+        void client.invalidateQueries(scope);
       }, 150);
     };
-    // 仅订阅来自小组件写入的显式同步事件，不订阅通用 backend:changed（避免 POST /icons/batch 自触发循环刷新）。
+    // 已打开的导航页由宿主保留，不属于窗口与小组件的同步通道。
+    const unsubscribe = onHostEvent('backend:changed', trigger);
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: unknown } | null;
       if (event.source === window.parent && data && data.type === 'xyzos:widget:sync') {
@@ -61,10 +70,11 @@ export function useBookmarkLibrary() {
     };
     window.addEventListener('message', onMessage);
     return () => {
+      unsubscribe();
       if (timer) window.clearTimeout(timer);
       window.removeEventListener('message', onMessage);
     };
-  }, [active, refresh]);
+  }, [active, available, client, generation, owner]);
   const acceptNode = useCallback(
     (node: BookmarkNode) => {
       if (!available()) return;

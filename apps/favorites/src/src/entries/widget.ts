@@ -184,7 +184,6 @@ export function mountFavoritesWidget() {
   const iconAttempted = new Set<number>();
   const iconInFlight = new Set<number>();
   let librarySignature = '';
-  let ignoreBackendChangedUntil = 0;
 
   // 每个小组件实例独立持久化配置
   let prefsLoaded = false;
@@ -504,7 +503,7 @@ export function mountFavoritesWidget() {
 
   function notifyOtherSurfaces() {
     if (host) {
-      host.postMessage({ type: 'xyzos:widget:sync', data: { kind: 'refresh', ts: Date.now() } }, hostOrigin);
+      host.postMessage({ type: 'xyzos:widget:sync', data: 'refresh' }, hostOrigin);
     }
   }
 
@@ -660,14 +659,8 @@ export function mountFavoritesWidget() {
       iconInFlight.add(id);
       iconAttempted.add(id);
     }
-    // POST /icons/batch 是只读查询，宿主桥会对所有 POST 广播 backend:changed，短暂抑制自触发重刷。
-    ignoreBackendChangedUntil = Date.now() + 1200;
-    void backendJSON<{ icons?: Record<string, string> }>('/icons/batch', {
-      method: 'POST',
-      body: { ids: needed },
-    })
+    void backendJSON<{ icons?: Record<string, string> }>(`/icons/batch?ids=${needed.join(',')}`)
       .then((res) => {
-        ignoreBackendChangedUntil = Date.now() + 800;
         let updated = false;
         for (const [k, v] of Object.entries(res.icons ?? {})) {
           if (typeof v === 'string' && PNG_DATA_RE.test(v)) {
@@ -1427,7 +1420,7 @@ export function mountFavoritesWidget() {
     } else if (msg.event === 'theme') {
       applyTheme(msg.data);
     } else if (msg.event === 'backend:changed') {
-      if (Date.now() >= ignoreBackendChangedUntil) scheduleRefresh();
+      scheduleRefresh();
     } else if (msg.event === 'lock') {
       locked = true;
       nodes = [];

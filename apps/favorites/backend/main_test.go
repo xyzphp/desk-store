@@ -221,6 +221,37 @@ func TestIconExtractionUsesHostFetch(t *testing.T) {
 	}
 }
 
+func TestIconBatchReadAndLegacyPost(t *testing.T) {
+	host := fixture(t)
+	status, result := call(t, host, 1, http.MethodPost, "/nodes", map[string]any{
+		"kind": "link", "title": "示例", "url": "https://example.com/",
+		"iconData": "data:image/png;base64," + base64.StdEncoding.EncodeToString(mustPNG(t)),
+	})
+	if status != http.StatusCreated {
+		t.Fatalf("create: %d %v", status, result)
+	}
+	node := result["node"].(map[string]any)
+	id := int(node["id"].(float64))
+	path := "/icons/batch?ids=1," + itoa(id)
+	check := func(status int, result map[string]any) {
+		t.Helper()
+		icons, ok := result["icons"].(map[string]any)
+		if status != http.StatusOK || !ok || len(icons) != 1 || icons[itoa(id)] != node["iconData"] {
+			t.Fatalf("icon batch: status %d, count %d", status, len(icons))
+		}
+	}
+	check(call(t, host, 1, http.MethodGet, path, nil))
+	check(call(t, host, 1, http.MethodPost, "/icons/batch", map[string]any{"ids": []int{1, id}}))
+	if status, out := call(t, host, 2, http.MethodGet, path, nil); status != http.StatusOK || len(out["icons"].(map[string]any)) != 0 {
+		t.Fatal("icons must be scoped to the requesting account")
+	}
+	for _, ids := range []string{"", "0", "1,", "a", strings.Repeat("1,", iconBatchLimit) + "1"} {
+		if status, _ := call(t, host, 1, http.MethodGet, "/icons/batch?ids="+ids, nil); status != http.StatusBadRequest {
+			t.Fatalf("invalid ids %q: %d", ids, status)
+		}
+	}
+}
+
 func itoa(value int) string {
 	raw, _ := json.Marshal(value)
 	return string(raw)

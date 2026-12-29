@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/xyzphp/desk-store/sdk/appkit"
 )
@@ -25,6 +26,7 @@ func buildRouter() *appkit.Router {
 	r := appkit.NewRouter()
 	r.Get("/library", handleLibrary)
 	r.Delete("/library", handleClearLibrary)
+	r.Get("/icons/batch", handleIconBatch)
 	r.Post("/icons/batch", handleIconBatch)
 	r.Post("/preview", handleImport)
 	r.Post("/import", handleImport)
@@ -178,7 +180,17 @@ func handleIconBatch(c *appkit.Context) {
 	var value struct {
 		IDs []int `json:"ids"`
 	}
-	if !decodeBookmarkJSON(c, &value) {
+	if c.Method() == http.MethodGet {
+		// 只读请求不触发宿主的写入通知。兼容导入节点的正编号和手动创建的负编号。
+		for _, text := range strings.SplitN(c.Query().Get("ids"), ",", iconBatchLimit+1) {
+			id, err := strconv.Atoi(text)
+			if err != nil || id == 0 || strconv.Itoa(id) != text {
+				writeJSON(c, http.StatusBadRequest, bookmarkResponse{Error: "请求数据无效"})
+				return
+			}
+			value.IDs = append(value.IDs, id)
+		}
+	} else if !decodeBookmarkJSON(c, &value) {
 		return
 	}
 	if len(value.IDs) == 0 || len(value.IDs) > iconBatchLimit {

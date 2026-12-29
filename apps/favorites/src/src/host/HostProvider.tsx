@@ -36,11 +36,10 @@ async function readLibrary(options: RequestOptions) {
   while (pending.length) {
     const ids = pending.slice(0, iconBatch);
     pending = pending.slice(iconBatch);
-    const result = await backendJSON<{ icons?: Record<string, string>; rest?: number[] }>('/icons/batch', {
-      ...options,
-      method: 'POST',
-      body: { ids },
-    });
+    const result = await backendJSON<{ icons?: Record<string, string>; rest?: number[] }>(
+      `/icons/batch?ids=${ids.join(',')}`,
+      options,
+    );
     for (const [id, icon] of Object.entries(result.icons ?? {})) icons.set(Number(id), icon);
     const rest = (result.rest ?? []).filter((id) => ids.includes(id));
     if (rest.length === ids.length) break;
@@ -64,7 +63,7 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     method !== 'GET' && rest !== '/icons/batch' && rest !== '/preview' && rest !== '/icons/extract';
   const notifyWidgets = () => {
     if (typeof window !== 'undefined' && window.parent !== window) {
-      window.parent.postMessage({ type: 'xyzos:widget:sync', data: { kind: 'refresh', ts: Date.now() } }, '*');
+      window.parent.postMessage({ type: 'xyzos:widget:sync', data: 'refresh' }, '*');
     }
   };
   if ((rest === '/preview' || rest === '/import') && options.body instanceof Blob) {
