@@ -25,7 +25,7 @@
 pnpm --dir apps/cube-wall/src install --frozen-lockfile --ignore-workspace
 pnpm --dir apps/cube-wall/src run typecheck
 go run ./cmd/appcheck check apps/cube-wall
-go run ./cmd/appcheck pack apps/cube-wall -o dist/cube-wall-1.0.0.zip
+go run ./cmd/appcheck pack apps/cube-wall -o dist/cube-wall-1.0.1.zip
 ```
 
 应用由作者的 CubeWall 原作移植，保留图案、六色量化、转动公式与 JSON 格式，沿用商店 [MIT 许可](LICENSE)。React 和 Desk UI 由宿主提供。入口中保留 Lucide（ISC）及所含 Feather 图标（MIT）的许可声明。

@@ -6,6 +6,7 @@ import { page, pageCols, pageRows } from '../src/pages.ts'
 import { colorsFor, palettes, rgbOf } from '../src/palettes.ts'
 import { editPalette, editPixels, example, finishedSize, gapRatio, parseProject } from '../src/project.ts'
 import { nearestColor } from '../src/quantize.ts'
+import { draftBase, fingerprint, refused } from '../src/saves.ts'
 import { zodiac } from '../src/zodiac.ts'
 
 test('default dimensions include a divider only between adjacent cubes', () => {
@@ -34,6 +35,22 @@ test('older projects keep their drawings and new settings survive a round trip',
   const changed = pastel.pixels.slice()
   changed[0] = 3
   assert.deepEqual(editPixels(pastel, changed).completed, [1])
+})
+
+test('a save without an answer is told apart from somebody else\'s change', () => {
+  const sent = example()
+  const stored = parseProject(JSON.stringify({ ...sent, extra: true }))
+  const other = { ...sent, name: 'Other' }
+  const draft = { revision: 5, sent: fingerprint(sent) }
+  assert.equal(draftBase(draft, { revision: 5, project: other }), 5)
+  assert.equal(draftBase(draft, { revision: 6, project: stored }), 6)
+  assert.equal(draftBase(draft, { revision: 6, project: other }), null)
+  assert.equal(draftBase(draft, { revision: 7, project: stored }), null)
+  assert.equal(draftBase({ revision: 5 }, { revision: 6, project: stored }), null)
+  assert.equal(draftBase({ revision: 0, sent: fingerprint(sent) }, { revision: 1, project: stored }), 1)
+  assert.equal(draftBase({ revision: 0 }), 0)
+  assert.equal(draftBase(draft), null)
+  assert.deepEqual([0, 400, 409, 500, 504].map(refused), [false, true, true, false, false])
 })
 
 test('all scheme swatches map to the same six physical sticker indices', () => {

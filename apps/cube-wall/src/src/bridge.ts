@@ -20,7 +20,7 @@ export interface WindowState {
   grid: boolean
   axes: boolean
   selected: number | null
-  draft?: { project: Project; revision: number }
+  draft?: { project: Project; revision: number; sent?: string }
 }
 
 export interface Init {

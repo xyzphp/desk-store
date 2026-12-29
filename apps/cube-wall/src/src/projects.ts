@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { backend, BackendError, platform } from './bridge.ts'
 import type { WindowState } from './bridge.ts'
 import { example, parseProject } from './project.ts'
 import type { Project } from './project.ts'
+import { draftBase, fingerprint, refused } from './saves.ts'
+import type { Write } from './saves.ts'
 
 export interface Summary {
   id: string
@@ -49,8 +51,8 @@ export async function resume(state: WindowState | null | undefined, exampleTitle
     if (draft && Number.isSafeInteger(draft.revision) && draft.revision >= 0) {
       const project = parseProject(JSON.stringify(draft.project))
       if (!saved || JSON.stringify(project) !== JSON.stringify(saved.project)) {
-        const stale = (saved?.revision ?? 0) !== draft.revision
-        return { id: state.id, project, revision: draft.revision, state: stale ? 'conflict' : 'recovered' } as Document
+        const base = draftBase(draft, saved)
+        return { id: state.id, project, revision: base ?? draft.revision, state: base === null ? 'conflict' : 'recovered' } as Document
       }
     }
     if (saved) return saved
@@ -62,12 +64,14 @@ export async function resume(state: WindowState | null | undefined, exampleTitle
 
 type Failure = 'error' | 'conflict' | 'recovered'
 
-// One request at a time. Edits arriving during a write use the acknowledged revision.
+// One request at a time. Edits arriving during a write use the acknowledged revision,
+// so a write without an answer is repeated as it was before anything newer is sent.
 export function useProjectSave(initial: Document, project: Project, view: Omit<WindowState, 'id' | 'draft'>, locked: boolean) {
   const [revision, setRevision] = useState(initial.revision)
   const clean = initial.state === 'example' || (!initial.state && initial.revision > 0)
   const [saved, setSaved] = useState(clean ? initial.project : null)
   const [writing, setWriting] = useState(false)
+  const [unanswered, setUnanswered] = useState<Write | null>(null)
   const [failure, setFailure] = useState<Failure | null>(initial.state === 'example' ? null : initial.state ?? null)
   const [immediate, setImmediate] = useState(false)
   const dirty = saved !== project
@@ -75,35 +79,41 @@ export function useProjectSave(initial: Document, project: Project, view: Omit<W
   const { id } = initial
 
   // Undo can return to the last saved snapshot while an older edit is still in flight.
-  const keepDraft = dirty || writing
+  const keepDraft = dirty || writing || !!unanswered
+  const sent = useMemo(() => unanswered ? fingerprint(unanswered.project) : undefined, [unanswered])
   useEffect(() => {
     if (locked) return
     const payload: WindowState = { id, grid, axes, selected }
-    if (keepDraft) payload.draft = { revision, project }
+    if (keepDraft) payload.draft = { revision, project, ...(sent && { sent }) }
     const timer = setTimeout(() => {
       void platform('workspace.state', 'save', payload).catch(() => {})
     }, keepDraft ? 0 : 60)
     return () => clearTimeout(timer)
-  }, [id, grid, axes, selected, keepDraft, revision, project, locked])
+  }, [id, grid, axes, selected, keepDraft, sent, revision, project, locked])
 
   useEffect(() => {
     if (locked || writing || !dirty || failure) return
     const timer = setTimeout(async () => {
+      const write = unanswered ?? { revision, project }
       setWriting(true)
+      setUnanswered(write)
       setImmediate(false)
       try {
-        const result = await backend<{ revision: number }>(`/projects/${id}`, 'PUT', { revision, project })
-        if (result.revision !== revision + 1) throw new Error('Missing revision')
+        const result = await backend<{ revision: number }>(`/projects/${id}`, 'PUT', write)
+        if (result.revision !== write.revision + 1) throw new Error('Missing revision')
         setRevision(result.revision)
-        setSaved(project)
+        setSaved(write.project)
+        setUnanswered(null)
       } catch (error) {
-        setFailure(error instanceof BackendError && error.status === 409 ? 'conflict' : 'error')
+        const status = error instanceof BackendError ? error.status : 0
+        if (refused(status)) setUnanswered(null)
+        setFailure(status === 409 ? 'conflict' : 'error')
       } finally {
         setWriting(false)
       }
     }, immediate || revision === 0 ? 0 : 350)
     return () => clearTimeout(timer)
-  }, [dirty, writing, failure, id, project, revision, immediate, locked])
+  }, [dirty, writing, failure, id, project, revision, unanswered, immediate, locked])
 
   function save() {
     if (writing || failure === 'conflict') return
