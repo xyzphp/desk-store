@@ -169,12 +169,13 @@ stats, err := notes.Aggregate(appkit.AggregateOptions{Aggregates: []appkit.Agg{{
 | 个人数据 | `appkit.Me().Table(name)` / `appkit.Me().Begin()` | `backend.storage.account` + `account_mode: "rows"` |
 | 键值存储（KV） | `appkit.KV(scope).Get / Set / Delete / List` | `backend.storage` |
 | 受限文件与直传 | `appkit.DataPath`、`appkit.OpenData`、`appkit.RemoveData`、`c.ParseUpload()`、`c.SendFile(...)` | `backend.storage` |
-| 安装配置与密钥 | `appkit.Config("key")` | `backend.config` |
+| 安装配置与密钥 | `appkit.Config("key")` | `backend.config` 最多 24 项，超过 16 项要求宿主支持 `backend.config.extended` |
 | 应用日志 | `appkit.LogDebug / LogInfo / LogWarn / LogError` | 无 |
 | 外部 HTTP | `appkit.HTTPFetch(...)` / `appkit.NewHTTPClient()` | `backend.http.allow` |
 | 任意公网只读访问 | `appkit.HTTPFetch(appkit.HTTPRequest{Method: "GET", URL: u, MaxBytes: 1 << 20})`；超出 `MaxBytes` 时 `resp.Truncated` 为 `true` | `backend.http.allow` 中 `{ "host": "*", "methods": ["GET"] }`（仅 GET / HEAD、默认端口、不得带 `Authorization` / `Cookie`，目标系统限流，管理员可关闭） |
 | 声明式代理 / 系统 API | `appkit.ProxyFetch(...)` / `appkit.APICall(...)` | `proxies` / `gateway_api` |
 | 平台设置 / 身份 / 通知 | `appkit.SettingsGet` / `IdentityMe` / `NotifySend` | `platform.uses` 或 `provides.settings` |
+| 站点应用协作 | `appkit.PlatformCall("site.service", params, &result)` | `platform.uses: ["site.service"]`，后台协作还需要 `backend.site.tasks`。见[双向配置](../platform/01-capabilities.md#siteservice站点应用协作) |
 | 引用 / 保存用户文件 | `appkit.FileReferenceRead`、`c.SendUserFile`、`appkit.FileSave` | `platform.uses`（`files.*`） |
 | AI 文本补全 | `appkit.AIComplete(messages, options)`（`public` / `hook` 禁用） | `platform.uses: ["ai.complete"]` |
 | 公开回调 / 定时任务 | `r.HandleHook(...)` / `r.HandleSchedule(...)` | `backend.hooks` / `backend.schedules` |

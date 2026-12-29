@@ -146,7 +146,7 @@ package/
 | `uses` | 平台能力名单，取值见下表；未声明的能力调用会被拒绝 |
 | `provides` | 扩展点及其参数。需要运行代码的扩展点必须带 `backend`。声明式 `wallpaper` 的昼夜资源、个人底图、雨滴密度变体、水族馆图集、每日图片轮换及相应兼容能力见[壁纸包合同](../develop/03-manifest.md#动态壁纸)。 |
 
-平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`desktop.prefs`、`wallpaper.mirror`、`wallpaper.control`、`image.sanitize`、`ai.complete`、`ai.image`、`tasks`、`realtime`、`audit`。`wallpaper.mirror` 只能在声明了 `surfaces.desktop` 时使用，`wallpaper.control` 只能在声明了 `platform.provides.wallpaper` 时使用。
+平台接口 v1 的能力名：`identity`、`directory.pick`、`ui`、`notify`、`files.pick`、`files.save`、`files.reference`、`workspace.state`、`desktop.prefs`、`wallpaper.mirror`、`wallpaper.control`、`image.sanitize`、`ai.complete`、`ai.image`、`site.service`、`tasks`、`realtime`、`audit`。`wallpaper.mirror` 只能在声明了 `surfaces.desktop` 时使用，`wallpaper.control` 只能在声明了 `platform.provides.wallpaper` 时使用。
 
 SSH 终端专用能力为 `terminal.ssh`、`terminal.host-key`、`terminal.commands`、`terminal.password-commands`、`terminal.sharing`、`terminal.files`，仅 `ssh-terminal` 可声明。`terminal.password-commands` 标记宿主支持加密保存密码常用项并按编号填入会话，须同时声明 `terminal.commands`。`terminal.sharing` 标记宿主支持指定用户连接授权，应用另外声明 `directory.pick` 以复用系统选人窗口。`terminal.files` 标记宿主支持绑定 SSH 会话的 SFTP 文件传输，须同时声明 `terminal.ssh`。字段、权限和兼容规则见[平台接口合同](04-platform-v1.md)。
 
@@ -231,6 +231,8 @@ apps/<slug>/
 | `platform.<n>` | `requires.platform` |
 | `backend.wasm.abi<n>` | `backend.runtime` 与 `backend.abi` |
 | `backend.config.managed` | 后端配置包含 `managed: true` 的系统托管密钥 |
+| `backend.config.extended` | 安装配置项超过 16 项，最多 24 项 |
+| `backend.site.tasks` | 同时声明 `site_key` 和 `task_send` 或 `task_accept` 的站点后台协作应用 |
 | `widget.backend_read` | 包内入口声明 `desktop_widget: true`、省略声明式 `widget`，且后端声明应用可见的 `GET /widget` |
 | `storage.shared` / `storage.public` / `storage.account` | 后端声明的存储范围 |
 | `storage.dialects` | 清单填写了 `backend.storage.dialects`（其他方言的迁移在 `backend/migrations-<方言>/`） |

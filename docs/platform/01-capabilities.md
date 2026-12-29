@@ -22,6 +22,7 @@
 | --- | --- | --- | --- |
 | **身份与组织** | `identity`、`directory.pick` | 前端 / 后端（`identity`） | 本页第 2 节 |
 | **系统交互与状态** | `ui`、`ui.window-help`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
+| **站点应用协作** | `site.service` | 后端 | [后端接口](../spec/02-backend.md#35-http_fetchproxy_fetchapi_call-与-platform_call-载荷协议) |
 | **文件与媒体** | `files.pick`、`files.save`、`files.reference`、`image.sanitize` | 前端 / 后端 | [文件与媒体](02-files-and-media.md) |
 | **托管 AI** | `ai.complete`、`ai.image`（附带 `ai.models` 查询） | 前端 / 后端（仅补全） | [AI 接口](03-ai-and-models.md) |
 | **声明式扩展点** | `provides.settings`、`provides.open_with`、`provides.builtin_import` | 宿主管理面集成 | [扩展点规范](04-extensions.md) |
@@ -101,6 +102,10 @@
 - **前端调用**：`{ capability: "notify", action: "send", payload: { title, body? } }`，仅发给**调用者本人**；
 - **后端调用**：`appkit.NotifySend(title, body, userID)`，存在调用者时 `userID` 可省，无调用者（如定时任务）时必填；目标账号必须正常且已获授本应用；
 - **字段约束**：标题 1–100 字，正文 ≤ 500 字，受系统频率限制。
+
+### `site.service`：站点应用协作
+
+仅后端模块可用。访客入口可按双方配置调用同一站点中的只读目录或受控写入服务。访客入口、定时任务或已登录窗口的非公开 POST 可通过 `target` 指定后台调用的目标应用。两端声明相同的 `site_key`。例如 `demo-source` 在 `task_send` 填写 `demo-receiver:sync-v1`，`demo-receiver` 在 `task_accept` 填写 `demo-source:sync-v1`。多项用逗号分隔。接收端须检查 `entry=task`、`x-site-id`、`x-site-key` 和 `x-site-caller`。宿主只允许一跳，接收方按调用方提供的正文独立核验业务范围。
 
 ### `workspace.state`：刷新状态恢复
 

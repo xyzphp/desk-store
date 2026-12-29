@@ -38,7 +38,7 @@
 | `http.allow` | ≤ 16 个主机（可带端口）与方法；目标系统发出请求时按自身地址策略校验解析后的地址。另可写一项 `{ "host": "*", "methods": ["GET"] }` 表示**任意公网主机只读访问**：方法只能是 `GET` / `HEAD`，只允许 80 / 443 端口，请求头不能带 `authorization`、`cookie`、`proxy-authorization`，目标系统按自身地址策略逐跳校验、限制每个应用的并发与频率；安装确认与权限摘要高亮显示，管理员可在应用管理中关闭（关闭后命中 `*` 的请求返回 `-2`）。能力标记 `backend.http.public` |
 | `hooks` | ≤ 8 个公开回调，地址 `{站点根}/custom/<slug>/hooks/<name>`，无会话，签名由模块校验 |
 | `schedules` | ≤ 8 个定时任务，标准五段 cron，最小间隔 5 分钟；以应用身份执行，没有调用者 |
-| `config` | ≤ 16 个安装配置项；`secret` 项加密保存，只能被模块读取，任何接口都不回显。可声明 `managed: true`，且必须同时 `secret: true`，由宿主自动管理密钥，安装预览与配置表单省略该项，提交该项的请求会被拒绝 |
+| `config` | ≤ 24 个安装配置项；`secret` 项加密保存，只能被模块读取，任何接口都不回显。可声明 `managed: true`，且必须同时 `secret: true`，由宿主自动管理密钥，安装预览与配置表单省略该项，提交该项的请求会被拒绝 |
 | `token_scopes` | ≤ 16 个个人令牌权限点 `{ id, label, description? }`（`id` 同 hooks 命名规则，`label` 1-16 字，`description` ≤ 120 字）；路由用 `token_scope: "<id>"` 引用（`public` 路由不能引用），每个权限点至少被一条路由引用。目标系统在个人令牌设置中按应用列出这些权限点（默认不勾选），令牌勾选后可直接以 `Authorization: Bearer` 调用引用该权限点的路由，仍按路由 `visibility` 校验账号权限；未声明 `token_scope` 的路由不接受令牌。能力标记 `backend.token_scopes` |
 
 ### 系统托管配置
@@ -47,7 +47,7 @@
 
 首次确认安装时，宿主使用系统随机会话密钥作为 HKDF-SHA256 输入，以 `app-backend-managed-config-v1` 为 salt，以应用 slug、空字节和配置 key 的连接作为 info，派生 32 字节并编码为 64 个小写十六进制字符，按现有保密配置机制加密保存。生命周期迁移和最终确认使用相同值，失败回滚与重试保持一致。更新时优先沿用已保存配置，包括从手动密钥升级的配置，禁止覆盖或重新派生已有值。已有密文无法解密时拒绝安装。
 
-托管项通过现有 `config_get` 读取。管理视图、表单计数与商店权限摘要只列出人工维护项，托管项仍计入 16 项清单上限。备份须保留系统会话密钥、应用配置和账号数据。自动派生的密钥在同一系统、相同 slug 和 key 下重装时可恢复。由人工密钥升级的安装须通过完整备份恢复原配置。
+托管项通过现有 `config_get` 读取。管理视图、表单计数与商店权限摘要只列出人工维护项，托管项仍计入 24 项清单上限。备份须保留系统会话密钥、应用配置和账号数据。自动派生的密钥在同一系统、相同 slug 和 key 下重装时可恢复。由人工密钥升级的安装须通过完整备份恢复原配置。
 
 ## 3. 接口约定（ABI 1）
 
@@ -256,6 +256,7 @@
     - `settings.get`（需要 `platform.provides.settings`）：返回 `{ "values": { ... }, "updated_at": 1700000000000 }`。
     - `identity.me`（需要 `platform.uses` 含 `identity` 且存在调用者）：返回 `{ "id": 12, "display_name": "Alice", "avatar_url": "..." }`。
     - `notify.send`（需要 `platform.uses` 含 `notify`）：`params` 为 `{ "title": "...", "body": "...", "user_id": 12 }`；存在调用者时 `user_id` 可省（默认为调用者本人），无调用者时必填；目标账号必须处于正常状态且已获授该应用，返回 `{ "ok": true }`。
+    - `site.service`（需要 `platform.uses` 含 `site.service`）：受控调用同一已登记站点中的另一个应用。访客入口使用 `{ "method": "list-v1" }` 发起只读 GET，或使用 `{ "action": "save-v1", "body": { ... } }` 发起写入 POST，正文上限 8 KiB。访客入口、定时任务、已登录窗口的非公开 POST 可使用 `{ "target": "demo-receiver", "action": "sync-v1", "body": { ... } }` 发起后台调用。调用方和提供方在 `backend.config` 中用 `task_send` 与 `task_accept` 双向声明精确的 `应用标识:方法`。目标以 `entry=task` 执行，宿主注入 `x-site-id`、`x-site-key` 和 `x-site-caller`，不继承浏览器身份、访客身份或凭据，正文上限 32 KiB。调用只允许一跳，目标路由必须是应用声明的精确 `/services/<方法>` POST / GET 路由，返回 200 JSON 上限 64 KiB。
     - `files.reference.add` / `files.reference.remove` / `files.reference.list`（需要 `platform.uses` 含 `files.reference` 且存在登录调用者）：按 `file_id`（`file:<id>`）与可选 `ref_key` 登记、解除或查询应用对用户管理文件的引用，防止文件在文件管理中被误删；应用卸载时由宿主自动释放。
       私有后端的 add/remove 可选 `owner_id` 表示引用登记账号，仅支持本人智能体或其主人，宿主实时核对关系。跨账号维护必须提供非空 `ref_key`。新增还要求目标账号已为同一应用登记文件、文件未删除且非聊天附件，并校验调用者文件管理权限。解除仅作用于对应应用、账号、文件和标识，重复解除幂等。公开及回调入口拒绝跨账号维护，浏览器桥维持本人范围。SDK 提供 `FileReferenceAddForOwner` / `FileReferenceRemoveForOwner`，旧宿主不支持该可选参数。关系或文件引用不可用返回 `not_found`，参数错误返回 `invalid`，权限或入口不符返回 `denied`。业务模块仍需校验可编辑记录及其附件范围。
     - `files.reference.read`（需要 `platform.uses` 含 `files.reference`，任意入口可用，包括 `public`、`schedule`、`hook`）：`params` 为 `{ "file_id": "file:<id>", "meta_only"?: true }`；只要有任一账号为本应用登记了该文件的引用即可读取，返回 `{ "file_id", "name", "media_type", "size", "width", "height", "updated_at", "data_b64" }`（`meta_only` 时不含 `data_b64`）；内容超过 4 MB 返回限额错误，应改用 `send_file`。谁能看到文件由应用按自己的数据判断（如文章是否公开发布）；作者解除全部引用后应用即不能再读取。

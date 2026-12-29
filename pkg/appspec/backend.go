@@ -263,8 +263,8 @@ func (m *Manifest) validateBackend(files []File) error {
 	if err := b.validateSchedules(); err != nil {
 		return err
 	}
-	if len(b.Config) > 16 {
-		return errors.New("backend.config 过多（上限 16）")
+	if len(b.Config) > 24 {
+		return errors.New("backend.config 过多（上限 24）")
 	}
 	keys := map[string]bool{}
 	for _, item := range b.Config {

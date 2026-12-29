@@ -202,11 +202,20 @@ func (m Manifest) formatTwoCapabilities() []string {
 		if b.DeclaresPublicHTTP() {
 			marks = append(marks, "backend.http.public")
 		}
+		if len(b.Config) > 16 {
+			marks = append(marks, "backend.config.extended")
+		}
+		var managed, site, tasks bool
 		for _, item := range b.Config {
-			if item.Managed {
-				marks = append(marks, "backend.config.managed")
-				break
-			}
+			managed = managed || item.Managed
+			site = site || item.Key == "site_key"
+			tasks = tasks || item.Key == "task_send" || item.Key == "task_accept"
+		}
+		if managed {
+			marks = append(marks, "backend.config.managed")
+		}
+		if site && tasks {
+			marks = append(marks, "backend.site.tasks")
 		}
 	}
 	if a := m.Access; a != nil {
