@@ -337,6 +337,7 @@ export const capabilityLabels: Record<string, string> = {
   "uses.containers": "容器引擎（等同服务器 root 权限）",
   "containers.1": "容器引擎 v1",
   "uses.support": "接待客服访客，用系统的 AI 模型写草稿",
+  "uses.mail": "管理个人邮箱，读取、标记和发送邮件",
   "uses.channels.configure": "请求访客渠道授权",
   "uses.channels.receive": "接管已授权渠道的访客消息",
   "uses.channels.observe": "订阅已授权渠道的事件",

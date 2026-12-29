@@ -1,0 +1,26 @@
+{
+  "format": 2,
+  "slug": "mail-client",
+  "name": "邮箱",
+  "version": "0.1.0",
+  "description": "按账号隔离配置多个邮箱，使用 IMAP 收信和 SMTP 发信，支持密码或 OAuth2 认证、手动同步、邮件标记和安全阅读。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": {
+    "width": 1120,
+    "height": 760,
+    "min_width": 320,
+    "min_height": 240
+  },
+  "requires": { "platform": 1 },
+  "access": { "default_grant": "none" },
+  "surfaces": {
+    "home": "/",
+    "window": {
+      "pages": [{ "path": "/", "visibility": "app" }]
+    }
+  },
+  "platform": {
+    "uses": ["ui", "ui.window-help", "workspace.state", "desktop.prefs", "mail"]
+  }
+}

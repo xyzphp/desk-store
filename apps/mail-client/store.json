@@ -1,0 +1,9 @@
+{
+  "summary": "按账号隔离配置多个邮箱，使用 IMAP 收信和 SMTP 发信，支持密码或 OAuth2 认证、手动同步、邮件标记和安全阅读。",
+  "category": "communication",
+  "tags": ["邮箱", "邮件", "IMAP", "SMTP", "OAuth2", "Email"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "pricing": "free",
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

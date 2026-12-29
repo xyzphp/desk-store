@@ -90,6 +90,7 @@ func TestFormatTwoRejectsInvalidDeclarations(t *testing.T) {
 		"public in window":        {`{"path": "/admin/", "visibility": "permission:note.write"}`, `{"path": "/admin/", "visibility": "public"}`},
 		"reserved alias":          {`"alias": "/notes"`, `"alias": "/api/notes"`},
 		"unknown capability":      {`"uses": ["identity", "notify"]`, `"uses": ["identity", "root"]`},
+		"reserved mail":           {`"uses": ["identity", "notify"]`, `"uses": ["mail"]`},
 		"code extension no route": {`"route": "/hooks/account-deleted"`, `"route": "/hooks/missing"`},
 		"bad runtime":             {`"runtime": "wasm"`, `"runtime": "native"`},
 		"duplicate route":         {`{"path": "/notes", "methods": ["GET", "POST"]`, `{"path": "/notes", "methods": ["GET", "GET"]`},

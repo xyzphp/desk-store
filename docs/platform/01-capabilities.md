@@ -23,6 +23,7 @@
 | **身份与组织** | `identity`、`directory.pick` | 前端 / 后端（`identity`） | 本页第 2 节 |
 | **系统交互与状态** | `ui`、`ui.window-help`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
 | **应用内设置** | `app.setup` | 前端 | [平台接口合同](../spec/04-platform-v1.md#应用内完成设置) |
+| **个人邮箱** | `mail` | 仅 `mail-client` 窗口 | [个人邮箱合同](../spec/04-platform-v1.md#个人邮箱) |
 | **站点应用协作** | `site.service` | 后端 | [后端接口](../spec/02-backend.md#35-http_fetchproxy_fetchapi_call-与-platform_call-载荷协议) |
 | **文件与媒体** | `files.pick`、`files.save`、`files.reference`、`image.sanitize` | 前端 / 后端 | [文件与媒体](02-files-and-media.md) |
 | **托管 AI** | `ai.complete`、`ai.image`（附带 `ai.models` 查询） | 前端 / 后端（仅补全） | [AI 接口](03-ai-and-models.md) |
@@ -117,6 +118,10 @@
 - **选择网站**：`{ capability: "app.setup", action: "site", payload: { key, name } }` 由宿主窗口列出或登记网站，应用只得到选中的一个。
 
 首次打开时检查 `editable` 和未设置的必填项，给出最少的步骤和合理的默认值。能自动生成的内容不要让用户填写。
+
+### `mail` 个人邮箱
+
+每个登录账号在系统窗口中配置自己的邮箱。应用可请求连接设置、查看邮箱摘要、同步邮件、读取正文、切换标记和发送纯文本。凭据由宿主验证并加密保存。接口参数及权限见[个人邮箱合同](../spec/04-platform-v1.md#个人邮箱)。
 
 ### `workspace.state`：刷新状态恢复
 

@@ -52,6 +52,7 @@
 | --- | --- | --- |
 | `identity` / `me` | — | `{ id, displayName, avatarUrl? }`；不含用户名、邮箱、手机号 |
 | `notify` / `send` | `{ title, body? }` | 以应用名义给**调用者本人**发站内通知；标题 1–100 个字符、正文 ≤ 500 个字符；目标系统可限制频率 |
+| `mail` | 见[个人邮箱](#个人邮箱) | 仅 `mail-client` 窗口可管理本人邮箱、读取邮件、更新标记及发信 |
 | `directory.pick` / `pick` | `{ multiple? }` | 系统选人窗口默认展示第一页，每页 20 人，可翻页或按姓名、账号搜索，跨页保留选择。返回选中成员 `[{ id, displayName }]`，取消为 `null`；只能选到已启用且能使用本应用的成员。分页浏览和搜索由宿主完成，应用只接收确认的选择 |
 | `files.pick` / `pick` | — | 系统文件选择窗口，返回 `{ fileId, name, mediaType, size, url, expiresAt }`，取消为 `null` |
 | `files.reference` / `add`、`remove`、`list` | `add`/`remove`: `{ fileId, refKey? }` | 登记、解除或查询应用对已选管理文件的引用；被引用文件禁止回收或删除，应用卸载时自动释放 |
@@ -107,6 +108,26 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 内容接口 `files/content/{sessionId}/{transferId}` 使用 prepare 返回的地址，下载 GET、上传 PUT、预检 OPTIONS。地址随机、90 秒内一次有效，绑定账号、应用安装、登录会话、SSH 会话与确定的路径、方向、大小，预检不消耗地址。上传不带浏览器凭据，原生下载仅凭该地址鉴权。控制接口保留 Origin / CSRF，内容请求及持续传输复核会话、锁屏、清单和连接授权。每会话同时一个文件操作，最多保留 8 个任务，单次最长 30 分钟。普通账号、角色与共享关系沿用终端授权，远端文件权限由 SSH 账号决定。个人令牌、MCP、Wasm 与其他应用排除该能力。
 
 上传流式写入同目录随机临时文件，成功后重命名；覆盖使用原子替换并继承原权限，新文件为 0600。取消或失败尝试清理，设备断线可能留下临时文件。下载使用 attachment、octet-stream、nosniff、no-store，完成表示已传输至浏览器。关闭窗口、锁屏、退出、断连或撤权终止任务。恢复状态仅记录页面与最近目录，排除传输地址、任务、本地文件和内容。
+
+### 个人邮箱
+
+格式 2 应用 `mail-client` 在 `platform.uses` 声明 `mail`，兼容标记为 `uses.mail`。此能力只供已授权的桌面窗口通过 `platform` 方法调用。宿主以当前未锁屏的登录账号和安装实例限定邮箱归属。所有参数在 `payload` 中传递。
+
+| `action` | 参数 | 成功结果 |
+| --- | --- | --- |
+| `accounts.list` | `{}` | `{ok, accounts}`，每项含 `id`、`label`、`email`、`revision` |
+| `accounts.setup` | 新增用 `{}`，编辑用 `{accountId}` | 系统表单验证并保存，返回 `{accountId}`，取消返回 `null` |
+| `accounts.delete` | `accountId, revision` | 用户确认后移除本人配置，返回 `{ok}` |
+| `sync` | `accountId, revision, folder`，翻页时再传上一页的 `before, uidValidity` | `{ok, data}`，其中 `data` 含 `folder, uidValidity, messages`，首页另含 `folders`，还有更早邮件时返回 `before` |
+| `messages.get` | `accountId, revision, folder, uidValidity, uid` | `{ok, data}`，其中 `data` 含 `text, hasAttachment, seen, flagged` |
+| `messages.flags` | 同读取，另传 `flag`（`seen` 或 `flagged`）和布尔值 `enabled` | `{ok, data}`，其中 `data` 含更新后的 `seen, flagged` |
+| `send` | `accountId, revision, to, subject, text` | 发信服务器接收后返回 `{ok}` |
+
+`accountId` 为列表中的 `id`，由 32 位小写十六进制字符组成。`revision` 从 1 开始。配置字段和凭据仅由系统表单处理。`accounts.delete` 由应用先请求 `ui.confirm`，以邮箱地址指明移除对象。
+
+初始文件夹为 `INBOX`。每页最多 50 条，摘要含 `uid, subject, from, to, seen, flagged` 和可选的毫秒时间戳 `date`。窗口从 `init.clock` 和后续 `clock` 事件读取桌面时钟设置。分页游标 `before`、`uid` 和 `uidValidity` 是正的 32 位无符号整数。标记更新只修改指定属性。读取正文时保留原已读状态，应用可在展示成功后另行标记。
+
+正文返回纯文本，最大 2 MiB。发件人来自已验证的邮箱设置，每次发给一个 ASCII 邮箱地址，主题最多 200 字，纯文本正文最多 64 KiB。调用失败时桥接 Promise 以错误结束。权限失效需重新授权，配置版本冲突或文件夹有效期变化需重新同步，发信结果未确认时由用户核实后决定是否重试。
 
 ### 应用内完成设置
 

@@ -111,6 +111,10 @@ window.parent.postMessage(
 - **`platform`**：调用已声明的平台能力 `{ capability, action, payload }`，完整清单见 [能力总览](../platform/01-capabilities.md)；
 - **`activity` / `closeWindow`**：刷新闲置锁屏计时（每秒最多一次）/ 请求关闭当前窗口。
 
+### 个人邮箱
+
+只有 `mail-client` 的格式 2 窗口能声明和使用 `mail`。调用 `{ capability: "mail", action: "accounts.setup", payload: {} }` 打开系统接入窗口，编辑时在 `payload` 中提供 `accountId`。应用取得编号后重新请求 `accounts.list`，后续按返回的 `revision` 操作。宿主直接处理凭据，应用工作区只保存选择的邮箱编号、文件夹和分区。收发信及标记参数见[个人邮箱](../spec/04-platform-v1.md#个人邮箱)。
+
 ### 应用内完成设置
 
 声明 `app.setup` 后，窗口可用 `XYZOSSDK.platform.setup` 读取和保存本应用的后端配置，并请宿主打开网站选择窗口：

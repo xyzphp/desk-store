@@ -83,7 +83,7 @@ type Platform struct {
 
 // PlatformCapabilities 是平台接口 v1 的能力名。
 var PlatformCapabilities = map[string]bool{
-	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true,
+	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true, "mail": true,
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true, "site.service": true, "app.setup": true,
 	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true, "wallpaper.control": true,
 	"terminal.ssh": true, "terminal.host-key": true,
@@ -348,6 +348,9 @@ func (m *Manifest) validatePlatform() error {
 		}
 		if name == "support" && m.Slug != "customer-service" {
 			return errors.New("support 仅供「客服」应用使用")
+		}
+		if name == "mail" && m.Slug != "mail-client" {
+			return errors.New("mail 仅供「邮箱」应用使用")
 		}
 		if name == "containers" {
 			if err := m.validateContainersCapability(); err != nil {
