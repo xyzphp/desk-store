@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "slug": "mortgage-calculator",
+  "name": "房贷计算器",
+  "version": "1.0.0",
+  "description": "试算房贷月供、调息和提前还款，保存个人方案，按年核对本息明细，随时从桌面查看还款进度。",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "width": 1220, "height": 800, "min_width": 320, "min_height": 240 },
+  "requires": { "platform": 1 },
+  "access": { "default_grant": "none" },
+  "surfaces": {
+    "home": "/",
+    "window": { "pages": [{ "path": "/", "visibility": "app" }] },
+    "widgets": [{
+      "id": "repayment",
+      "title": "房贷还款",
+      "title_en": "Mortgage payments",
+      "description": "查看默认方案的下次还款日期、金额、剩余本金和还款进度。",
+      "entry": "widget.html",
+      "sizes": ["2x2", "3x2", "4x2", "3x3", "4x3", "4x4"],
+      "default_size": "3x2",
+      "allow_rail": true,
+      "transparent": true
+    }]
+  },
+  "platform": { "uses": ["ui", "workspace.state", "ui.window-help"] },
+  "backend": {
+    "runtime": "wasm",
+    "abi": 1,
+    "module": "backend/app.wasm",
+    "storage": {
+      "account": true,
+      "account_mode": "rows",
+      "dialects": ["sqlite", "mysql", "postgres"],
+      "database_mb": 16,
+      "files_mb": 1
+    },
+    "routes": [
+      { "path": "/plans", "methods": ["GET"], "visibility": "app" },
+      { "path": "/featured", "methods": ["GET"], "visibility": "app" },
+      { "path": "/plans/*", "methods": ["GET", "PUT"], "visibility": "app" },
+      {
+        "path": "/plans/*", "methods": ["POST"], "visibility": "app",
+        "audit": { "action": "feature_mortgage_plan", "label": "设置默认房贷方案" }
+      },
+      {
+        "path": "/plans/*", "methods": ["DELETE"], "visibility": "app",
+        "audit": { "action": "delete_mortgage_plan", "label": "删除房贷方案" }
+      }
+    ]
+  }
+}

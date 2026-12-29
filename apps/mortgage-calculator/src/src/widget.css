@@ -1,0 +1,70 @@
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font: 12px var(--font);
+  color: var(--glass-text, var(--text));
+}
+.card {
+  box-sizing: border-box;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  gap: 7px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto auto;
+  align-items: center;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-shadow: var(--glass-textShadow, none);
+  cursor: pointer;
+}
+.card:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.center, .loading { display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; }
+.head, .track, .foot { grid-column: 1 / -1; }
+.head, .foot { display: flex; align-items: center; gap: 6px; }
+.head b { flex: 1; font-size: 13px; }
+.card :is(b, strong, time) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amount, .balance { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.amount strong { font-size: 20px; font-weight: 670; }
+.balance strong { font-size: 14px; }
+.amount > span, .balance > span, .foot { color: var(--glass-text2, currentColor); }
+.balance .interest { display: none; }
+.track { height: 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); overflow: hidden; }
+.track > span { display: block; height: 100%; background: var(--glass-accent, var(--accent)); border-radius: 999px; }
+.foot { justify-content: space-between; }
+@media (min-height: 192px) {
+  .balance .interest { display: block; }
+  .balance span.interest { margin-top: 8px; }
+}
+@media (min-width: 366px) {
+  .amount strong { font-size: 24px; }
+  .balance strong { font-size: 16px; }
+}
+@media (max-width: 285px) {
+  .card { padding: 10px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto; gap: 6px; }
+  .amount { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .amount strong { grid-column: 1 / -1; grid-row: 2; }
+  .balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .balance .interest { display: none; }
+}
+@media (max-width: 210px) {
+  .amount { display: flex; flex-direction: column; align-items: flex-start; }
+  .amount strong { font-size: 18px; max-width: 100%; }
+  .foot { display: none; }
+  .card { grid-template-rows: auto 1fr auto auto; }
+}
+@media (max-height: 145px) {
+  .card { padding: 8px 10px; gap: 4px 8px; }
+  .foot { display: none; }
+}
+@media (max-height: 126px) and (max-width: 285px) {
+  .balance { display: none; }
+}

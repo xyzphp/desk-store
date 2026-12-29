@@ -1,0 +1,8 @@
+{
+  "summary": "计算等额本金和等额本息，记录历次调息与提前还款。按账号保存多份方案，在桌面查看下次还款和剩余本金。",
+  "category": "tools",
+  "tags": ["房贷", "计算器", "提前还款", "利率", "小组件", "Mortgage"],
+  "authors": [{ "name": "Desk Store", "url": "https://github.com/xyzphp/desk-store" }],
+  "license": "MIT",
+  "repository": "https://github.com/xyzphp/desk-store"
+}

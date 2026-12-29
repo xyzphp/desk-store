@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="base" x1="128" y1="32" x2="874" y2="1002" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3ce6ca"/><stop offset=".51" stop-color="#16b39a"/><stop offset="1" stop-color="#0a7c6e"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x2=".38" y2="1">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#f1faf9"/><stop offset="1" stop-color="#b9d8d7"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".2" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c5f8ef"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#ffd966"/><stop offset=".6" stop-color="#f79a1e"/><stop offset="1" stop-color="#db6709"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#013937" flood-opacity=".32"/>
+    </filter>
+    <clipPath id="shell"><rect x="12" y="12" width="1000" height="1000" rx="232"/></clipPath>
+  </defs>
+  <rect x="12" y="12" width="1000" height="1000" rx="232" fill="url(#base)" stroke="#cafff4" stroke-opacity=".56" stroke-width="11"/>
+  <g clip-path="url(#shell)">
+    <path d="M0 378C310 40 621 326 1024 112V0H0Z" fill="#fff" opacity=".15"/>
+    <path d="M0 912C350 722 728 994 1024 642V1024H0Z" fill="#005251" opacity=".16"/>
+  </g>
+  <g filter="url(#shadow)" stroke="url(#edge)" stroke-width="11" stroke-linejoin="round">
+    <path fill="url(#ceramic)" d="M228 435 502 198 787 435V723Q787 797 709 797H315Q228 797 228 712Z"/>
+    <path fill="none" stroke="#086d61" stroke-width="88" stroke-linecap="round" opacity=".15" d="M173 464 463 212Q506 178 547 212L837 464"/>
+    <path fill="none" stroke="url(#ceramic)" stroke-width="86" stroke-linecap="round" d="M173 444 463 192Q506 158 547 192L837 444"/>
+    <path fill="url(#base)" d="M330 797V599Q330 570 359 570H453Q482 570 482 599V797Z"/>
+  </g>
+  <g filter="url(#shadow)">
+    <circle cx="700" cy="689" r="193" fill="url(#gold)" stroke="#ffde8c" stroke-width="14"/>
+    <g fill="none" stroke="#fffaf0" stroke-linecap="round" stroke-width="36">
+      <path d="M632 775 768 603"/>
+      <circle cx="630" cy="619" r="25"/><circle cx="770" cy="759" r="25"/>
+    </g>
+  </g>
+</svg>
