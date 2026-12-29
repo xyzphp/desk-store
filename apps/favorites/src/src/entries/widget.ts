@@ -764,7 +764,7 @@ export function mountFavoritesWidget() {
   }
 
   async function submitQuickAdd() {
-    if (saving) return;
+    if (saving || locked || view !== 'add') return;
     const t = tr();
     const href = normalizeQuickUrl(draftUrl);
     if (!href) {
@@ -918,14 +918,14 @@ export function mountFavoritesWidget() {
 
     if (view === 'add') {
       const narrow = cols <= 3;
-      root.innerHTML = `<form class="fav-bar" data-quick-form>
+      root.innerHTML = `<div class="fav-bar" role="form" aria-label="${esc(t.quickAdd)}">
         <div class="fav-bar-form">
           <input class="fav-input" data-field="url" type="text" value="${esc(draftUrl)}" placeholder="${esc(t.urlPlaceholder)}" autocomplete="off" />
           ${!narrow ? `<input class="fav-input is-title" data-field="title" type="text" value="${esc(draftTitle)}" placeholder="${esc(t.titlePlaceholder)}" autocomplete="off" />` : ''}
         </div>
-        <button type="submit" class="fav-btn is-primary" ${saving ? 'disabled' : ''}>${esc(saving ? t.saving : t.save)}</button>
+        <button type="button" class="fav-btn is-primary" data-quick-save ${saving ? 'disabled' : ''}>${esc(saving ? t.saving : t.save)}</button>
         <button type="button" class="fav-icon-btn" data-close-panel title="${esc(t.cancel)}" aria-label="${esc(t.cancel)}">${SVG.close}</button>
-      </form>${toastText ? `<div class="fav-toast">${esc(toastText)}</div>` : ''}`;
+      </div>${toastText ? `<div class="fav-toast">${esc(toastText)}</div>` : ''}`;
       return;
     }
 
@@ -1023,7 +1023,7 @@ export function mountFavoritesWidget() {
           <span class="fav-title-btn">${SVG.plus}<span class="fav-title-text">${esc(t.quickAdd)}</span></span>
           <button type="button" class="fav-icon-btn" data-close-panel title="${esc(t.cancel)}" aria-label="${esc(t.cancel)}">${SVG.close}</button>
         </header>
-        <form class="fav-panel fav-scroll" data-quick-form>
+        <div class="fav-panel fav-scroll" role="form" aria-label="${esc(t.quickAdd)}">
           <div class="fav-field">
             ${!compact ? `<label class="fav-label">${esc(t.urlLabel)}</label>` : ''}
             <input class="fav-input" data-field="url" type="text" value="${esc(draftUrl)}" placeholder="${esc(t.urlPlaceholder)}" autocomplete="off" />
@@ -1047,9 +1047,9 @@ export function mountFavoritesWidget() {
           ${formError ? `<div class="fav-form-err">${esc(formError)}</div>` : ''}
           <div class="fav-form-foot">
             <button type="button" class="fav-btn" data-close-panel>${esc(t.cancel)}</button>
-            <button type="submit" class="fav-btn is-primary" ${saving ? 'disabled' : ''}>${esc(saving ? t.saving : t.save)}</button>
+            <button type="button" class="fav-btn is-primary" data-quick-save ${saving ? 'disabled' : ''}>${esc(saving ? t.saving : t.save)}</button>
           </div>
-        </form>
+        </div>
       </div>`;
       return;
     }
@@ -1212,6 +1212,10 @@ export function mountFavoritesWidget() {
       openQuickAdd();
       return;
     }
+    if (btn.hasAttribute('data-quick-save')) {
+      void submitQuickAdd();
+      return;
+    }
     if (btn.hasAttribute('data-open-source-picker')) {
       view = 'settings';
       openPicker = 'source';
@@ -1340,13 +1344,6 @@ export function mountFavoritesWidget() {
     }
   });
 
-  root.addEventListener('submit', (event) => {
-    const form = (event.target as Element | null)?.closest('form[data-quick-form]');
-    if (!form) return;
-    event.preventDefault();
-    void submitQuickAdd();
-  });
-
   // 鼠标滚轮横向滚动单行栏与分组胶囊
   root.addEventListener(
     'wheel',
@@ -1363,6 +1360,15 @@ export function mountFavoritesWidget() {
   );
 
   root.addEventListener('keydown', (event) => {
+    // 小组件沙箱会在触发 submit 之前拦截原生提交。输入法确认候选时保留回车。
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+      const field = event.target.dataset.field;
+      if (field !== 'url' && field !== 'title') return;
+      event.preventDefault();
+      if (!event.repeat) void submitQuickAdd();
+      return;
+    }
     if (event.key === 'Escape') {
       if (openPicker) {
         event.preventDefault();
