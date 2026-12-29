@@ -311,6 +311,14 @@
 - **大文件下载（`send_file`）**：模块在响应信封中设置 `send_file` 为 `/data/shared/...`、`/data/public/...` 或 `/data/me/...`（不设 `body_b64`），目标系统校验范围、路径与符号链接后直接流式输出文件内容（不受 1 MB 响应体限制），自动附加 `X-Content-Type-Options: nosniff` 与安全 `Content-Disposition`。
 - **发送用户文件（`send_file: "file:<id>"`）**：声明了 `platform.uses: ["files.reference"]` 的应用可把 `send_file` 设为已登记引用的用户文件编号，目标系统从文件管理的存储（本地或 S3）直接流式输出，`content-type` 未指定时使用文件记录的类型；文件未被本应用引用或已删除时返回 404。安全响应头与 `/data` 文件相同。
 
+### 3.8 网站公开内容（`/site/`）
+
+应用可以把已发布的内容提供给用户自己的网站读取，例如价格目录和版本信息。声明精确的 `/site/{名称}` 路由，`methods` 含 `GET`，`visibility` 为 `app`。用户在宿主窗口[选择网站](04-platform-v1.md#应用内完成设置)后，网站页面无需登录即可读取。
+
+- 以 `context.entry == "site"` 执行，`context.user` 为空，请求头只含宿主注入的 `x-site-id` 和 `x-site-key`，不含访客身份。只返回已发布的内容，不返回草稿和内部信息。
+- 返回 200 JSON，上限 64 KiB。宿主可以短时间缓存并由所有访客共用，不要按请求返回不同内容。
+- 网站页面自带一份备用内容，应用停用或出错时继续可用。
+
 ## 4. 存储
 
 | 范围 | 数据库 | 文件目录 | 谁能访问 |

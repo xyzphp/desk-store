@@ -84,7 +84,7 @@ type Platform struct {
 // PlatformCapabilities 是平台接口 v1 的能力名。
 var PlatformCapabilities = map[string]bool{
 	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true,
-	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true, "site.service": true,
+	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true, "site.service": true, "app.setup": true,
 	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true, "wallpaper.control": true,
 	"terminal.ssh": true, "terminal.host-key": true,
 	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。

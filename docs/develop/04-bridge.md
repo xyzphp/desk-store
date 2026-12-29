@@ -111,6 +111,20 @@ window.parent.postMessage(
 - **`platform`**：调用已声明的平台能力 `{ capability, action, payload }`，完整清单见 [能力总览](../platform/01-capabilities.md)；
 - **`activity` / `closeWindow`**：刷新闲置锁屏计时（每秒最多一次）/ 请求关闭当前窗口。
 
+### 应用内完成设置
+
+声明 `app.setup` 后，窗口可用 `XYZOSSDK.platform.setup` 读取和保存本应用的后端配置，并请宿主打开网站选择窗口：
+
+```js
+const setup = await XYZOSSDK.platform.setup.get();
+if (setup.editable && !setup.items.find((item) => item.key === 'api_key')?.configured) {
+  // 显示首次设置，提交后保存
+  await XYZOSSDK.platform.setup.save({ api_key: value });
+}
+```
+
+保密项不会回传，留空表示不修改。限制和网站选择见[平台接口合同](../spec/04-platform-v1.md#应用内完成设置)。
+
 ### 授权访客渠道
 
 格式 2 窗口可声明 `channels.configure`，在 `init.channelSetup` 为真时调用 `XYZOSSDK.platform.channels.configure()`。由管理员选择网站或飞书访客机器人并确认。接管声明 `channels.receive` 和 `channels.content`，发送另需 `channels.send`。只读订阅声明 `channels.observe`，可另申请 `channels.content`。

@@ -81,6 +81,7 @@
 | `terminal.ssh` / `save`（指定用户共享） | 连接字段及 `shareScope: 'private'/'users'/'all'`、`sharedUserIds: number[]` | 需声明 `terminal.sharing`。`users` 需 1–100 个不重复的其他启用账号，具有本应用直接或角色授权，其他范围传空名单。选人复用 `directory.pick`。保存时由宿主复核资格，并在同一事务更新连接与授权关系。接收方只获得连接权，维护、删除、信任主机及修改常用命令均限定所有者。 |
 | `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
 | `support` / `setup` | `{ kind, id? }` | 由宿主打开客服渠道配置或个人绑定窗口，返回是否已保存。可用条件及参数见[客服](#22-客服)。 |
+| `app.setup` / `get`、`save`、`site` | `save` 传 `{ values }`，`site` 传 `{ key, name }` | 在应用窗口内完成安装后的设置，见[应用内完成设置](#应用内完成设置) |
 | `channels.configure` / `open` | `{}` | 在宿主窗口选择已有访客渠道并确认权限，见[访客渠道](#访客渠道) |
 
 SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
@@ -106,6 +107,20 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 内容接口 `files/content/{sessionId}/{transferId}` 使用 prepare 返回的地址，下载 GET、上传 PUT、预检 OPTIONS。地址随机、90 秒内一次有效，绑定账号、应用安装、登录会话、SSH 会话与确定的路径、方向、大小，预检不消耗地址。上传不带浏览器凭据，原生下载仅凭该地址鉴权。控制接口保留 Origin / CSRF，内容请求及持续传输复核会话、锁屏、清单和连接授权。每会话同时一个文件操作，最多保留 8 个任务，单次最长 30 分钟。普通账号、角色与共享关系沿用终端授权，远端文件权限由 SSH 账号决定。个人令牌、MCP、Wasm 与其他应用排除该能力。
 
 上传流式写入同目录随机临时文件，成功后重命名；覆盖使用原子替换并继承原权限，新文件为 0600。取消或失败尝试清理，设备断线可能留下临时文件。下载使用 attachment、octet-stream、nosniff、no-store，完成表示已传输至浏览器。关闭窗口、锁屏、退出、断连或撤权终止任务。恢复状态仅记录页面与最近目录，排除传输地址、任务、本地文件和内容。
+
+### 应用内完成设置
+
+声明 `app.setup` 的格式 2 应用可在桌面窗口读写自己的 `backend.config`。兼容标记为 `uses.app.setup`。
+
+| 动作 | 结果 |
+| --- | --- |
+| `get` | `{ editable, sites, items: [{ key, configured, value }] }`。`editable` 表示当前用户可以修改应用设置，`sites` 表示可以选择网站。保密项的 `value` 为空，无修改权限时 `items` 为空 |
+| `save` | 提交 `{ values: { 键: 字符串 } }`，1–24 项，每项最多 4096 个字符，返回 `{ ok: true }` |
+| `site` | 宿主窗口列出已登记的网站，可按建议的 `key`（编号）和 `name` 登记新网站。返回是否已完成 |
+
+- `save` 拒绝 `site_`、`task_`、`service_`、`action_` 开头的键。网站由用户在宿主窗口确认，宿主写入 `site_key`、`site_origin` 和 `site_access`。
+- 使用 `site` 时，清单需声明上述三个普通配置项和至少一个 `/site/` 路由。`site_access` 由宿主按清单填写。更新后新增了 `/site/` 路由时，应提示用户重新选择网站。
+- 前端隐藏按钮只用于改善体验，权限由宿主在每次请求时检查。
 
 ### 访客渠道
 

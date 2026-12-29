@@ -22,6 +22,7 @@
 | --- | --- | --- | --- |
 | **身份与组织** | `identity`、`directory.pick` | 前端 / 后端（`identity`） | 本页第 2 节 |
 | **系统交互与状态** | `ui`、`ui.window-help`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
+| **应用内设置** | `app.setup` | 前端 | [平台接口合同](../spec/04-platform-v1.md#应用内完成设置) |
 | **站点应用协作** | `site.service` | 后端 | [后端接口](../spec/02-backend.md#35-http_fetchproxy_fetchapi_call-与-platform_call-载荷协议) |
 | **文件与媒体** | `files.pick`、`files.save`、`files.reference`、`image.sanitize` | 前端 / 后端 | [文件与媒体](02-files-and-media.md) |
 | **托管 AI** | `ai.complete`、`ai.image`（附带 `ai.models` 查询） | 前端 / 后端（仅补全） | [AI 接口](03-ai-and-models.md) |
@@ -106,6 +107,16 @@
 ### `site.service`：站点应用协作
 
 仅后端模块可用。访客入口可按双方配置调用同一站点中的只读目录或受控写入服务。访客入口、定时任务或已登录窗口的非公开 POST 可通过 `target` 指定后台调用的目标应用。两端声明相同的 `site_key`。例如 `demo-source` 在 `task_send` 填写 `demo-receiver:sync-v1`，`demo-receiver` 在 `task_accept` 填写 `demo-source:sync-v1`。多项用逗号分隔。接收端须检查 `entry=task`、`x-site-id`、`x-site-key` 和 `x-site-caller`。宿主只允许一跳，接收方按调用方提供的正文独立核验业务范围。
+
+### `app.setup`：应用内完成设置
+
+安装后需要填写配置的应用，可以在自己的窗口里带用户完成设置，应用管理中的原始配置项默认收起：
+
+- **读取**：`{ capability: "app.setup", action: "get" }` 返回 `{ editable, sites, items }`，保密项只返回是否已设置；
+- **保存**：`{ capability: "app.setup", action: "save", payload: { values } }` 写入清单 `backend.config` 声明的配置，需要应用管理权限；
+- **选择网站**：`{ capability: "app.setup", action: "site", payload: { key, name } }` 由宿主窗口列出或登记网站，应用只得到选中的一个。
+
+首次打开时检查 `editable` 和未设置的必填项，给出最少的步骤和合理的默认值。能自动生成的内容不要让用户填写。
 
 ### `workspace.state`：刷新状态恢复
 
