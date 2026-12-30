@@ -268,13 +268,16 @@ function Compose({ account, t, windowPlatform, onClose }) {
 // Keep the policy ahead of all mail markup, including the sender's styles.
 const mailDocument = `<!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
-  :root { color-scheme: light; background: Canvas; color: CanvasText; }
-  body { margin: 0; padding: 12px; font: 14px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
-  table, pre { max-width: 100%; }
-  pre { white-space: pre-wrap; }
+  :where(html) { color-scheme: light; background: Canvas; color: CanvasText; overflow-x: auto; }
+  :where(div, section, article, center) { box-sizing: border-box; }
+  :where(body) { margin: 0; padding: 12px; font: 14px/1.5 system-ui, sans-serif; overflow-wrap: break-word; }
+  /* Keep whole words in the intrinsic column widths. Wide tables scroll inside the reader. */
+  :where(th, td) { word-break: normal; overflow-wrap: break-word; }
+  :where(pre) { max-width: 100%; white-space: pre-wrap; }
 </style>
 <body dir="auto">`;
 

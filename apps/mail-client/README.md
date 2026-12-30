@@ -14,7 +14,7 @@
 
 ## 阅读 HTML 邮件
 
-邮箱 0.2.0 配合支持 `messages.get` 返回 `html` 的系统，可在独立阅读区查看表格、段落、字体和颜色。图片显示发件人提供的替代文字。要看图片、附件或打开链接，请在原邮箱中操作。
+邮箱 0.2.1 配合支持 `messages.get` 返回 `html` 的系统，可在独立阅读区查看表格、段落、字体和颜色。表格按完整单词计算列宽，超出阅读区时可在正文内左右滚动。图片显示发件人提供的替代文字。要看图片、附件或打开链接，请在原邮箱中操作。
 
 每次打开邮件都会从服务商重新读取正文。升级系统和应用后，重新打开以前的邮件即可。只有文字版本、排版不可用或系统只返回文字时，阅读区直接显示纯文本。
 
@@ -84,7 +84,7 @@
 
 ```powershell
 go run ./cmd/appcheck check ./apps/mail-client
-go run ./cmd/appcheck pack ./apps/mail-client -o ./mail-client-0.2.0.zip
+go run ./cmd/appcheck pack ./apps/mail-client -o ./mail-client-0.2.1.zip
 ```
 
 应用复用宿主托管的 React 和 `@xyzos/desk-ui`，由宿主网关连接邮箱服务商。

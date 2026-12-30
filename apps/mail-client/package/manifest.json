@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "mail-client",
   "name": "邮箱",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "按账号隔离配置多个邮箱，使用 IMAP 收信和 SMTP 发信，支持密码或 OAuth2 认证、手动同步、邮件标记和安全阅读。",
   "entry": "index.html",
   "icon": "icon.svg",
