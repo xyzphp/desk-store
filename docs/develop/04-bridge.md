@@ -115,6 +115,8 @@ window.parent.postMessage(
 
 只有 `mail-client` 的格式 2 窗口能声明和使用 `mail`。调用 `{ capability: "mail", action: "accounts.setup", payload: {} }` 打开系统接入窗口，编辑时在 `payload` 中提供 `accountId`。应用取得编号后重新请求 `accounts.list`，后续按返回的 `revision` 操作。宿主直接处理凭据，应用工作区只保存选择的邮箱编号、文件夹和分区。收发信及标记参数见[个人邮箱](../spec/04-platform-v1.md#个人邮箱)。
 
+`messages.get` 返回 `data.text` 和可选的 `data.html`。排版正文只交给带空 `sandbox`、禁止外部资源和表单提交的独立阅读框。应用从 `text` 读取文字版本，兼容只返回纯文本的宿主。
+
 ### 应用内完成设置
 
 声明 `app.setup` 后，窗口可用 `XYZOSSDK.platform.setup` 读取和保存本应用的后端配置，并请宿主打开网站选择窗口：

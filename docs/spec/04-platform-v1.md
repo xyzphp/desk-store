@@ -119,7 +119,7 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 | `accounts.setup` | 新增用 `{}`，编辑用 `{accountId}` | 系统表单验证并保存，返回 `{accountId}`，取消返回 `null` |
 | `accounts.delete` | `accountId, revision` | 用户确认后移除本人配置，返回 `{ok}` |
 | `sync` | `accountId, revision, folder`，翻页时再传上一页的 `before, uidValidity` | `{ok, data}`，其中 `data` 含 `folder, uidValidity, messages`，首页另含 `folders`，还有更早邮件时返回 `before` |
-| `messages.get` | `accountId, revision, folder, uidValidity, uid` | `{ok, data}`，其中 `data` 含 `text, hasAttachment, seen, flagged` |
+| `messages.get` | `accountId, revision, folder, uidValidity, uid` | `{ok, data}`，其中 `data` 含 `text, hasAttachment, seen, flagged`，有可用排版时另含 `html` |
 | `messages.flags` | 同读取，另传 `flag`（`seen` 或 `flagged`）和布尔值 `enabled` | `{ok, data}`，其中 `data` 含更新后的 `seen, flagged` |
 | `send` | `accountId, revision, to, subject, text` | 发信服务器接收后返回 `{ok}` |
 
@@ -127,7 +127,9 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 初始文件夹为 `INBOX`。每页最多 50 条，摘要含 `uid, subject, from, to, seen, flagged` 和可选的毫秒时间戳 `date`。窗口从 `init.clock` 和后续 `clock` 事件读取桌面时钟设置。分页游标 `before`、`uid` 和 `uidValidity` 是正的 32 位无符号整数。标记更新只修改指定属性。读取正文时保留原已读状态，应用可在展示成功后另行标记。
 
-正文返回纯文本，最大 2 MiB。发件人来自已验证的邮箱设置，每次发给一个 ASCII 邮箱地址，主题最多 200 字，纯文本正文最多 64 KiB。调用失败时桥接 Promise 以错误结束。权限失效需重新授权，配置版本冲突或文件夹有效期变化需重新同步，发信结果未确认时由用户核实后决定是否重试。
+`text` 优先使用邮件的纯文本版本，缺失时从 HTML 提取文字。`html` 是宿主过滤后的内联正文，保留表格、段落和安全样式，移除脚本、表单、跳转和外部资源，图片使用替代文字。每个正文部分最多 2 MiB。应用仅在禁用脚本、导航和外部加载的沙箱中展示排版，缺少 `html` 时直接展示 `text`，兼容旧宿主。
+
+发件人来自已验证的邮箱设置，每次发给一个 ASCII 邮箱地址，主题最多 200 字，纯文本正文最多 64 KiB。调用失败时桥接 Promise 以错误结束。权限失效需重新授权，配置版本冲突或文件夹有效期变化需重新同步，发信结果未确认时由用户核实后决定是否重试。
 
 ### 应用内完成设置
 

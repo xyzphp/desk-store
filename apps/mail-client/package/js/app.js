@@ -99,6 +99,7 @@ function guideSteps(t) {
     ['sync', t.sync, t.syncHelp],
     ['search', t.search, t.searchHelp],
     ['flags', t.detail, t.detailHelp],
+    ['format', t.format, t.formatHelp],
     ['compose', t.compose, t.composeHelp],
   ];
   for (const [id, title, description] of options) {
@@ -264,6 +265,54 @@ function Compose({ account, t, windowPlatform, onClose }) {
   );
 }
 
+// Keep the policy ahead of all mail markup, including the sender's styles.
+const mailDocument = `<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root { color-scheme: light; background: Canvas; color: CanvasText; }
+  body { margin: 0; padding: 12px; font: 14px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+  table, pre { max-width: 100%; }
+  pre { white-space: pre-wrap; }
+</style>
+<body dir="auto">`;
+
+function MessageBody({ t, message }) {
+  const [format, setFormat] = useState('html');
+  const { html, text } = message;
+  const plain = h('div', { className: 'mail-body', dir: 'auto' }, text || t.noBody);
+  if (!html) return plain;
+  return h(
+    'div',
+    { className: 'mail-content' },
+    h(
+      'div',
+      { className: 'mail-format', 'data-guide': 'format' },
+      h(SegmentedControl, {
+        variant: 'settings',
+        value: format,
+        onChange: setFormat,
+        'aria-label': t.format,
+        options: [
+          { value: 'html', label: t.formatted },
+          { value: 'text', label: t.plainText },
+        ],
+      }),
+      h(HelpTip, { text: t.formatTip }),
+    ),
+    format === 'text'
+      ? plain
+      : h('iframe', {
+          className: 'mail-html',
+          title: t.formattedBody,
+          sandbox: '',
+          referrerPolicy: 'no-referrer',
+          srcDoc: mailDocument + html + '</body>',
+        }),
+  );
+}
+
 function MessageDetail({ t, message, clock, lang, changeFlag, pending, error, retry }) {
   if (!message) return h(EmptyState, null, t.noDetail);
   const { flagged, seen } = message;
@@ -309,7 +358,7 @@ function MessageDetail({ t, message, clock, lang, changeFlag, pending, error, re
       ? h(Retry, { error, t, retry })
       : message.text === undefined
         ? h(EmptyState, { role: 'status' }, t.opening)
-        : h('div', { className: 'mail-body', dir: 'auto' }, message.text || t.noBody),
+        : h(MessageBody, { key: message.uid, message, t }),
   );
 }
 

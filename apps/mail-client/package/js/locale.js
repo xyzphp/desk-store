@@ -46,6 +46,11 @@ export const zh = {
   date: '时间',
   subject: '主题',
   text: '正文',
+  format: '正文显示',
+  formatted: '原排版',
+  plainText: '纯文本',
+  formattedBody: '邮件排版正文',
+  formatTip: '保留邮件的表格和文字样式。图片显示替代文字，查看图片或打开链接请前往原邮箱。',
   dateTip: '日期和时间沿用系统时钟设置，始终显示完整年月日。',
   recipientTip: '填写一个收件邮箱地址。',
   textTip: '发送纯文本，正文最多 64 KiB。',
@@ -65,6 +70,7 @@ export const zh = {
   syncHelp: '点“同步”读取新邮件。在列表底部可以加载更早的邮件。',
   searchHelp: '按主题、发件人或收件人搜索已加载的邮件。选择一封邮件查看正文。',
   detailHelp: '点星标收藏邮件，或切换已读状态。',
+  formatHelp: '含 HTML 的邮件默认显示原排版。点“纯文本”只看文字。',
   composeHelp: '点“写信”，核对发件人，填写收件人、主题和正文，再点“发送”。',
 };
 
@@ -116,6 +122,11 @@ export const en = {
   date: 'Date',
   subject: 'Subject',
   text: 'Message',
+  format: 'Message format',
+  formatted: 'Formatted',
+  plainText: 'Plain text',
+  formattedBody: 'Formatted message body',
+  formatTip: 'Tables and text styles are preserved. Images show alternative text. Open the original mailbox for images and links.',
   dateTip: 'Times follow the system clock settings and always include the full date.',
   recipientTip: 'Enter one recipient email address.',
   textTip: 'Send plain text up to 64 KiB.',
@@ -137,5 +148,6 @@ export const en = {
   syncHelp: 'Select Sync to check for new mail. Load earlier messages at the bottom of the list.',
   searchHelp: 'Search loaded messages by subject, sender, or recipient. Select a message to read it.',
   detailHelp: 'Star a message or change its read status here.',
+  formatHelp: 'HTML messages open with formatting. Choose Plain text to read just the text.',
   composeHelp: 'Select Compose, check the sender, enter a recipient, subject and message, then select Send.',
 };
