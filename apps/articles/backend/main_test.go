@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/xyzphp/desk-store/sdk/apphost"
 	"github.com/xyzphp/desk-store/sdk/appkit"
+	_ "modernc.org/sqlite"
 )
 
 var samplePNG = []byte{
@@ -28,6 +30,15 @@ var samplePNG = []byte{
 
 func newTestHost(t *testing.T, opts ...apphost.Option) *apphost.Host {
 	t.Helper()
+	// 文章归属与附件引用依赖 IN 和 JOIN。每个存储范围使用独立的 SQLite 内存库。
+	opts = append(opts, apphost.WithSQLOpener(func(scope string, userID int64) (*sql.DB, error) {
+		db, err := sql.Open("sqlite", ":memory:")
+		if err != nil {
+			return nil, err
+		}
+		db.SetMaxOpenConns(1)
+		return db, nil
+	}))
 	h, err := apphost.NewFromAppDir("..", opts...)
 	if err != nil {
 		t.Fatalf("NewFromAppDir: %v", err)

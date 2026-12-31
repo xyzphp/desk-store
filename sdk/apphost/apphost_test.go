@@ -3,6 +3,7 @@ package apphost_test
 import (
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -283,13 +284,20 @@ func TestHostStageUploadAndDataAccess(t *testing.T) {
 				c.Error(http.StatusInternalServerError, err.Error())
 				return
 			}
-			defer f.Close()
-			buf := make([]byte, 32)
-			n, _ := f.Read(buf)
-			readBytes = buf[:n]
+			readBytes, err = io.ReadAll(f)
+			closeErr := f.Close()
+			if err != nil || closeErr != nil {
+				t.Fatalf("read staged upload: read=%v close=%v", err, closeErr)
+			}
 			if err := appkit.RemoveData(up.Path); err != nil {
 				c.Error(http.StatusInternalServerError, err.Error())
 				return
+			}
+			if remaining, err := appkit.OpenData(up.Path); !os.IsNotExist(err) {
+				if remaining != nil {
+					remaining.Close()
+				}
+				t.Fatalf("removed file still accessible by owner: %v", err)
 			}
 		} else {
 			_, otherErr = appkit.OpenData(up.Path)
