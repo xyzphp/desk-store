@@ -162,7 +162,7 @@ function StackDetail({ id, text, host, view, update, navigate, jobs, onJob, onCh
         : <EmptyState compact>{s.envEmpty}</EmptyState>,
     },
     {
-      value: 'history', label: s.tabs.history,
+      value: 'history', label: data.git ? <span className="cm-title">{s.tabs.history}<HelpTip text={s.gitHistoryTip} /></span> : s.tabs.history,
       content: (
         <Stack gap="md">
           <div className="cm-table-card">
@@ -178,7 +178,7 @@ function StackDetail({ id, text, host, view, update, navigate, jobs, onJob, onCh
                 { key: 'actions', header: '', align: 'end', width: '200px', render: (r) => (
                   <span className="cm-row cm-row--end">
                     {r.deployedAt ? <Button size="sm" variant="quiet" disabled={busy} onClick={() => showOutput(r.revision)}>{s.viewOutput}</Button> : null}
-                    {r.revision !== data.deployedRevision ? <Button size="sm" variant="quiet" disabled={busy || active} onClick={() => rollback(r.revision)}>{s.rollback}</Button> : null}
+                    {r.revision !== data.deployedRevision && !data.git ? <Button size="sm" variant="quiet" disabled={busy || active} onClick={() => rollback(r.revision)}>{s.rollback}</Button> : null}
                   </span>
                 ) },
               ]} />
