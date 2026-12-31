@@ -224,8 +224,13 @@ html, body, #root {
   .quick-palette { display: block; padding: 6px 16px max(8px, env(safe-area-inset-bottom)); }
   .quick-palette .palette { max-width: 400px; margin: auto; }
   .floating { padding: 2px; }
+  .toolbar {
+    top: 6px;
+    width: min(calc(100% - 16px), 338px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
   .toolbar button { min-width: 40px; min-height: 40px; }
-  .toolbar { top: 6px; }
   .floating .divider { display: none; }
   .zoom { bottom: 6px; left: 8px; }
   .view-3d { bottom: 6px; right: 8px; }
@@ -248,6 +253,7 @@ html, body, #root {
   .quick-palette { display: grid; align-items: center; padding: 6px; overflow: auto; }
   .quick-palette .palette { grid-template-columns: 40px; gap: 5px; }
   .app .toolbar { top: 50%; left: 8px; max-height: 96%; flex-direction: column; transform: translateY(-50%); }
+  .app .toolbar { width: auto; flex-wrap: nowrap; }
   .zoom { left: 62px; }
 }
 @media (max-height: 490px) and (min-width: 961px) {
