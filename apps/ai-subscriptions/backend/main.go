@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/xyzphp/desk-store/sdk/appkit"
+	"github.com/xyzphp/desk-store/sdk/appkit/schedules"
 )
 
 const (
@@ -1485,7 +1486,7 @@ func handleCheckDue(c *appkit.Context) {
 	if !requireUser(c) {
 		return
 	}
-	event, err := c.ParseSchedule()
+	event, err := schedules.Parse(c)
 	if err != nil {
 		c.Error(http.StatusBadRequest, "请求格式无效")
 		return

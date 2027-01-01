@@ -147,11 +147,11 @@ if (available && !tasks.length) {
 }
 ```
 
-后端处理到点的调用，`c.User()` 就是设置任务的成员：
+后端处理到点的调用，`c.User()` 就是设置任务的成员。解析请求用单独的包 `github.com/xyzphp/desk-store/sdk/appkit/schedules`：
 
 ```go
 r.HandleSchedule("/jobs/check-due", func(c *appkit.Context) {
-	event, err := c.ParseSchedule()
+	event, err := schedules.Parse(c)
 	if err != nil || c.User() == nil {
 		c.Error(http.StatusBadRequest, "请求格式无效")
 		return

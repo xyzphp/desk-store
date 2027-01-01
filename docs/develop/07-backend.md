@@ -179,7 +179,7 @@ stats, err := notes.Aggregate(appkit.AggregateOptions{Aggregates: []appkit.Agg{{
 | 引用 / 保存用户文件 | `appkit.FileReferenceRead`、`c.SendUserFile`、`appkit.FileSave` | `platform.uses`（`files.*`） |
 | AI 文本补全 | `appkit.AIComplete(messages, options)`（`public` / `hook` 禁用） | `platform.uses: ["ai.complete"]` |
 | 公开回调 / 定时任务 | `r.HandleHook(...)` / `r.HandleSchedule(...)` | `backend.hooks` / `backend.schedules` |
-| 成员设置的定时 | `r.HandleSchedule(...)`、`c.ParseSchedule()`，`c.User()` 为设置任务的成员 | `backend.schedule_actions` 与 `platform.uses: ["schedules"]`，见[让成员设置定时](../platform/01-capabilities.md#schedules让成员设置定时) |
+| 成员设置的定时 | `r.HandleSchedule(...)`、`schedules.Parse(c)`（`sdk/appkit/schedules`），`c.User()` 为设置任务的成员 | `backend.schedule_actions` 与 `platform.uses: ["schedules"]`，见[让成员设置定时](../platform/01-capabilities.md#schedules让成员设置定时) |
 
 ## 6. 本地单元测试（`sdk/apphost`）
 

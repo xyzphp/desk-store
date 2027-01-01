@@ -115,21 +115,8 @@ type MigrateEvent struct {
 
 // ScheduleEvent 是定时任务触发时请求体中的载荷。
 type ScheduleEvent struct {
-	// Schedule 是 backend.schedules 中的名称；成员设置的定时没有这一项。
 	Schedule    string `json:"schedule"`
 	TriggeredAt int64  `json:"triggered_at"`
-	// ScheduledAt 是计划时间，补做和手动运行时早于或等于 TriggeredAt。
-	ScheduledAt int64 `json:"scheduled_at"`
-	// RunID 标识这一次执行，中断后重做时不变，可以用来避免重复处理。
-	RunID string `json:"run_id"`
-
-	// 以下只有成员设置的定时（backend.schedule_actions）才有，调用者就是这位成员。
-	Action     string          `json:"action"`
-	ScheduleID string          `json:"schedule_id"`
-	Params     json.RawMessage `json:"params"`
-	// Zone 是成员为任务选择的时区，LocalTime 是此刻在该时区的时间（2006-01-02T15:04）。
-	Zone      string `json:"zone"`
-	LocalTime string `json:"local_time"`
 }
 
 // HTTPRequest 是 host.http_fetch 的请求参数。
