@@ -257,7 +257,7 @@
 | `access` | 声明应用内子权限与默认授予策略 | 见第 4 节 |
 | `surfaces` | 窗口分级页面、独立标签页与公开页面入口 | [入口与公开页](../platform/06-surfaces-and-public.md) |
 | `platform` | `uses`（平台能力白名单）与 `provides`（声明式扩展点） | [能力总览](../platform/01-capabilities.md)、[扩展点规范](../platform/04-extensions.md) |
-| `backend` | Wasm ABI 1 后端模块、路由审计、三类存储、外联、回调、定时任务与令牌权限点 | [后端开发](07-backend.md) |
+| `backend` | Wasm ABI 1 后端模块、路由审计、三类存储、外联、回调、定时任务、可设置定时的动作与令牌权限点 | [后端开发](07-backend.md) |
 | `mcp` | AI 工具、只读资源、提示模板与远程 MCP | [MCP 与技能](../platform/05-mcp-and-skills.md) |
 | `skills` | 纯文本技能列表（≤ 20 项） | [MCP 与技能](../platform/05-mcp-and-skills.md) |
 
@@ -295,6 +295,7 @@
 | `surface.standalone` / `surface.public` / `surface.public.session` | 独立页 / 公开页 / 公开页可选登录态 |
 | `surface.desktop` | 桌面模式入口（`surfaces.desktop`） |
 | `surface.widgets` | 交互式桌面网格小组件（`surfaces.widgets`），见[小组件入口](../platform/06-surfaces-and-public.md#6-桌面小组件-surfaceswidgets) |
+| `backend.schedule_actions` | 可由成员设置定时的动作（`backend.schedule_actions`），须与 `uses.schedules` 同时出现 |
 | `backend.http.public` | 后端声明 `"host": "*"`：只读访问任意公网网站 |
 | `uses.<能力>` / `provides.<扩展点>` | `platform` 声明 |
 | `mcp.tools` / `mcp.declarative` / `mcp.remote` / `mcp.resources` / `mcp.prompts` / `skills` | MCP 与技能组件 |

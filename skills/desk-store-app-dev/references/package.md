@@ -83,7 +83,7 @@ appcheck summary ./apps/my-app
 
 把 ZIP 上传到自己的测试系统完成安装确认、授权和联调。更新已发布包时**必须严格递增语义版本号**（即便仅修改图标、文案或前端样式，已发布版本也不可同号覆盖），同步更新前端 `src/package.json` 版本与 `CHANGELOG.md`，并保持已发布数据库迁移的原始字节不变。只修改商店简介或 README 时可沿用包版本。
 
-升级时留意权限摘要变化：`ui`、`ui.window-help`、`workspace.state`、`desktop.prefs`、`image.sanitize`、`files.pick`、`files.save` 属于静默能力，新增时宿主可直接平滑升级；而新增 `ai.complete`、外部域名、公开入库路由或配置项会进入更新变更清单，由管理员二次确认后安装。
+升级时留意权限摘要变化：`ui`、`ui.window-help`、`workspace.state`、`desktop.prefs`、`image.sanitize`、`files.pick`、`files.save`、`schedules` 属于静默能力，新增时宿主可直接平滑升级；而新增 `ai.complete`、外部域名、公开入库路由或配置项会进入更新变更清单，由管理员二次确认后安装。
 
 ### 本地签名镜像快速联调
 

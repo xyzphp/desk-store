@@ -83,6 +83,7 @@
 | `support` / `request` | `{ method, path, query?, body? }`，`path` 为能力内的相对路径 | 为 `customer-service` 窗口预留，见[客服](#22-客服)。其他应用不得声明该能力。 |
 | `support` / `setup` | `{ kind, id? }` | 由宿主打开客服渠道配置或个人绑定窗口，返回是否已保存。可用条件及参数见[客服](#22-客服)。 |
 | `app.setup` / `get`、`save`、`site` | `save` 传 `{ values }`，`site` 传 `{ key, name }` | 在应用窗口内完成安装后的设置，见[应用内完成设置](#应用内完成设置) |
+| `schedules` / `list`、`create`、`update`、`pause`、`remove` | 见[定时](#定时) | 成员在应用里设置定时，由目标系统确认、保存和按时执行 |
 | `channels.configure` / `open` | `{}` | 在宿主窗口选择已有访客渠道并确认权限，见[访客渠道](#访客渠道) |
 
 SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者另收到 `sharedUsers: [{id, displayName}]`，接收方不收到名单。旧 `shared` 仅表示全局共享。省略新字段的旧包仍可维护原有私有及全局共享连接，编辑指定用户共享连接返回 409 并提示更新应用。会话建立、输入、输出和持续校验检查连接授权，撤销共享或应用权限后结束受影响的会话。密码和私钥由宿主保存。
@@ -144,6 +145,41 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 - `save` 拒绝 `site_`、`task_`、`service_`、`action_` 开头的键。网站由用户在宿主窗口确认，宿主写入 `site_key`、`site_origin` 和 `site_access`。
 - 使用 `site` 时，清单需声明上述三个普通配置项和至少一个 `/site/` 路由。`site_access` 由宿主按清单填写。更新后新增了 `/site/` 路由时，应提示用户重新选择网站。
 - 前端隐藏按钮只用于改善体验，权限由宿主在每次请求时检查。
+
+### 定时
+
+声明 `schedules` 和 [`backend.schedule_actions`](02-backend.md#成员设置的定时schedule_actions) 的格式 2 应用可以让成员设置定时。兼容标记为 `uses.schedules`。应用不自己计时，也不保存时间和执行结果。
+
+| 动作 | 参数 | 结果 |
+| --- | --- | --- |
+| `list` | — | `{ available, tasks }`，只含当前成员在本应用里设置的任务。没有定时任务权限时 `available` 为 `false`，应用应隐藏入口 |
+| `create` | `{ action, name?, rule?, zone?, catchUp?, params? }` | 打开系统窗口，成员确认后保存并启用，返回任务，取消为 `null` |
+| `update` | `{ id, name?, rule?, zone?, catchUp?, params? }` | 同上，省略的项沿用原来的内容。已暂停的任务确认后重新启用 |
+| `pause` | `{ id }` | 暂停，返回 `true` |
+| `remove` | `{ id }` | 删除任务和它的运行记录，返回 `true` |
+
+`name`、`rule`、`zone`、`catchUp` 只是建议，成员可以在窗口里修改，以返回的任务为准。无法识别的建议使用默认值。`params` 为 JSON 对象，最多 4 KB，执行时原样交给后端，不要放入密钥。
+
+`rule` 的写法：
+
+| 类型 | 示例 |
+| --- | --- |
+| 每天 | `{ "type": "daily", "time": "09:00" }` |
+| 每周 | `{ "type": "weekly", "time": "09:00", "weekdays": [1, 2, 3, 4, 5] }`，`0` 是周日 |
+| 每月 | `{ "type": "monthly", "time": "09:00", "days": [1, 15], "lastDay": true }` |
+| 固定间隔 | `{ "type": "every", "every": 120, "start": "2026-01-01T09:00" }`，`every` 为分钟 |
+| 一次 | `{ "type": "once", "at": "2026-01-01T09:00" }` |
+| cron | `{ "type": "cron", "cron": "0 9 * * 1-5" }` |
+
+除“一次”外可加 `"until": "2026-12-31"`。时间按任务的 `zone` 计算，省略时使用成员的时区。
+
+任务的字段：`{ id, action, title, titleEn?, name, params, rule, zone, catchUp, when, state, reason?, nextAt, failures, revision, last? }`。
+
+- `when` 是按界面语言写好的时间，例如“每天 09:00”，应用直接显示即可。
+- `state` 为 `enabled`、`paused`、`attention`（需要成员处理）或 `ended`（已执行完）。应用停用时 `nextAt` 为 `0`。
+- `last` 是最近一次执行 `{ id, state, reason?, summary?, trigger, dueAt, startedAt, finishedAt }`，`summary` 来自后端的响应。`state` 为 `queued`、`running`、`succeeded`、`failed`、`skipped`、`unknown` 或 `canceled`。
+
+`create` 和 `update` 只能在桌面窗口和独立页面调用，小组件只能使用其他动作。成员也可以在系统设置里修改、暂停和删除这些任务，窗口重新获得焦点时应再次读取 `list`。每人的任务数量和最短间隔由目标系统的管理员设置。
 
 ### 访客渠道
 

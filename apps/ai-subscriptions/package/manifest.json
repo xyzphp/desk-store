@@ -2,7 +2,7 @@
   "format": 2,
   "slug": "ai-subscriptions",
   "name": "AI 订阅账单",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "按账号隔离管理个人 AI 订阅账单，支持多币种自动换算人民币、包月/包年折算、到期提醒、桌面小组件汇总与 MCP 查询。",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -47,7 +47,9 @@
       "ui",
       "workspace.state",
       "desktop.prefs",
-      "ui.window-help"
+      "ui.window-help",
+      "notify",
+      "schedules"
     ]
   },
   "backend": {
@@ -84,6 +86,15 @@
         "id": "delete",
         "label": "删除订阅",
         "description": "删除本人的 AI 订阅记录"
+      }
+    ],
+    "schedule_actions": [
+      {
+        "name": "check-due",
+        "title": "检查即将到期的订阅",
+        "title_en": "Check for subscriptions about to end",
+        "route": "/jobs/check-due",
+        "repeatable": true
       }
     ],
     "routes": [
@@ -144,6 +155,11 @@
           "action": "update_ai_billing_settings",
           "label": "修改订阅预算与汇率"
         }
+      },
+      {
+        "path": "/jobs/check-due",
+        "methods": ["POST"],
+        "visibility": "app"
       },
       {
         "path": "/tools/*",

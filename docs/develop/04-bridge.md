@@ -131,6 +131,16 @@ if (setup.editable && !setup.items.find((item) => item.key === 'api_key')?.confi
 
 保密项不会回传，留空表示不修改。限制和网站选择见[平台接口合同](../spec/04-platform-v1.md#应用内完成设置)。
 
+### 让成员设置定时
+
+声明 `schedules` 后，页面用 `XYZOSSDK.platform.schedules` 的 `list`、`create`、`update`、`pause`、`remove` 管理本应用的定时。`create` 和 `update` 打开系统窗口，等成员确认后才返回，自行实现桥接时不要给这两个动作设置超时：
+
+```js
+const task = await XYZOSSDK.platform.schedules.update(id, { rule: { type: 'weekly', time: '18:00', weekdays: [5] } });
+```
+
+声明方法和后端示例见[让成员设置定时](../platform/01-capabilities.md#schedules让成员设置定时)。
+
 ### 授权访客渠道
 
 格式 2 窗口可声明 `channels.configure`，在 `init.channelSetup` 为真时调用 `XYZOSSDK.platform.channels.configure()`。由管理员选择网站或飞书访客机器人并确认。接管声明 `channels.receive` 和 `channels.content`，发送另需 `channels.send`。只读订阅声明 `channels.observe`，可另申请 `channels.content`。

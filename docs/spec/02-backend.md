@@ -25,6 +25,7 @@
     "http": { "allow": [{ "host": "api.example.com", "methods": ["GET"] }] },
     "hooks": [{ "name": "payment" }],
     "schedules": [{ "name": "daily-digest", "cron": "0 9 * * *", "route": "/jobs/daily-digest" }],
+    "schedule_actions": [{ "name": "my-digest", "title": "整理我的文章", "title_en": "Sort my articles", "route": "/jobs/my-digest" }],
     "config": [{ "key": "api_secret", "title": "接口密钥", "secret": true }]
   }
 }
@@ -38,6 +39,7 @@
 | `http.allow` | ≤ 16 个主机（可带端口）与方法；目标系统发出请求时按自身地址策略校验解析后的地址。另可写一项 `{ "host": "*", "methods": ["GET"] }` 表示**任意公网主机只读访问**：方法只能是 `GET` / `HEAD`，只允许 80 / 443 端口，请求头不能带 `authorization`、`cookie`、`proxy-authorization`，目标系统按自身地址策略逐跳校验、限制每个应用的并发与频率；安装确认与权限摘要高亮显示，管理员可在应用管理中关闭（关闭后命中 `*` 的请求返回 `-2`）。能力标记 `backend.http.public` |
 | `hooks` | ≤ 8 个公开回调，地址 `{站点根}/custom/<slug>/hooks/<name>`，无会话，签名由模块校验 |
 | `schedules` | ≤ 8 个定时任务，标准五段 cron，最小间隔 5 分钟；以应用身份执行，没有调用者 |
+| `schedule_actions` | ≤ 8 个可由成员设置定时的动作 `{ name, title, title_en?, route, repeatable? }`；`title` 1–32 字，`title_en` ≤ 64 字，`route` 须在 `routes` 中以非 `public` 的 `POST` 声明。必须同时声明平台能力 `schedules`，能力标记 `backend.schedule_actions`。见[成员设置的定时](#成员设置的定时schedule_actions) |
 | `config` | ≤ 24 个安装配置项；`secret` 项加密保存，只能被模块读取，任何接口都不回显。可声明 `managed: true`，且必须同时 `secret: true`，由宿主自动管理密钥，安装预览与配置表单省略该项，提交该项的请求会被拒绝 |
 | `token_scopes` | ≤ 16 个个人令牌权限点 `{ id, label, description? }`（`id` 同 hooks 命名规则，`label` 1-16 字，`description` ≤ 120 字）；路由用 `token_scope: "<id>"` 引用（`public` 路由不能引用），每个权限点至少被一条路由引用。目标系统在个人令牌设置中按应用列出这些权限点（默认不勾选），令牌勾选后可直接以 `Authorization: Bearer` 调用引用该权限点的路由，仍按路由 `visibility` 校验账号权限；未声明 `token_scope` 的路由不接受令牌。能力标记 `backend.token_scopes` |
 
@@ -289,6 +291,38 @@
 - **公开回调**：外部服务请求 `{站点根}/custom/<slug>/hooks/<name>`（无需会话，受每应用/IP 限频与 1 MB 请求体上限约束）。请求信封的 `path` 为 `/hooks/<name>`、`context.entry` 为 `"hook"`、`context.user` 为 `null`、`context.route` 为 `/hooks/<name>`；除标准请求头白名单外，额外放行常见签名与回调头（`user-agent`、`x-timestamp`、`stripe-signature`、`svix-*`、`x-signature*`、`x-hub-signature*`、`x-webhook-*`、`x-github-*`、`x-gitlab-*`）。模块应通过 `config_get` 读取密钥自行验签；可读写 `shared` / `public` 存储，不可访问 `account` 存储与 `api_call`。
 - **定时任务**：目标系统按标准五段 cron（最小间隔 5 分钟）触发对应 `POST` 路由。请求信封的 `method` 为 `"POST"`、`path` 为 `schedule.route`、`body_b64` 为 `{"schedule":"<name>","triggered_at":<unix_ms>}` 的 Base64、`context.entry` 为 `"schedule"`、`context.user` 为 `null`。可读写 `shared` / `public` 存储与调用外联/平台能力，不可访问 `account` 存储与 `api_call`。
 - **迁移钩子（`migrate`）**：更新或安装执行完 SQL 迁移后，如模块导出了 `migrate() -> i32`，目标系统以 `method: "POST"`、`path: "/lifecycle/migrate"`、`body_b64: base64({"from_version":"...","to_version":"..."})`、`context.entry: "lifecycle"`、`context.user: null` 调用一次。返回 `0` 表示成功（无需调用 `response_write`），非零则中止安装或更新并回滚恢复备份。
+
+#### 成员设置的定时（`schedule_actions`）
+
+`schedules` 的时间写在清单里，以应用身份执行。需要由成员决定何时做、为自己做的事用 `schedule_actions`：应用只声明能做什么，时间由成员在系统窗口里确认，任务、执行记录和失败通知都由目标系统保存。页面用法见[平台接口](04-platform-v1.md#定时)。
+
+到点后目标系统调用 `route`，请求信封的 `method` 为 `"POST"`、`context.entry` 为 `"schedule"`、`context.user` 为设置任务的成员、`context.permissions` 为其当前的应用内权限、`context.locale` 为设置时的界面语言。`body_b64` 为以下 JSON 的 Base64：
+
+```json
+{
+  "action": "my-digest",
+  "schedule_id": "<任务编号>",
+  "params": { "folder": 12 },
+  "run_id": "<本次执行的编号>",
+  "scheduled_at": 1767229200000,
+  "triggered_at": 1767229201500,
+  "zone": "Asia/Shanghai",
+  "local_time": "2026-01-01T09:00"
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `params` | 页面新建任务时传入的 JSON 对象，原样返回。内容来自页面，仍要校验 |
+| `scheduled_at` / `triggered_at` | 计划时间与实际执行时间（Unix 毫秒）。补做时两者不同 |
+| `local_time` | 实际执行时间在成员所选时区的写法，用来判断今天是哪一天 |
+| `run_id` | 中断后重做时不变，可以用来避免重复处理 |
+
+- 可读写 `shared` / `public` 存储和该成员的 `account` 存储，可调用外联、`notify.send` 等平台能力。不能调用 `api_call` 和 `ai.complete`。执行时限为 `limits.timeout_ms`。
+- 返回状态码小于 400 表示成功，可在响应 JSON 中带 `summary`（一行文字，最多 200 字），显示在运行记录里。400 及以上记为失败。
+- 服务中断时无法判断动作是否做完，默认记为“结果不确定”，不自动重做。动作可以安全地再执行一次时声明 `"repeatable": true`，中断后最多再执行两次。
+- 每次执行前重新检查成员账号、定时任务权限、应用授权和路由的 `visibility`。应用停用期间不执行，重新启用后继续。更新后不再声明的动作停止执行并通知成员。卸载应用时删除任务。
+- 同一路由也能由页面直接调用，按普通路由校验数据和权限，不要把 `entry` 当作授权依据。
 
 ### 3.7 文件直传（上传与 `send_file` 下载）
 

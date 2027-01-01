@@ -53,6 +53,7 @@ import {
   type InitContext,
   type LaunchParams,
 } from './bridge';
+import { ExpiryReminder } from './ExpiryReminder';
 import { getMessages, type Messages } from './locale';
 import {
   AI_CATEGORIES,
@@ -189,6 +190,7 @@ function buildTourSteps(section: Section, t: Messages): TourStep[] {
     section === 'settings'
       ? [
           ['[data-guide="settings-budget"]', t.tour.settingsNav],
+          ['[data-guide="settings-reminder"]', t.tour.reminder],
           ['[data-guide="settings-rates"]', t.tour.rates],
         ]
       : section === 'subscriptions'
@@ -1388,6 +1390,8 @@ function BillingWorkspace({
                     </Field>
                   </div>
                 </Panel>
+
+                <ExpiryReminder t={t} locale={locale} />
 
                 <Panel
                   data-guide="settings-rates"

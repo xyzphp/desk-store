@@ -82,6 +82,18 @@ export interface Messages {
   settingsBudgetTip: string;
   settingsRemindField: string;
   settingsRemindTip: string;
+  reminderTitle: string;
+  reminderTip: string;
+  reminderOff: string;
+  reminderNext: (when: string, next: string) => string;
+  reminderLast: (at: string, summary: string) => string;
+  reminderFailed: string;
+  reminderPaused: string;
+  reminderAttention: string;
+  reminderEnded: string;
+  reminderSet: string;
+  reminderEdit: string;
+  reminderPause: string;
   settingsRatesTitle: string;
   settingsRatesTip: string;
   settingsSave: string;
@@ -108,6 +120,7 @@ export interface Messages {
     addBtn: { title: string; body: string };
     list: { title: string; body: string };
     settingsNav: { title: string; body: string };
+    reminder: { title: string; body: string };
     rates: { title: string; body: string };
   };
 }
@@ -199,6 +212,19 @@ const zh: Messages = {
   settingsBudgetTip: '填 0 表示不限制；超预算时总览卡片与桌面小组件将标红提示。',
   settingsRemindField: '到期提前提醒天数',
   settingsRemindTip: '距离结束时间在设定天数内的生效/试用订阅会标记为即将到期。',
+  reminderTitle: '到期提醒',
+  reminderTip:
+    '按你选的时间检查，有订阅进入提前天数时发通知，最后一天再提醒一次。关掉应用也会执行，也可以在「系统设置 → 定时任务」里管理。',
+  reminderOff: '未设置检查时间',
+  reminderNext: (when, next) => `${when}，下次 ${next}`,
+  reminderLast: (at, summary) => `${at} ${summary}`,
+  reminderFailed: '上次没有完成',
+  reminderPaused: '已暂停',
+  reminderAttention: '已停止，请重新设置',
+  reminderEnded: '已结束',
+  reminderSet: '设置时间',
+  reminderEdit: '修改时间',
+  reminderPause: '暂停',
   settingsRatesTitle: '外币兑人民币汇率',
   settingsRatesTip: '修改后立即按当前账号保存，并重新折算所有外币订阅与桌面小组件金额。',
   settingsSave: '保存设置',
@@ -256,6 +282,10 @@ const zh: Messages = {
     settingsNav: {
       title: '自定义汇率与月度预算',
       body: '在「预算与汇率」中可设置月度人民币预算上限、到期提醒天数，并随时微调各外币汇率。',
+    },
+    reminder: {
+      title: '到期前收到通知',
+      body: '点「设置时间」选择每天几点检查，在系统窗口里确认后启用。之后关掉应用也会按时提醒你。',
     },
     rates: {
       title: '调整参考汇率',
@@ -351,6 +381,19 @@ const en: Messages = {
   settingsBudgetTip: 'Set 0 for no cap. Exceeding budget highlights totals in the app and widget.',
   settingsRemindField: 'Expiry Reminder Lead Time (Days)',
   settingsRemindTip: 'Active or trial plans ending within this window are highlighted as expiring soon.',
+  reminderTitle: 'Expiry Reminder',
+  reminderTip:
+    'Checks at the time you choose. You get a notification when a plan enters the lead time and again on its last day. Runs even when the app is closed. Also listed in System Settings → Scheduled Tasks.',
+  reminderOff: 'No time set',
+  reminderNext: (when, next) => `${when}, next ${next}`,
+  reminderLast: (at, summary) => `${at} ${summary}`,
+  reminderFailed: 'The last check did not finish',
+  reminderPaused: 'Paused',
+  reminderAttention: 'Stopped. Set it again.',
+  reminderEnded: 'Ended',
+  reminderSet: 'Set Time',
+  reminderEdit: 'Change Time',
+  reminderPause: 'Pause',
   settingsRatesTitle: 'Exchange Rates to CNY',
   settingsRatesTip: 'Saved per account and applied immediately to all foreign-currency plans and widgets.',
   settingsSave: 'Save Settings',
@@ -408,6 +451,10 @@ const en: Messages = {
     settingsNav: {
       title: 'Custom Budget & Rates',
       body: 'Configure a monthly CNY budget, expiry lead days, and custom exchange rates per account.',
+    },
+    reminder: {
+      title: 'Get Notified Before a Plan Ends',
+      body: 'Select Set Time, choose when to check and confirm in the system window. Reminders arrive even when the app is closed.',
     },
     rates: {
       title: 'Adjust Exchange Rates',

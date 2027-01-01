@@ -207,3 +207,79 @@ func TestMCPToolsWorkflow(t *testing.T) {
 		t.Fatalf("mcp delete status=%d", deleted.Status)
 	}
 }
+
+func TestCheckDueRemindsOncePerPeriodAndOnTheLastDay(t *testing.T) {
+	h := apphostWithReminders(t)
+	today := resolveToday("")
+	day := func(offset int) string { return today.AddDate(0, 0, offset).Format("2006-01-02") }
+	add := func(user int64, name, end, status string) string {
+		t.Helper()
+		resp := callApp(t, h, user, http.MethodPost, "/subscriptions", "", map[string]any{
+			"name": name, "category": "ai_chat", "cycle": "monthly", "amount": 20, "currency": "USD",
+			"startDate": today.AddDate(0, -1, 0).Format("2006-01-02"), "endDate": end, "status": status,
+		})
+		if resp.Status != http.StatusOK && resp.Status != http.StatusCreated {
+			t.Fatalf("create %s: %d", name, resp.Status)
+		}
+		var created struct {
+			Subscription struct {
+				ID string `json:"id"`
+			} `json:"subscription"`
+		}
+		decodeResp(t, resp, &created)
+		return created.Subscription.ID
+	}
+	check := func(user int64, on string) string {
+		t.Helper()
+		resp := callApp(t, h, user, http.MethodPost, "/jobs/check-due", "", map[string]any{
+			"action": "check-due", "schedule_id": "s", "run_id": "r", "zone": "Asia/Shanghai", "local_time": on + "T09:00",
+			"params": map[string]any{}, "scheduled_at": 1, "triggered_at": 1,
+		})
+		if resp.Status != http.StatusOK {
+			t.Fatalf("check-due: %d", resp.Status)
+		}
+		var answer struct {
+			Summary string `json:"summary"`
+		}
+		decodeResp(t, resp, &answer)
+		return answer.Summary
+	}
+	add(1, "Later", day(30), "active")
+	add(1, "Paused", day(1), "paused")
+	add(1, "Soon", day(1), "active")
+	add(2, "Other", day(1), "active")
+
+	if got := check(1, day(0)); got != "已提醒 1 项订阅即将到期" {
+		t.Fatalf("first check: %q", got)
+	}
+	if got := check(1, day(0)); got != "没有需要提醒的订阅" {
+		t.Fatalf("second check: %q", got)
+	}
+	if got := check(1, day(1)); got != "已提醒 1 项订阅即将到期" {
+		t.Fatalf("last day: %q", got)
+	}
+	if got := check(1, day(1)); got != "没有需要提醒的订阅" {
+		t.Fatalf("last day again: %q", got)
+	}
+	notices := h.Notifications()
+	if len(notices) != 2 || notices[0].UserID != 1 || notices[0].Title != "1 项 AI 订阅即将到期" || notices[0].Body != "Soon：明天到期" || notices[1].Body != "Soon：今天到期" {
+		t.Fatalf("notices: %+v", notices)
+	}
+}
+
+func apphostWithReminders(t *testing.T) *apphost.Host {
+	t.Helper()
+	h := apphost.New(apphost.WithAuthorizedUsers(1, 2), apphost.WithManifest(&appspec.Manifest{
+		Format: 2, Slug: "ai-subscriptions", Version: "1.1.0",
+		Platform: &appspec.Platform{Uses: []string{"notify", "schedules"}},
+		Backend: &appspec.Backend{
+			Runtime: "wasm", ABI: 1, Module: "backend/app.wasm",
+			Storage: &appspec.BackendStorage{Account: true, AccountMode: appspec.AccountModeRows},
+		},
+	}))
+	t.Cleanup(func() { h.Close() })
+	if err := h.ApplyMigrationsFromDir(filepath.Join("..", "package", "backend", "migrations")); err != nil {
+		t.Fatal(err)
+	}
+	return h
+}

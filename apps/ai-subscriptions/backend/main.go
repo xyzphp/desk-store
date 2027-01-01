@@ -6,9 +6,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -245,6 +248,7 @@ func buildRouter() *appkit.Router {
 	r.Delete("/subscriptions/:id", handleDeleteSubscription)
 	r.Post("/subscriptions/:id/renew", handleRenewSubscription)
 	r.Put("/settings", handleUpdateSettings)
+	r.HandleSchedule("/jobs/check-due", handleCheckDue)
 	registerTools(r)
 	r.NotFound(func(c *appkit.Context) {
 		c.Error(http.StatusNotFound, "接口不存在")
@@ -1398,6 +1402,136 @@ func handleUpdateSettings(c *appkit.Context) {
 }
 
 // --- MCP Tools ---
+
+// ---- 到期提醒 ----
+//
+// 应用自己不计时：成员在系统窗口里选好时间，由系统到点以成员的身份调用 /jobs/check-due。
+
+const remindedKey = "due-reminded"
+
+// dueItem 是这次要提醒的一项订阅。
+type dueItem struct {
+	rec  subscriptionRecord
+	days int
+}
+
+// dueReminders 挑出要提醒的订阅：进入提前天数时提醒一次，最后一天再提醒一次。
+// reminded 记着每项订阅上次为哪个到期日提醒过，返回值是这次提醒后应保存的内容。
+func dueReminders(records []subscriptionRecord, remindDays int, today time.Time, reminded map[string]string) ([]dueItem, map[string]string) {
+	due, next := []dueItem{}, map[string]string{}
+	for _, rec := range records {
+		end, ok := parseDate(rec.EndDate)
+		if !ok || rec.Status != "active" && rec.Status != "trial" {
+			continue
+		}
+		days := daysBetween(today, end)
+		if days < 0 || days > remindDays {
+			continue
+		}
+		mark := rec.EndDate
+		if days == 0 {
+			mark += " last"
+		}
+		if last := reminded[rec.ID]; last != mark && last != rec.EndDate+" last" {
+			due = append(due, dueItem{rec, days})
+		}
+		next[rec.ID] = mark
+	}
+	slices.SortStableFunc(due, func(a, b dueItem) int { return a.days - b.days })
+	return due, next
+}
+
+func dueText(items []dueItem, en bool) (title, body string) {
+	lines := make([]string, 0, len(items))
+	for i, item := range items {
+		if i == 5 {
+			if en {
+				lines = append(lines, fmt.Sprintf("and %d more", len(items)-i))
+			} else {
+				lines = append(lines, fmt.Sprintf("另有 %d 项", len(items)-i))
+			}
+			break
+		}
+		when := fmt.Sprintf("%d 天后到期", item.days)
+		switch {
+		case en && item.days == 0:
+			when = "ends today"
+		case en && item.days == 1:
+			when = "ends tomorrow"
+		case en:
+			when = fmt.Sprintf("ends in %d days", item.days)
+		case item.days == 0:
+			when = "今天到期"
+		case item.days == 1:
+			when = "明天到期"
+		}
+		if en {
+			lines = append(lines, item.rec.Name+" "+when)
+		} else {
+			lines = append(lines, item.rec.Name+"："+when)
+		}
+	}
+	title = fmt.Sprintf("%d 项 AI 订阅即将到期", len(items))
+	if en {
+		title = fmt.Sprintf("%d AI subscriptions are about to end", len(items))
+		if len(items) == 1 {
+			title = "An AI subscription is about to end"
+		}
+	}
+	return title, strings.Join(lines, "\n")
+}
+
+func handleCheckDue(c *appkit.Context) {
+	if !requireUser(c) {
+		return
+	}
+	event, err := c.ParseSchedule()
+	if err != nil {
+		c.Error(http.StatusBadRequest, "请求格式无效")
+		return
+	}
+	date, _, _ := strings.Cut(event.LocalTime, "T")
+	settings, err := loadSettings()
+	if err != nil {
+		c.Error(http.StatusInternalServerError, "读取账单设置失败")
+		return
+	}
+	records, err := loadSubscriptions()
+	if err != nil {
+		c.Error(http.StatusInternalServerError, "读取订阅列表失败")
+		return
+	}
+	store, reminded := appkit.KV("account"), map[string]string{}
+	if _, err := store.Get(remindedKey, &reminded); err != nil {
+		c.Error(http.StatusInternalServerError, "读取提醒记录失败")
+		return
+	}
+	en := strings.HasPrefix(strings.ToLower(c.Locale()), "en")
+	due, next := dueReminders(records, settings.RemindDays, resolveToday(date), reminded)
+	summary := "没有需要提醒的订阅"
+	if en {
+		summary = "Nothing to remind you of"
+	}
+	if len(due) > 0 {
+		title, body := dueText(due, en)
+		if err := appkit.NotifySend(title, body, 0); err != nil {
+			c.Error(http.StatusBadGateway, "发送提醒失败")
+			return
+		}
+		summary = fmt.Sprintf("已提醒 %d 项订阅即将到期", len(due))
+		if en {
+			summary = fmt.Sprintf("Reminded you of %d subscriptions", len(due))
+		}
+	}
+	// 先提醒再保存：中断后重做时最多重复提醒一次，不会漏掉。
+	if !maps.Equal(reminded, next) {
+		if _, err := store.Set(remindedKey, next); err != nil {
+			c.Error(http.StatusInternalServerError, "保存提醒记录失败")
+			return
+		}
+	}
+	c.JSON(http.StatusOK, map[string]any{"ok": true, "summary": summary})
+}
 
 func registerTools(r *appkit.Router) {
 	r.Post("/tools/get-summary", handleToolGetSummary)

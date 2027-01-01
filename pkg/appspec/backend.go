@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -33,7 +34,9 @@ type Backend struct {
 	HTTP      *BackendHTTP    `json:"http,omitempty"`
 	Hooks     []BackendHook   `json:"hooks,omitempty"`
 	Schedules []Schedule      `json:"schedules,omitempty"`
-	Config    []ConfigItem    `json:"config,omitempty"`
+	// ScheduleActions 是成员可以在应用里设置定时的动作，到点由目标系统以该成员的身份调用。
+	ScheduleActions []ScheduleAction `json:"schedule_actions,omitempty"`
+	Config          []ConfigItem     `json:"config,omitempty"`
 	// TokenScopes 声明个人令牌可授权的接口权限点；路由用 token_scope 引用后，令牌勾选对应权限点即可调用该 REST 路由。
 	TokenScopes []TokenScope `json:"token_scopes,omitempty"`
 }
@@ -156,6 +159,16 @@ type Schedule struct {
 	Route string `json:"route"`
 }
 
+// ScheduleAction 是一个可以定时的动作；时间由成员在系统窗口里设置，应用不声明。
+type ScheduleAction struct {
+	Name    string `json:"name"`
+	Title   string `json:"title"`
+	TitleEN string `json:"title_en,omitempty"`
+	Route   string `json:"route"`
+	// Repeatable 表示服务中断后可以安全地再执行一次。
+	Repeatable bool `json:"repeatable,omitempty"`
+}
+
 // ConfigItem 是人工维护或由宿主管理的安装配置项。
 type ConfigItem struct {
 	Key     string `json:"key"`
@@ -261,6 +274,9 @@ func (m *Manifest) validateBackend(files []File) error {
 		hooks[hook.Name] = true
 	}
 	if err := b.validateSchedules(); err != nil {
+		return err
+	}
+	if err := b.validateScheduleActions(); err != nil {
 		return err
 	}
 	if len(b.Config) > 24 {
@@ -451,6 +467,44 @@ func (b *Backend) validateSchedules() error {
 		}
 	}
 	return nil
+}
+
+func (b *Backend) validateScheduleActions() error {
+	if len(b.ScheduleActions) > 8 {
+		return errors.New("backend.schedule_actions 过多（上限 8）")
+	}
+	names := map[string]bool{}
+	for _, action := range b.ScheduleActions {
+		if !backendNamePattern.MatchString(action.Name) || names[action.Name] {
+			return fmt.Errorf("backend.schedule_actions 中的 %q 无效或重复", action.Name)
+		}
+		names[action.Name] = true
+		if strings.TrimSpace(action.Title) == "" || len([]rune(action.Title)) > 32 || containsControl(action.Title) ||
+			len([]rune(action.TitleEN)) > 64 || containsControl(action.TitleEN) {
+			return fmt.Errorf("定时动作 %q 的 title 须为 1-32 个字符，title_en 不超过 64 个字符", action.Name)
+		}
+		if route := b.matchRoute(action.Route, http.MethodPost); route == nil || route.Visibility == "public" {
+			return fmt.Errorf("定时动作 %q 的 route %q 没有在 backend.routes 中以非公开的 POST 声明", action.Name, action.Route)
+		}
+	}
+	return nil
+}
+
+// matchRoute 按目标系统的规则选择路由：精确匹配优先，其次是最长的前缀。
+func (b *Backend) matchRoute(target, method string) (matched *BackendRoute) {
+	best := -1
+	for i := range b.Routes {
+		route, specificity := &b.Routes[i], -1
+		if route.Path == target {
+			specificity = 1<<20 + len(target)
+		} else if prefix, ok := strings.CutSuffix(route.Path, "*"); ok && strings.HasPrefix(target, prefix) {
+			specificity = len(prefix)
+		}
+		if specificity > best && slices.Contains(route.Methods, method) {
+			matched, best = route, specificity
+		}
+	}
+	return matched
 }
 
 // minuteIntervalAtLeast 展开 cron 的分钟字段，检查相邻两次执行（含跨小时）至少相隔 gap 分钟。

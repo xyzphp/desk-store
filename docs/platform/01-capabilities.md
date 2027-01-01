@@ -23,6 +23,7 @@
 | **身份与组织** | `identity`、`directory.pick` | 前端 / 后端（`identity`） | 本页第 2 节 |
 | **系统交互与状态** | `ui`、`ui.window-help`、`notify`、`workspace.state` | 前端 / 后端（`notify`） | 本页第 3 节 |
 | **应用内设置** | `app.setup` | 前端 | [平台接口合同](../spec/04-platform-v1.md#应用内完成设置) |
+| **定时** | `schedules` | 前端（执行时调用后端） | 本页第 3 节、[平台接口合同](../spec/04-platform-v1.md#定时) |
 | **个人邮箱** | `mail` | 仅 `mail-client` 窗口 | [个人邮箱合同](../spec/04-platform-v1.md#个人邮箱) |
 | **站点应用协作** | `site.service` | 后端 | [后端接口](../spec/02-backend.md#35-http_fetchproxy_fetchapi_call-与-platform_call-载荷协议) |
 | **文件与媒体** | `files.pick`、`files.save`、`files.reference`、`image.sanitize` | 前端 / 后端 | [文件与媒体](02-files-and-media.md) |
@@ -118,6 +119,59 @@
 - **选择网站**：`{ capability: "app.setup", action: "site", payload: { key, name } }` 由宿主窗口列出或登记网站，应用只得到选中的一个。
 
 首次打开时检查 `editable` 和未设置的必填项，给出最少的步骤和合理的默认值。能自动生成的内容不要让用户填写。
+
+### `schedules`：让成员设置定时
+
+需要按成员选的时间做事的应用，不要自己写定时器，也不要让页面常开。在清单声明能做什么，时间交给系统：
+
+```json
+{
+  "platform": { "uses": ["schedules", "notify"] },
+  "backend": {
+    "routes": [{ "path": "/jobs/check-due", "methods": ["POST"], "visibility": "app" }],
+    "schedule_actions": [
+      { "name": "check-due", "title": "检查即将到期的记录", "title_en": "Check for records about to expire", "route": "/jobs/check-due", "repeatable": true }
+    ]
+  }
+}
+```
+
+页面请系统打开设置窗口，成员确认后返回任务：
+
+```js
+const { schedules } = XYZOSSDK.platform;
+const { available, tasks } = await schedules.list();
+if (available && !tasks.length) {
+  const task = await schedules.create({ action: 'check-due', rule: { type: 'daily', time: '09:00' } });
+  if (task) showTime(task.when, task.nextAt); // 取消时为 null
+}
+```
+
+后端处理到点的调用，`c.User()` 就是设置任务的成员：
+
+```go
+r.HandleSchedule("/jobs/check-due", func(c *appkit.Context) {
+	event, err := c.ParseSchedule()
+	if err != nil || c.User() == nil {
+		c.Error(http.StatusBadRequest, "请求格式无效")
+		return
+	}
+	today, _, _ := strings.Cut(event.LocalTime, "T")
+	count, err := remindDue(today) // 读取该成员的数据，用 appkit.NotifySend 通知
+	if err != nil {
+		c.Error(http.StatusInternalServerError, "检查失败")
+		return
+	}
+	c.JSON(http.StatusOK, map[string]any{"summary": fmt.Sprintf("已提醒 %d 项", count)})
+})
+```
+
+- `available` 为 `false` 时隐藏入口。成员可能在系统设置里改过任务，窗口重新获得焦点时重新读取。
+- 关掉页面和浏览器后仍会执行，执行结果、失败重试和通知由系统处理，应用不用另外保存时间。
+- 动作可以安全地重复执行时才声明 `repeatable`。做法是先记下处理到哪里，再次执行时跳过已完成的部分。
+- 时间固定、与成员无关的维护任务仍用 `backend.schedules`。
+
+完整示例见 [AI 订阅账单](../../apps/ai-subscriptions/README.md#到期提醒)，字段和限制见[平台接口合同](../spec/04-platform-v1.md#定时)与[后端合同](../spec/02-backend.md#成员设置的定时schedule_actions)。
 
 ### `mail` 个人邮箱
 

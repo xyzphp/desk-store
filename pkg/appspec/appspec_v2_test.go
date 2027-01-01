@@ -391,3 +391,35 @@ func TestFormatTwoRouteAudit(t *testing.T) {
 		}
 	}
 }
+
+func TestScheduleActions(t *testing.T) {
+	const jobs = `"schedules": [{"name": "digest", "cron": "0 9 * * *", "route": "/jobs/digest"}],`
+	manifest := func(actions, uses string) string {
+		raw := strings.Replace(mixedManifest, jobs, jobs+actions, 1)
+		return strings.Replace(raw, `"uses": ["identity", "notify"]`, `"uses": [`+uses+`]`, 1)
+	}
+	const valid = `"schedule_actions": [{"name": "digest-mine", "title": "整理我的笔记", "title_en": "Sort my notes", "route": "/jobs/digest", "repeatable": true}],`
+	parsed, err := ParseManifest([]byte(manifest(valid, `"notify", "schedules"`)), mixedFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	marks := strings.Join(parsed.Capabilities(), ",")
+	for _, mark := range []string{"backend.schedule_actions", "uses.schedules"} {
+		if !strings.Contains(marks, mark) {
+			t.Errorf("%s is not among %s", mark, marks)
+		}
+	}
+	for name, raw := range map[string]string{
+		"capability missing": manifest(valid, `"notify"`),
+		"action missing":     manifest("", `"notify", "schedules"`),
+		"route missing":      manifest(strings.Replace(valid, "/jobs/digest", "/jobs/other", 1), `"schedules"`),
+		"public route":       manifest(strings.Replace(valid, "/jobs/digest", "/public/run", 1), `"schedules"`),
+		"get only":           strings.Replace(manifest(valid, `"schedules"`), `{"path": "/jobs/digest", "methods": ["POST"]`, `{"path": "/jobs/digest", "methods": ["GET"]`, 1),
+		"no title":           manifest(strings.Replace(valid, "整理我的笔记", " ", 1), `"schedules"`),
+		"bad name":           manifest(strings.Replace(valid, "digest-mine", "Digest Mine", 1), `"schedules"`),
+	} {
+		if _, err := ParseManifest([]byte(raw), mixedFiles()); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+}

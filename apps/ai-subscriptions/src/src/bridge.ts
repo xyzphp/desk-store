@@ -181,12 +181,14 @@ export function callSdk<T = unknown>(method: string, args?: unknown, signal?: Ab
         reject(new DOMException('Aborted', 'AbortError'));
       }
     };
-    const timer = window.setTimeout(() => {
-      if (pending.delete(id)) {
-        cleanup();
-        reject(new Error('请求超时，请重试'));
-      }
-    }, timeoutMs);
+    const timer = timeoutMs
+      ? window.setTimeout(() => {
+          if (pending.delete(id)) {
+            cleanup();
+            reject(new Error('请求超时，请重试'));
+          }
+        }, timeoutMs)
+      : 0;
     signal?.addEventListener('abort', onAbort, { once: true });
     pending.set(id, {
       resolve: (value) => {
@@ -215,6 +217,38 @@ export function platformCall<T = unknown>(
 ): Promise<T> {
   return callSdk<T>('platform', { capability, action, payload }, signal);
 }
+
+/** 系统替应用保存和执行的定时；when 是写好的时间，不用自己解释规则。 */
+export interface ScheduleTask {
+  id: string;
+  action: string;
+  when: string;
+  state: 'enabled' | 'paused' | 'attention' | 'ended';
+  nextAt: number;
+  last?: { state: string; summary?: string; finishedAt: number };
+}
+
+export interface ScheduleOptions {
+  action?: string;
+  name?: string;
+  rule?: { type: 'daily'; time: string };
+  params?: Record<string, unknown>;
+}
+
+/** 没有定时任务权限时 available 为 false，应隐藏入口。 */
+export const listSchedules = () =>
+  platformCall<{ available: boolean; tasks: ScheduleTask[] }>('schedules', 'list');
+
+/** 打开系统窗口，由用户确认后返回任务，取消时为 null。等用户操作，不设超时。 */
+export const setupSchedule = (options: ScheduleOptions, id?: string) =>
+  callSdk<ScheduleTask | null>(
+    'platform',
+    { capability: 'schedules', action: id ? 'update' : 'create', payload: { ...options, id } },
+    undefined,
+    0,
+  );
+
+export const pauseSchedule = (id: string) => platformCall('schedules', 'pause', { id });
 
 export async function backendRequest<T = unknown>(
   path: string,

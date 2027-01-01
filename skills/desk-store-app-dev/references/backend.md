@@ -76,7 +76,11 @@ func main() {}
 
 需要公网访问（如展示官网、公开文档）时配置 `surfaces.public`（可配默认别名如 `alias: "/my-site"`、`session: "none"`），并提供 `/public/ssr`、`/public/sitemap.xml` 与静态资源相对路径，使直达链接、搜索引擎与刷新路由均可正常工作。
 
-需要定时任务或公开回调时，在清单登记 schedules / hooks 并使用对应 SDK 路由。自动化、个人令牌或 MCP 接入需明确方法、权限范围与公开边界。公开任务和回调没有用户会话，按宿主允许的存储和能力执行。
+时间固定的维护任务或公开回调，在清单登记 schedules / hooks 并使用对应 SDK 路由。
+
+由用户决定时间的功能（到期提醒、定期整理等）声明 `backend.schedule_actions` 和平台能力 `schedules`，页面调用 `XYZOSSDK.platform.schedules.create` 打开系统窗口，由用户确认时间。到点后系统以该用户的身份调用声明的路由，应用不写定时器，也不另存时间和执行结果。用 `local_time` 判断今天是哪一天，响应中用 `summary` 写一句结果，能安全重复时才声明 `repeatable`。`list` 返回 `available: false` 时隐藏入口。见[示例](https://github.com/xyzphp/desk-store/blob/main/docs/platform/01-capabilities.md#schedules让成员设置定时)。
+
+自动化、个人令牌或 MCP 接入需明确方法、权限范围与公开边界。公开任务和回调没有用户会话，按宿主允许的存储和能力执行。
 
 本机单元验证可用公开 `sdk/apphost` 提供替身和隔离存储。测试账号隔离、缺少授权、版本迁移、修订冲突及上游失败，是否执行按当前任务分工。
 

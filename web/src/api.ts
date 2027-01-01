@@ -359,6 +359,8 @@ export const capabilityLabels: Record<string, string> = {
   "access.permissions": "应用内权限",
   "access.default_grant": "默认授予",
   "backend.token_scopes": "个人令牌接口权限点",
+  "backend.schedule_actions": "可由成员设置定时的功能",
+  "uses.schedules": "让成员设置定时，由系统按时执行",
   "provides.wallpaper": "动态桌面壁纸",
   "provides.wallpaper.backgrounds": "个性化壁纸背景",
   "provides.wallpaper.overlay": "独立壁纸动效",

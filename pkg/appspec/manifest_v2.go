@@ -85,7 +85,7 @@ type Platform struct {
 var PlatformCapabilities = map[string]bool{
 	"identity": true, "directory.pick": true, "ui": true, "notify": true, "files.pick": true, "files.save": true, "mail": true,
 	"files.reference": true, "workspace.state": true, "image.sanitize": true, "ai.complete": true, "ai.image": true, "site.service": true, "app.setup": true,
-	"tasks": true, "realtime": true, "audit": true, "desktop.prefs": true, "wallpaper.mirror": true, "wallpaper.control": true,
+	"tasks": true, "realtime": true, "audit": true, "schedules": true, "desktop.prefs": true, "wallpaper.mirror": true, "wallpaper.control": true,
 	"terminal.ssh": true, "terminal.host-key": true,
 	// 容器引擎：管理本机与远程节点的 Docker，等同服务器 root 权限，见 docs/spec 的平台能力说明。
 	"containers": true,
@@ -332,6 +332,9 @@ func (m *Manifest) validatePageRules(field string, pages []PageRule, allowPublic
 
 func (m *Manifest) validatePlatform() error {
 	p := m.Platform
+	if acts, uses := m.Backend != nil && len(m.Backend.ScheduleActions) > 0, p != nil && slices.Contains(p.Uses, "schedules"); acts != uses {
+		return errors.New("backend.schedule_actions 与 platform.uses 中的 schedules 必须同时声明")
+	}
 	if p == nil {
 		return nil
 	}
