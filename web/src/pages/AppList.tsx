@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppCardGrid, Button, Icon, SearchField, Select } from '@xyzos/desk-ui';
 import {
   appType,
@@ -7,22 +7,48 @@ import {
   fetchIndex,
   listedApps,
   worksWithAgents,
-  type AppType,
 } from '../api';
 import { StoreAppCard } from '../components/StoreAppCard';
-import { navigate } from '../router';
+import { navigate, rememberFilters, type AppFilters, type AppsRoute } from '../router';
 import { useData } from '../useData';
 
-type ViewMode = 'grid' | 'list';
-type SortMode = 'updated' | 'name';
-type TypeFilter = 'all' | 'agents' | AppType;
+const phone = window.matchMedia('(max-width: 620px)');
 
-export function AppList({ category = 'all', search = '' }: { category?: string; search?: string }) {
+/** 手机上默认用紧凑列表，一屏能看到更多应用。 */
+function usePhone() {
+  const [matches, setMatches] = useState(phone.matches);
+  useEffect(() => {
+    const update = () => setMatches(phone.matches);
+    phone.addEventListener('change', update);
+    return () => phone.removeEventListener('change', update);
+  }, []);
+  return matches;
+}
+
+export function AppList({ route }: { route: AppsRoute }) {
   const index = useData(fetchIndex, 'index');
-  const [query, setQuery] = useState(search);
-  const [sort, setSort] = useState<SortMode>('updated');
-  const [type, setType] = useState<TypeFilter>('all');
-  const [layout, setLayout] = useState<ViewMode>('grid');
+  const small = usePhone();
+  const [filters, setFilters] = useState<AppFilters>(route);
+  /** 手机上是否展开了筛选。 */
+  const [open, setOpen] = useState(false);
+
+  // 点导航、页脚或首页的分类进来时，按网址重新筛选。
+  const [shownRoute, setShownRoute] = useState(route);
+  if (shownRoute !== route) {
+    setShownRoute(route);
+    setFilters(route);
+  }
+
+  function change(next: AppFilters) {
+    const { category, query, type, sort, view } = { ...filters, ...next };
+    const changed = { category, query, type, sort, view };
+    setFilters(changed);
+    rememberFilters(changed);
+  }
+
+  const query = filters.query ?? '';
+  const category = filters.category ?? 'all';
+  const layout = filters.view ?? (small ? 'list' : 'grid');
 
   const apps = useMemo(
     () => (index.status === 'ready' ? listedApps(index.data) : []),
@@ -55,6 +81,8 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
       .map((value) => ({ value, label: appTypeLabels[value] })),
   ];
 
+  const type = typeOptions.some((option) => option.value === filters.type) ? filters.type! : 'all';
+
   const keyword = query.trim().toLowerCase();
   const matched = apps.filter((app) => {
     if (currentCategory !== 'all' && app.category !== currentCategory) return false;
@@ -66,17 +94,14 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
     );
   });
 
-  const visible = sort === 'name' ? [...matched].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')) : matched;
+  const visible = filters.sort === 'name' ? [...matched].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')) : matched;
 
   const hasFilter = currentCategory !== 'all' || type !== 'all' || keyword.length > 0;
-  const resetFilters = () => {
-    setQuery('');
-    setType('all');
-    if (currentCategory !== 'all' || search) navigate({ name: 'apps' });
-  };
+  const chosen = [currentCategory !== 'all', type !== 'all', filters.sort === 'name'].filter(Boolean).length;
+  const resetFilters = () => change({ category: undefined, query: undefined, type: undefined });
 
   return (
-    <section className="store-section store-section--first store-shell">
+    <section className="store-section store-section--first store-shell store-list" data-filters={open ? '' : undefined}>
       <div className="store-page-title">
         <h1>找应用</h1>
         <div className="store-page-title-actions">
@@ -93,13 +118,25 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
         <SearchField
           className="store-search"
           value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
+          onChange={(event) => change({ query: event.currentTarget.value || undefined })}
           placeholder="搜索名称、简介或标签"
           aria-label="搜索应用"
         />
 
+        <button
+          type="button"
+          className="store-filter-toggle"
+          aria-expanded={open}
+          aria-controls="store-filter-categories store-filter-tools"
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name="sliders-horizontal" size={16} />
+          筛选
+          {chosen > 0 && <span>{chosen}</span>}
+        </button>
+
         {categoryOptions.length > 2 && (
-          <div className="store-filter-pills" role="group" aria-label="应用分类">
+          <div className="store-filter-pills" id="store-filter-categories" role="group" aria-label="应用分类">
             {categoryOptions.map((option) => {
               const active = option.value === currentCategory;
               return (
@@ -108,13 +145,7 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
                   type="button"
                   className={active ? 'is-active' : undefined}
                   aria-pressed={active}
-                  onClick={() =>
-                    navigate({
-                      name: 'apps',
-                      category: option.value === 'all' ? undefined : option.value,
-                      query: search || undefined,
-                    })
-                  }
+                  onClick={() => change({ category: option.value === 'all' ? undefined : option.value })}
                 >
                   {option.label} <span>{option.count}</span>
                 </button>
@@ -127,20 +158,27 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
       {index.status === 'ready' && (
         <div className="store-resultbar">
           <span aria-live="polite">
-            {hasFilter ? `找到 ${visible.length} 个应用` : `共 ${apps.length} 个应用`}
+            {[
+              currentCategory !== 'all' && (categoryLabels[currentCategory] ?? currentCategory),
+              hasFilter ? `找到 ${visible.length} 个应用` : `共 ${apps.length} 个应用`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {hasFilter && (
             <button type="button" className="store-reset-btn" onClick={resetFilters}>
               清空筛选
             </button>
           )}
-          <div className="store-result-tools">
+          <div className="store-result-tools" id="store-filter-tools">
             {typeOptions.length > 2 && (
               <Select
                 className="store-type-select"
                 aria-label="应用类型"
                 value={type}
-                onChange={(event) => setType(event.currentTarget.value as TypeFilter)}
+                onChange={(event) =>
+                  change({ type: event.currentTarget.value === 'all' ? undefined : event.currentTarget.value })
+                }
               >
                 {typeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -152,8 +190,8 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
             <Select
               className="store-type-select"
               aria-label="排序"
-              value={sort}
-              onChange={(event) => setSort(event.currentTarget.value as SortMode)}
+              value={filters.sort ?? 'updated'}
+              onChange={(event) => change({ sort: event.currentTarget.value === 'name' ? 'name' : undefined })}
             >
               <option value="updated">最近更新</option>
               <option value="name">按名称</option>
@@ -163,7 +201,7 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
                 type="button"
                 className={layout === 'grid' ? 'is-active' : undefined}
                 aria-pressed={layout === 'grid'}
-                onClick={() => setLayout('grid')}
+                onClick={() => change({ view: 'grid' })}
               >
                 <Icon name="layout-grid" size={14} />
                 <span>卡片</span>
@@ -172,7 +210,7 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
                 type="button"
                 className={layout === 'list' ? 'is-active' : undefined}
                 aria-pressed={layout === 'list'}
-                onClick={() => setLayout('list')}
+                onClick={() => change({ view: 'list' })}
               >
                 <Icon name="list" size={14} />
                 <span>列表</span>
@@ -200,7 +238,7 @@ export function AppList({ category = 'all', search = '' }: { category?: string; 
           className={layout === 'list' ? 'store-card-grid store-card-grid--list' : 'store-card-grid'}
         >
           {visible.map((app) => (
-            <StoreAppCard key={app.slug} app={app} headingLevel={2} layout={layout} />
+            <StoreAppCard key={app.slug} app={app} headingLevel={2} layout={layout} compact={small && layout === 'list'} />
           ))}
         </AppCardGrid>
       )}

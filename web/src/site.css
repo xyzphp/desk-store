@@ -286,6 +286,7 @@
 .store-hero-search button:focus-visible,
 .store-filter-pills button:focus-visible,
 .store-view-toggle button:focus-visible,
+.store-filter-toggle:focus-visible,
 .store-copy-link:focus-visible,
 .store-code-copy:focus-visible,
 .store-reset-btn:focus-visible,
@@ -650,41 +651,10 @@
   width: 54px;
   height: 30px;
   border-radius: 999px;
-  background: var(--store-primary);
-  color: var(--store-on-primary);
-  font-size: 13px;
-  font-weight: 680;
-  transition: background-color 0.3s, color 0.3s;
-}
-
-.store-stage-get[data-state="installing"] {
-  background: transparent;
-}
-
-.store-stage-get[data-state="done"] {
   background: var(--store-pale);
   color: var(--store-primary-text);
-}
-
-.store-stage-get svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: var(--store-line-strong);
-  stroke-width: 2.6;
-  rotate: -90deg;
-}
-
-.store-stage-get circle + circle {
-  stroke: var(--store-primary-text);
-  stroke-dasharray: 1;
-  stroke-linecap: round;
-  animation: store-install 1.4s cubic-bezier(0.4, 0, 0.3, 1) both;
-}
-
-@keyframes store-install {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  font-size: 13px;
+  font-weight: 680;
 }
 
 .store-stage-dock {
@@ -715,10 +685,6 @@
   height: 46px;
   border-radius: 24%;
   line-height: 0;
-}
-
-.store-stage-slot:empty {
-  background: var(--store-window-card);
 }
 
 .store-motion {
@@ -1103,6 +1069,40 @@
   flex: 0 1 320px;
 }
 
+/* 手机上把分类、类型、排序和视图收进一个按钮。 */
+.store-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--store-line);
+  border-radius: 10px;
+  background: var(--store-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.store-filter-toggle span {
+  min-width: 18px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--store-primary);
+  color: var(--store-on-primary);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.store-filter-toggle[aria-expanded="true"] {
+  border-color: var(--store-primary-text);
+  color: var(--store-primary-text);
+}
+
 .store-filter-pills {
   display: flex;
   gap: 8px;
@@ -1252,6 +1252,7 @@
 .store-app-card.ds-app-card .ds-app-card-summary {
   font-size: 14px;
   line-height: 1.6;
+  -webkit-line-clamp: 3;
 }
 
 .store-app-card.ds-app-card .ds-app-card-meta {
@@ -2076,19 +2077,25 @@
   }
 
   .store-search {
-    flex-basis: 100%;
+    flex: 1;
+    min-width: 0;
   }
 
   .store-toolbar {
     gap: 12px;
   }
 
-  /* 分类占一行，左右滑动，不再把应用挤到第二屏。 */
+  .store-filter-toggle {
+    display: inline-flex;
+  }
+
+  .store-list:not([data-filters]) :is(.store-filter-pills, .store-result-tools) {
+    display: none;
+  }
+
   .store-filter-pills {
-    flex: 1 0 calc(100% + 32px);
-    max-width: none;
-    margin-inline: -16px;
-    padding-inline: 16px;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
   }
 
   .store-result-tools {
@@ -2134,7 +2141,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* 手机首屏只留正在安装的四个应用，程序坞仍在同一屏内。 */
+  /* 手机首屏只放四个应用，程序坞仍在同一屏内。 */
   .store-stage-apps {
     gap: 8px;
     padding: 10px;
@@ -2150,6 +2157,12 @@
 
   .store-app-card.ds-app-card {
     min-height: 0;
+  }
+
+  .store-app-card--list.ds-app-card {
+    flex-direction: row;
+    padding: 12px 14px;
+    border-radius: 16px;
   }
 
   .store-footer-nav {

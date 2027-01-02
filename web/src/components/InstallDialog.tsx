@@ -12,7 +12,7 @@ export function InstallDialog({ app, open, onClose }: { app: AppDetail; open: bo
     <Modal
       open={open}
       surface="solid"
-      title={`安装「${app.name}」`}
+      title={`怎么安装「${app.name}」`}
       onCancel={onClose}
       footer={
         <Button variant="primary" onClick={onClose}>
@@ -22,7 +22,18 @@ export function InstallDialog({ app, open, onClose }: { app: AppDetail; open: bo
     >
       <Stack gap="md">
         <ol className="store-install-steps">
-          <li>在你的系统里打开「应用管理 → 应用商店」，搜索「{app.name}」。</li>
+          <li>在你的系统里打开「应用管理 → 应用商店」。</li>
+          <li>
+            搜索应用名称。{' '}
+            <button
+              type="button"
+              className="store-copy-link"
+              onClick={() => void copyText(app.name, '应用名称已复制').catch(() => {})}
+            >
+              <Icon name="copy" size={14} />
+              <span>复制「{app.name}」</span>
+            </button>
+          </li>
           <li>点击「安装」，看清它要用的权限后确认。</li>
           <li>给需要的账号或角色授权。</li>
         </ol>

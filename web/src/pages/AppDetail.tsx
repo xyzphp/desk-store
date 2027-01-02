@@ -5,7 +5,6 @@ import {
   AppIcon,
   Button,
   DetailLayout,
-  HelpTip,
   ImageGallery,
   Inline,
   MarkdownView,
@@ -17,7 +16,6 @@ import {
   Tag,
   Text,
   Timeline,
-  useLocale,
   type TabItem,
 } from '@xyzos/desk-ui';
 import {
@@ -40,18 +38,11 @@ import {
 } from '../api';
 import { InstallDialog } from '../components/InstallDialog';
 import { StoreAppCard } from '../components/StoreAppCard';
-import { href } from '../router';
+import { splitReadme } from '../readme';
+import { href, listHref } from '../router';
 import { useData } from '../useData';
-import {
-  ApiIntegrationTab,
-  CapabilitySummaryPanel,
-  hasApiIntegration,
-  hasMcpComponents,
-  hasSkillComponents,
-  McpTab,
-  PermissionsSecurityTab,
-} from './AppDetailSections';
-import { SkillDetailTab } from './SkillDetailView';
+import { PermissionsSecurityTab } from './AppDetailSections';
+import { DeveloperTab } from './DeveloperTab';
 
 function safeHost(value: string): string {
   try {
@@ -69,7 +60,7 @@ function versionItems(app: AppDetail) {
   return app.versions.map((version) => ({
     id: version.version,
     title: `v${version.version}`,
-    time: `${formatDate(version.publishedAt)} · ${formatBytes(version.size)}`,
+    time: formatDate(version.publishedAt),
     dateTime: version.publishedAt,
     content: (
       <Stack gap="xs">
@@ -82,25 +73,20 @@ function versionItems(app: AppDetail) {
         {version.changelog && <MarkdownView className="store-markdown" value={version.changelog} />}
         {migrationCount(version) > 0 && (
           <Text tone="muted" size="sm">
-            包含 {migrationCount(version)} 个数据库迁移文件，更新时由系统按顺序执行
+            更新到这一版时，系统会自动升级应用的数据
           </Text>
         )}
-        <Text tone="muted" size="sm" code title="安装包 SHA-256">
-          sha256 {version.sha256}
-        </Text>
       </Stack>
     ),
   }));
 }
 
-function Facts({ app }: { app: AppDetail }) {
-  const locale = useLocale();
-  const downloads = app.externalSource?.downloads;
+function Facts({ app, latest }: { app: AppDetail; latest?: AppDetail['versions'][number] }) {
   return (
     <PropertySheet density="compact">
-      <Property label="标识">
-        <Text code>{app.slug}</Text>
-      </Property>
+      {latest && <Property label="最新版本">{`v${latest.version}`}</Property>}
+      {latest && <Property label="更新时间">{formatDate(latest.publishedAt)}</Property>}
+      {latest && <Property label="大小">{formatBytes(latest.size)}</Property>}
       <Property label="作者">
         {app.authors.map((author, index) => (
           <span key={author.name}>
@@ -115,41 +101,11 @@ function Facts({ app }: { app: AppDetail }) {
           </span>
         ))}
       </Property>
-      {app.externalSource && (
-        <Property
-          label={
-            <Inline gap="xs">
-              源包下载量
-              <HelpTip
-                text={[
-                  'GitHub Release 中该应用安装包的累计下载次数，在商店构建时更新。',
-                  downloads &&
-                    `统计时间 ${new Intl.DateTimeFormat(locale, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(downloads.updatedAt))}`,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              />
-            </Inline>
-          }
-        >
-          {downloads ? new Intl.NumberFormat(locale).format(downloads.count) : '暂未统计'}
-        </Property>
-      )}
       <Property label="许可证">{app.license}</Property>
       {app.source && (
         <Property label="源码">
           <a href={app.source} target="_blank" rel="noopener noreferrer">
             查看应用源码
-          </a>
-        </Property>
-      )}
-      {app.externalSource && (
-        <Property label="发布来源">
-          <a href={app.externalSource.repository} target="_blank" rel="noopener noreferrer">
-            {safeHost(app.externalSource.repository)}/{app.externalSource.repository.split('/').slice(-2).join('/')}
           </a>
         </Property>
       )}
@@ -164,19 +120,26 @@ function Facts({ app }: { app: AppDetail }) {
   );
 }
 
-/** 其他应用：同分类的在前，不够三个时用最近更新的补齐。 */
+/** 几乎每类应用都会写的标签，相同时不算相关。 */
+const commonTags = new Set(['小组件', '桌面卡片', '桌面', '工具', 'AI', '示例']);
+
+/** 相关的应用：同分类或有相同标签的，相同越多越靠前。没有相关的就不显示。 */
 function RelatedApps({ app }: { app: AppDetail }) {
   const index = useData(fetchIndex, 'index');
-  const related = useMemo(
-    () =>
-      index.status === 'ready'
-        ? listedApps(index.data)
-            .filter((item) => item.slug !== app.slug)
-            .sort((a, b) => Number(b.category === app.category) - Number(a.category === app.category))
-            .slice(0, 3)
-        : [],
-    [app.category, app.slug, index],
-  );
+  const related = useMemo(() => {
+    if (index.status !== 'ready') return [];
+    const tags = new Set(app.tags.filter((tag) => !commonTags.has(tag)));
+    return listedApps(index.data)
+      .filter((item) => item.slug !== app.slug)
+      .map((item) => ({
+        item,
+        score: Number(item.category === app.category) + 2 * item.tags.filter((tag) => tags.has(tag)).length,
+      }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(({ item }) => item);
+  }, [app.category, app.slug, app.tags, index]);
   if (related.length === 0) return null;
   return (
     <section className="store-related" aria-labelledby="store-related">
@@ -212,14 +175,12 @@ export function AppDetailPage({ slug }: { slug: string }) {
   const type = appType(latest?.components);
   const advisories =
     advisoryState.status === 'ready' ? advisoryState.data.filter((item) => item.slug === app.slug) : [];
-  const showApiTab = hasApiIntegration(latest?.permissions);
-  const showMcpTab = hasMcpComponents(latest?.permissions);
-  const showSkillsTab = hasSkillComponents(latest?.permissions);
+  const readme = splitReadme(app.description || '');
 
   const tabs: TabItem[] = [
     {
       value: 'overview',
-      label: '应用介绍',
+      label: '介绍',
       content: (
         <Stack gap="md">
           {app.screenshots.length > 0 && (
@@ -234,61 +195,42 @@ export function AppDetailPage({ slug }: { slug: string }) {
             </Panel>
           )}
           <Panel>
-            <MarkdownView className="store-markdown" value={app.description || app.summary} />
+            <MarkdownView className="store-markdown" value={readme.intro || app.summary} />
           </Panel>
         </Stack>
       ),
     },
   ];
-  if (showApiTab && latest) {
-    tabs.push({
-      value: 'api',
-      label: '接口与集成',
-      content: <ApiIntegrationTab key={`${app.slug}:${latest.version}`} summary={latest.permissions} />,
-    });
-  }
-  if (showMcpTab && latest) {
-    tabs.push({
-      value: 'mcp',
-      label: 'MCP',
-      content: <McpTab slug={app.slug} summary={latest.permissions} />,
-    });
-  }
-  if (showSkillsTab && latest) {
-    tabs.push({
-      value: 'skills',
-      label: '技能',
-      content: (
-        <SkillDetailTab
-          key={`${app.slug}:${latest.version}`}
-          slug={app.slug}
-          skills={latest.permissions.skills ?? []}
-          source={app.source}
-        />
-      ),
-    });
-  }
   if (latest) {
     tabs.push({
       value: 'permissions',
-      label: '权限与安全',
+      label: '权限',
       content: <PermissionsSecurityTab summary={latest.permissions} />,
     });
   }
   tabs.push({
     value: 'versions',
-    label: '版本记录',
+    label: '更新记录',
     content: (
       <Panel>
-        <Timeline label="版本记录" items={versionItems(app)} />
+        <Timeline label="更新记录" items={versionItems(app)} />
       </Panel>
     ),
   });
+  if (latest) {
+    tabs.push({
+      value: 'developer',
+      label: '开发信息',
+      content: (
+        <DeveloperTab key={`${app.slug}:${latest.version}`} app={app} latest={latest} notes={readme.developer} />
+      ),
+    });
+  }
 
   return (
     <div className="store-section store-section--first store-shell store-detail-page">
       <nav className="store-detail-nav" aria-label="面包屑导航">
-        <a href={href({ name: 'apps' })}>应用</a>
+        <a href={listHref()}>应用</a>
         <span className="store-detail-nav-sep" aria-hidden="true">
           /
         </span>
@@ -329,21 +271,17 @@ export function AppDetailPage({ slug }: { slug: string }) {
           latest &&
           !app.withdrawn && (
             <>
-              <Button variant="primary" icon="download" onClick={() => setInstalling(true)}>
-                安装到系统
+              <Button variant="primary" aria-haspopup="dialog" onClick={() => setInstalling(true)}>
+                怎么安装
               </Button>
-              <Button onClick={() => window.open(resolveAsset(latest.url), '_blank', 'noopener')}>下载安装包</Button>
             </>
           )
         }
         tabs={{ 'aria-label': '应用详情分区', items: tabs }}
         aside={
-          <>
-            <Panel title="信息">
-              <Facts app={app} />
-            </Panel>
-            {latest && <CapabilitySummaryPanel version={latest} />}
-          </>
+          <Panel title="信息">
+            <Facts app={app} latest={latest} />
+          </Panel>
         }
       >
         {advisories.map((advisory) => (

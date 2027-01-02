@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react';
 
+/** 应用列表的筛选条件。全部写进网址，返回、刷新和分享时保持原样。 */
+export interface AppFilters {
+  category?: string;
+  query?: string;
+  type?: string;
+  sort?: 'name';
+  /** 没有选过时按屏幕宽度决定。 */
+  view?: 'grid' | 'list';
+}
+
+export type AppsRoute = { name: 'apps' } & AppFilters;
+
 export type Route =
   | { name: 'home' }
-  | { name: 'apps'; category?: string; query?: string }
+  | AppsRoute
   | { name: 'app'; slug: string }
   | { name: 'docs'; section?: string; page?: string }
   | { name: 'missing' };
 
-/** 解析 hash 路由：#/、#/apps?category=<分类>&q=<关键词>、#/apps/<slug>、#/docs/<section>/<page>。 */
+/** 解析 hash 路由：#/、#/apps?category=&q=&type=&sort=&view=、#/apps/<slug>、#/docs/<section>/<page>。 */
 export function parseRoute(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
   const parts = path.split('/').filter(Boolean).map((part) => decodeURIComponent(part));
@@ -15,7 +27,15 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'apps') {
     if (parts.length === 1) {
       const search = new URLSearchParams(query);
-      return { name: 'apps', category: search.get('category') ?? undefined, query: search.get('q') ?? undefined };
+      const view = search.get('view');
+      return {
+        name: 'apps',
+        category: search.get('category') ?? undefined,
+        query: search.get('q') ?? undefined,
+        type: search.get('type') ?? undefined,
+        sort: search.get('sort') === 'name' ? 'name' : undefined,
+        view: view === 'grid' || view === 'list' ? view : undefined,
+      };
     }
     if (parts.length === 2) return { name: 'app', slug: parts[1]! };
   }
@@ -31,6 +51,9 @@ export function href(route: Route): string {
       const search = new URLSearchParams();
       if (route.category) search.set('category', route.category);
       if (route.query) search.set('q', route.query);
+      if (route.type) search.set('type', route.type);
+      if (route.sort) search.set('sort', route.sort);
+      if (route.view) search.set('view', route.view);
       return search.size > 0 ? `#/apps?${search}` : '#/apps';
     }
     case 'app':
@@ -42,11 +65,22 @@ export function href(route: Route): string {
   }
 }
 
+/** 最近一次看的应用列表，详情页的「应用」回到那里。 */
+let listed = '#/apps';
+
+export const listHref = () => listed;
+
+function readRoute(): Route {
+  const route = parseRoute(window.location.hash);
+  if (route.name === 'apps') listed = href(route);
+  return route;
+}
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
+  const [route, setRoute] = useState(readRoute);
   useEffect(() => {
     const update = () => {
-      setRoute(parseRoute(window.location.hash));
+      setRoute(readRoute());
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', update);
@@ -57,4 +91,10 @@ export function useRoute(): Route {
 
 export function navigate(route: Route) {
   window.location.hash = href(route);
+}
+
+/** 只改写当前网址，不新增历史记录，也不触发 hashchange。 */
+export function rememberFilters(filters: AppFilters) {
+  listed = href({ name: 'apps', ...filters });
+  window.history.replaceState(window.history.state, '', listed);
 }

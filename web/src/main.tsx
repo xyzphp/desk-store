@@ -17,7 +17,7 @@ function App() {
       page = <Home />;
       break;
     case 'apps':
-      page = <AppList key={route.query ?? ''} category={route.category} search={route.query} />;
+      page = <AppList route={route} />;
       break;
     case 'app':
       page = <AppDetailPage slug={route.slug} />;

@@ -11,7 +11,7 @@ import {
   type AppDetail,
   type IndexEntry,
 } from '../api';
-import { HeroStage, MotionToggle, stageDelay, stageSteps } from '../components/HeroStage';
+import { HeroStage, MotionToggle } from '../components/HeroStage';
 import { StoreAppCard } from '../components/StoreAppCard';
 import { useStoreToast } from '../components/ToastContext';
 import { href, navigate } from '../router';
@@ -64,7 +64,6 @@ function useHeroMotion() {
 
 function Hero({ apps }: { apps: IndexEntry[] }) {
   const { ref, paused, setPaused, reduced, playing } = useHeroMotion();
-  const [step, setStep] = useState(0);
   const [query, setQuery] = useState('');
   const stageApps = useMemo(() => pickStageApps(apps, 6), [apps]);
   const categories = useMemo(() => {
@@ -72,12 +71,6 @@ function Hero({ apps }: { apps: IndexEntry[] }) {
     for (const app of apps) counts.set(app.category, (counts.get(app.category) ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1]);
   }, [apps]);
-
-  useEffect(() => {
-    if (!playing || stageApps.length === 0) return;
-    const timer = window.setTimeout(() => setStep((value) => (value + 1) % stageSteps), stageDelay(step));
-    return () => window.clearTimeout(timer);
-  }, [playing, stageApps.length, step]);
 
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -118,7 +111,7 @@ function Hero({ apps }: { apps: IndexEntry[] }) {
           </nav>
         )}
       </div>
-      {stageApps.length > 0 && <HeroStage apps={stageApps} step={reduced ? stageSteps - 1 : step} animated={playing} />}
+      {stageApps.length > 0 && <HeroStage apps={stageApps} />}
       {!reduced && <MotionToggle paused={paused} onToggle={() => setPaused(!paused)} />}
     </section>
   );

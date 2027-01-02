@@ -11,7 +11,6 @@ import {
   Text,
 } from "@xyzos/desk-ui";
 import {
-  capabilityLabel,
   formatBytes,
   storageLabels,
   visibilityLabel,
@@ -113,7 +112,7 @@ function auditCell(row: RouteRow) {
   );
 }
 
-/** 是否存在需要展示「接口与集成」页签的接口、代理或外联能力（MCP 与技能单独归入「AI 与技能」页签）。 */
+/** 有接口、代理或外联能力时，「开发信息」里显示「接口与集成」。 */
 export function hasApiIntegration(
   summary: PermissionSummary | undefined,
 ): boolean {
@@ -129,7 +128,7 @@ export function hasApiIntegration(
   );
 }
 
-/** 是否声明了 MCP 工具 / 资源 / 提示模板或远程 MCP，决定是否展示独立的「MCP」页签。 */
+/** 声明了 MCP 工具、资源、提示模板或远程 MCP 时，「开发信息」里显示「MCP」。 */
 export function hasMcpComponents(
   summary: PermissionSummary | undefined,
 ): boolean {
@@ -143,14 +142,14 @@ export function hasMcpComponents(
   );
 }
 
-/** 是否声明了技能，决定是否展示独立的「技能」页签。 */
+/** 声明了技能时，「开发信息」里显示「技能」。 */
 export function hasSkillComponents(
   summary: PermissionSummary | undefined,
 ): boolean {
   return Boolean(summary?.skills?.length);
 }
 
-/** 右侧紧凑的「能力概览」卡片：汇总版本、入口、后端接口、存储、AI 与网络特征。 */
+/** 「能力概览」：汇总版本、入口、后端接口、存储、AI 与网络特征。 */
 export function CapabilitySummaryPanel({ version }: { version: AppVersion }) {
   const summary = version.permissions;
   const backend = summary.backend;
@@ -209,7 +208,7 @@ export function CapabilitySummaryPanel({ version }: { version: AppVersion }) {
   );
 }
 
-/** 「接口与集成」页签：按后端接口表、外部代理、系统接口与外联调度分块展示。 */
+/** 接口与集成：按后端接口表、外部代理、系统接口与外联调度分块展示。 */
 export function ApiIntegrationTab({ summary }: { summary: PermissionSummary }) {
   const [bucket, setBucket] = useState<VisibilityBucket>("all");
   const permissions = summary.access?.permissions ?? [];
@@ -424,7 +423,7 @@ export function ApiIntegrationTab({ summary }: { summary: PermissionSummary }) {
   );
 }
 
-/** 「MCP」独立页签：分卡片展示 MCP 工具、只读资源、提示模板与远程 MCP。 */
+/** MCP：分卡片展示 MCP 工具、只读资源、提示模板与远程 MCP。 */
 export function McpTab({
   slug,
   summary,
@@ -523,7 +522,7 @@ export function McpTab({
   );
 }
 
-/** 「权限与安全」页签：按入口、权限、数据隔离与网络边界单列分卡展示，并附完整能力标记。 */
+/** 「权限」页签：按入口、权限、数据隔离与网络边界单列分卡展示。 */
 export function PermissionsSecurityTab({
   summary,
 }: {
@@ -731,17 +730,6 @@ export function PermissionsSecurityTab({
           )}
         </PropertySheet>
       </Panel>
-      {summary.capabilities.length > 0 && (
-        <Panel title="能力标记">
-          <Inline gap="xs">
-            {summary.capabilities.map((capability) => (
-              <Tag key={capability} tone="muted">
-                {capabilityLabel(capability)}
-              </Tag>
-            ))}
-          </Inline>
-        </Panel>
-      )}
     </Stack>
   );
 }

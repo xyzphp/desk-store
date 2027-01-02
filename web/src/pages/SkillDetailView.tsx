@@ -26,7 +26,7 @@ function stripSkillFrontmatter(raw: string): string {
   return after.replace(/^\n+/, "");
 }
 
-/** 商店网站独立「技能」页签：展示技能说明、关联工具与渲染后的 SKILL.md / 参考资料文档。 */
+/** 技能：展示技能说明、关联工具与渲染后的 SKILL.md / 参考资料文档。 */
 export function SkillDetailTab({
   slug,
   skills,
