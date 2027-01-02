@@ -112,7 +112,7 @@ SSH `list` 返回的连接新增 `shareScope`，指定用户共享的所有者�
 
 ### 个人邮箱
 
-格式 2 应用 `mail-client` 在 `platform.uses` 声明 `mail`，兼容标记为 `uses.mail`。此能力只供已授权的桌面窗口通过 `platform` 方法调用。宿主以当前未锁屏的登录账号和安装实例限定邮箱归属。所有参数在 `payload` 中传递。
+格式 2 应用 `mail-client` 在 `platform.uses` 声明 `mail`，兼容标记为 `uses.mail`。此能力只供已授权的桌面窗口通过 `platform` 方法调用。宿主以当前未锁屏的登录账号限定邮箱归属。邮箱由宿主保管，较新的宿主在卸载应用后仍会保留。所有参数在 `payload` 中传递。
 
 | `action` | 参数 | 成功结果 |
 | --- | --- | --- |
