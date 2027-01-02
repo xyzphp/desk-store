@@ -31,7 +31,8 @@ go run ./cmd/appcheck <子命令> [参数]
 1. 使用登记工具链（Node 22 + `pnpm` / Go 1.27）构建界面与 Wasm 后端；本地版本差异仅提示，CI 严格校验；
 2. 静态扫描 `backend/app.wasm`：核验导出了 `memory`、`_initialize`、`handle`（可选 `migrate`），且仅从 `wasi_snapshot_preview1` 和 `host` 导入清单已声明的能力函数；
 3. 校验迁移文件编号连续性、SQL 白名单及历史摘要不可变；
-4. 校验 MCP `input_schema` 子集与 `skills/*/SKILL.md` Frontmatter 及引用工具存在性。
+4. 校验 MCP `input_schema` 子集与 `skills/*/SKILL.md` Frontmatter 及引用工具存在性；
+5. 核对使用托管组件库的页面没有写死底色和字体，保证窗口跟随系统外观。没有使用托管组件库的应用只给出提示，壁纸应用不提示。规则见[托管组件库](04-bridge.md#4-托管组件库xyzosdesk-ui)。
 
 ## 3. 确定性打包与复现
 
@@ -72,5 +73,6 @@ Windows 上若 Vite 占用数据目录而出现 `Access is denied`，先停止�
 | `migration ... modified` / `gap` | 修改了历史迁移文件或编号断层，只能追加新编号文件 |
 | `版本 ... 已发布，但安装包内容已改变` | 在与发布作业一致的工具链及 LF 源码检出中，使用 `appcheck build -previous <已发布的 api/v1 地址>` 核对。共享 SDK 更新会改变引用它的 Wasm 安装包，`desk-ui` 子模块更新也会改变内联组件库的前端安装包（如文章工作台与收藏夹）。逐一核对依赖这些源码的应用，为哈希变化的应用更新清单版本和变更日志，保留历史安装包 |
 | `skill ... references unknown tool` | `SKILL.md` 头部 `tools` 引用了未在 `mcp.tools` 定义的工具 |
+| `写死了底色` / `写死了字体` | 页面给 `html`、`body` 或 `:root` 写了自己的底色或字体，会盖住系统外观。删掉这一项，底色写在内部的卡片上，字体用 `var(--font)` |
 | `format must be 2` | 使用了格式 2 字段但 `format` 仍写为 `1` |
 | `单应用来源必须恰好包含 1 个应用` | `store.config.json` 设置了 `"scope": "app"` 但 `apps/` 下不是恰好 1 个应用 |

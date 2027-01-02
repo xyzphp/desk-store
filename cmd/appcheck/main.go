@@ -114,47 +114,24 @@ func check(args []string) error {
 	}
 	failed := 0
 	for _, target := range targets {
-		label, err := checkOne(target)
+		pkg, err := loadPackage(target)
 		if err != nil {
 			failed++
 			fmt.Printf("✗ %s：%v\n", target, err)
 			continue
 		}
-		fmt.Printf("✓ %s %s\n", target, label)
-		if pkg, err := loadPackage(target); err == nil && pkg.Manifest.UsesPlatform("containers") {
+		fmt.Printf("✓ %s %s@%s\n", target, pkg.Manifest.Slug, pkg.Manifest.Version)
+		if pkg.Manifest.UsesPlatform("containers") {
 			fmt.Printf("  ⚠ 最高风险：%s\n", appspec.ContainersCapabilityRisk)
+		}
+		if hint := build.AppearanceHint(pkg); hint != "" {
+			fmt.Printf("  提示：%s\n", hint)
 		}
 	}
 	if failed > 0 {
 		return fmt.Errorf("%d 个应用未通过校验", failed)
 	}
 	return nil
-}
-
-func checkOne(target string) (string, error) {
-	if strings.HasSuffix(strings.ToLower(target), ".zip") {
-		data, err := os.ReadFile(target)
-		if err != nil {
-			return "", err
-		}
-		pkg, err := appspec.ParseZip(data)
-		if err != nil {
-			return "", err
-		}
-		return pkg.Manifest.Slug + "@" + pkg.Manifest.Version, nil
-	}
-	if _, err := os.Stat(filepath.Join(target, "package")); err == nil {
-		app, err := build.LoadApp(target)
-		if err != nil {
-			return "", err
-		}
-		return app.Slug() + "@" + app.Package.Manifest.Version, nil
-	}
-	pkg, err := appspec.ParseDir(target)
-	if err != nil {
-		return "", err
-	}
-	return pkg.Manifest.Slug + "@" + pkg.Manifest.Version, nil
 }
 
 func loadPackage(target string) (*appspec.Package, error) {
@@ -165,7 +142,21 @@ func loadPackage(target string) (*appspec.Package, error) {
 		}
 		return app.Package, nil
 	}
-	return appspec.ParseDir(target)
+	var pkg *appspec.Package
+	var err error
+	if strings.HasSuffix(strings.ToLower(target), ".zip") {
+		data, readErr := os.ReadFile(target)
+		if readErr != nil {
+			return nil, readErr
+		}
+		pkg, err = appspec.ParseZip(data)
+	} else {
+		pkg, err = appspec.ParseDir(target)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return pkg, build.CheckAppearance(pkg)
 }
 
 func pack(args []string) error {

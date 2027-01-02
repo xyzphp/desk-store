@@ -169,4 +169,6 @@ export default defineConfig({
 });
 ```
 
-页面根据 `init` 与 `theme` / `locale` 事件同步 `<html data-theme>`、`--accent` 与 `ConfigProvider`，即可与宿主深浅色与语言保持完全一致。
+有界面的新应用优先使用托管组件库和系统外观。在应用窗口里，目标系统自动写入 `<html data-theme>`、`--accent` 和皮肤令牌，并让页面和最外层布局透明，露出桌面画的窗口背景。较早的系统版本不会自动处理，需要兼容时按 `init` 与 `theme` 事件自己同步。
+
+不要给 `html`、`body`、`:root` 写底色和字体，`appcheck` 会拒绝这样的应用。卡片用 `--bg-panel` 等令牌，强调色用 `--accent`，字体用 `--font`。语言按 `init` 与 `locale` 事件传给 `ConfigProvider`。

@@ -22,7 +22,15 @@
 
 目标支持托管 UI 时，格式 2 页面可在 head 声明 `<meta name="xyzos-desk-ui" content="1">`，由宿主注入 React、Desk UI 的导入映射与样式。构建时 external 列表为 `react`、`react-dom`、`react-dom/client`、`react/jsx-runtime`、`@xyzos/desk-ui`。根据宿主支持的加载方式生成入口，实机核对不透明源 iframe 中的模块加载。需要自包含的界面可以输出单一 IIFE 与包内样式，打包时将 `react` 与 `react-dom` 显式 alias 到同一份依赖并在构建脚本中核对 `metafile` 仅存在单个 React 运行时，避免多副本导致 Hooks 异常。
 
-主题与外观来自 `init` 和 `theme` 事件：
+### 优先使用系统外观
+
+有界面的新应用一律使用托管组件库和系统外观，不自己定一套底色、强调色和字体。系统会把主题、强调色和皮肤写进页面，并把窗口背景（内容区渐变）画在应用下面。
+
+- 不给 `html`、`body`、`:root`、`#root`、`#app` 写底色和字体。`appcheck` 发现后会报错，应用不能打包。
+- 确实需要底色时写在内部的卡片上，用 `--bg-panel` 等令牌。强调色用 `--accent`，字体用 `--font`。
+- 壁纸、公开页面，以及需要自己画面的游戏和播放器可以不用托管组件库。`appcheck` 只给出提示。
+
+没有使用托管组件库的页面，或者桌面模式、浮层和小组件，按 `init` 和 `theme` 事件自己同步外观：
 - 除同步 `html[data-theme]` 与 `--accent` 外，同步应用 `theme.appearance` 中的 `cardStyle`（`data-card-style`）、`refraction`（`data-refraction`）、`windowPlatform`/`chrome`（`data-window-platform`、`data-chrome`）以及 `appearance.skin` 中的 `--*` 皮肤令牌（仅写入 `--` 开头且不含 `url(`、`expression` 或控制字符的值，并在切换皮肤时移除旧键）。
 - 主框架优先复用 Desk UI 的 `AppLayout`、`NavSidebar`、`Workspace surface="ambient"` 与 `DocumentPane`，自动继承宿主柔光渐变背景与字体，不另起一套平铺底色或自定义按钮样式。
 - 行内或窄容器中的 `SegmentedControl` 使用 `variant="settings"` 按内容自适应宽度，避免默认等宽平分导致长选项文字溢出。

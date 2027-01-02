@@ -64,6 +64,9 @@ func LoadApp(dir string) (*App, error) {
 	if err != nil {
 		return nil, fmt.Errorf("package/：%w", err)
 	}
+	if err := CheckAppearance(pkg); err != nil {
+		return nil, fmt.Errorf("package/%w", err)
+	}
 	if pkg.Manifest.Backend != nil {
 		if wasmFile, found := pkg.File(pkg.Manifest.Backend.Module); found {
 			if err := appspec.ValidateBackendWasm(wasmFile.Content, &pkg.Manifest); err != nil {
